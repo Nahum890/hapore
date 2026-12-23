@@ -2,6 +2,8 @@
 
 Este documento es un encargo para una futura implementación. No describe funcionalidades que ya estén terminadas.
 
+> **Regla que manda sobre todo lo que sigue (23/12/2026):** la IA no escribe nada que vea el estudiante. Lee la pregunta, busca una ficha revisada o reescribe el problema, y la respuesta la da PyFis con su motor y sus fichas. Donde abajo dice que Gemini explica o redacta, ya no corre. Cómo funciona hoy: apartado «Quién contesta en el chat» del [README](../../README.md).
+
 ## Encargo
 
 Trabajá sobre el repositorio actual de GuaranIA / PyFis IA. Convertí el tutor en un espacio de aprendizaje que combine conversación, pizarra matemática, gráficos, simulaciones, ejemplos y práctica. Debe ser atractivo para una demostración ante jurados y fácil de usar por estudiantes de Educación Media en celulares modestos.

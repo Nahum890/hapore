@@ -1,59 +1,37 @@
-# GuaranIA / PyFis IA
+# PyFis
 
-PWA educativa para aprender Física de 3.º curso con ejercicios, simulaciones ligadas a cada problema, tutor en Jopara, práctica sin conexión y herramientas para docentes.
+App web para aprender y enseñar la Física de 3.er curso de la Media en Paraguay, en castellano y en jopara. Se usa en el celular, sin cuenta si hace falta, y sigue andando sin internet después de abrirla una vez.
 
-## Sistema Visual y Rebranding (GuaranIA)
+Hecha por **Kyre'y Devs**: Jean Vera, Mathias Pereira, Nahum Velázquez, Máximo Miranda y Jazmín Espinoza. [Instagram](https://www.instagram.com/kyrey.devs) · [YouTube](https://youtube.com/@kyrey_devs). Forma parte del proyecto GuaranIA.
 
-La interfaz utiliza un sistema de diseño educativo y tecnológico moderno:
-- **Base Navy (`--navy-base`, `--text-primary`):** Alto contraste, lectura sobria y profesional.
-- **Azul Tecnológico (`--brand-blue`):** Identidad central de la plataforma, botones primarios y enfoque interactivo.
-- **Violeta Innovación (`--brand-violet`):** Acento para el tutor Jopara y capacidades de IA.
-- **Ámbar de Acción (`--action-amber`):** Destacados, progreso Mbarete XP y elementos pedagógicos de atención.
-- **Coral Constructivo (`--danger-coral`):** Retroalimentación de error no punitiva y alertas cálidas.
-- **Proyector de Aula de Alto Impacto:** Tipografía ampliada, métricas físicas nítidas y presets pedagógicos interactivos (30°, 45°, 60°, 20°) legibles a distancia.
-- **Microanimaciones y Rendimiento:** Transiciones suaves (240ms pantallas, 500ms confianza), cero dependencias pesadas de animación y soporte total para `prefers-reduced-motion`.
+## Contenido
 
-## Contenido principal
+Trece contenidos en seis estaciones, como paradas de colectivo (`src/curriculum/route.js`):
 
-La app cubre **toda la Física de la Educación Media según el programa del MEC** (1.º, 2.º y 3.º curso, Plan Común y Plan Específico): 38 temas, de magnitudes y cinemática hasta electricidad, relatividad y física cuántica. Cada tema cita la **Res. MEC N° 12.506/09 BIS**, las páginas del programa, la Priorización Curricular 2021 y las semanas de la Guía 2021. Cada tema tiene resumen, fórmulas, simulador, práctica ilimitada con corrección y preguntas.
+1. **Cinemática:** MRU, MRUV, movimiento vertical, movimiento parabólico y movimiento circular.
+2. **Movimiento parabólico:** problemas de tiro parabólico.
+3. **Leyes de Newton:** masas acopladas y plano inclinado.
+4. **Estática y equilibrio:** fuerzas paralelas y momento de una fuerza.
+5. **Trabajo, energía y potencia:** trabajo motor y resistente, potencia mecánica y energía mecánica.
+6. **Hidrostática:** principio de Pascal.
 
-Detalle completo y trazabilidad tema por tema: [`docs/curriculo/IMPLEMENTACION_MEC.md`](docs/curriculo/IMPLEMENTACION_MEC.md).
+Cada contenido empieza con una pregunta de la vida diaria y tiene cuatro momentos que se pueden abrir en cualquier orden: **Explorá** (simulador), **Entendé** (idea, fórmula y ejemplo), **Practicá** (ejercicios con pista y resolución) y **Comprobá** (tres preguntas sin nota).
 
-El **movimiento parabólico** conserva además su práctica original, con tres situaciones que comparten el mismo motor físico: dron, básquetbol y pelota sobre un paredón (más dibujo de parábolas, minijuego y laboratorio 3D).
+El catálogo guarda además los otros temas de Física del programa del MEC, con su fuente. No están en el recorrido, pero el tutor los conoce. Trazabilidad: [`docs/curriculo/IMPLEMENTACION_MEC.md`](docs/curriculo/IMPLEMENTACION_MEC.md).
 
-## Funciones disponibles
+## Qué se puede hacer
 
-### Para estudiantes
+**Estudiantes.** *Mi camino* (el recorrido), *Mochila* (buscar, tarjetas de repaso y glosario), *Mi clase* (unirse con el código del docente, sus temas, avisos y mensajes) y *Ayuda* (el tutor).
 
-- Registro e inicio de sesión local como alumno.
-- Tutorial inicial con tarjetas que explican el funcionamiento.
-- Ejercicios de dificultad básica, intermedia y avanzada.
-- Respuestas numéricas comprobadas por un motor determinista.
-- Simulación visual que cambia según el ejercicio activo.
-- Diagnóstico específico de errores y reintentos sin penalización.
-- Pistas progresivas en el tutor, con apoyo en castellano y Jopara.
-- Guía socrática que pregunta por datos, magnitud, fórmula y cálculo antes de revelar la resolución.
-- Lectura de una foto del cuaderno con confirmación de transcripción antes de abrir la guía; requiere Gemini online.
-- Dictado y lectura en voz alta en navegadores compatibles; el dictado de Jopara usa reconocimiento de español de Paraguay y puede necesitar correcciones.
-- Cuestionario conceptual y conversación libre con fallback sin conexión.
-- Flashcards, progreso, precisión, tiempo medio y recomendaciones adaptativas.
-- Acceso a una clase mediante código compartido por el docente.
+**Docentes.** *Hoy* (qué dar y cómo: con proyector, sin internet o para casa), *Proyectar* (pregunta, simulador, respuesta y reto en pantalla grande), *Biblioteca* (los 13 contenidos con hoja para imprimir), *Mi grupo* (qué tema cuesta, sin nombres ni notas) y *Crear* (ejercicios, tarjetas, diapositivas, reuniones y desafíos).
 
-### Para docentes
+## Decisiones de diseño
 
-- Registro e inicio de sesión local como maestro.
-- Preparación de una clase guiada con gancho, demostración, práctica y ticket de salida.
-- En modo local, un código de práctica aplica la misma selección en otro dispositivo, sin crear un roster ni enviar progreso.
-- Con Supabase, clases reales con materiales compartidos y avance sincronizado entre dispositivos.
-- Resumen de dificultades frecuentes de la clase basado en errores repetidos; muestra tendencias agregadas y no ordena estudiantes.
-- Creación de ejercicios propios con respuesta calculada automáticamente.
-- Proyector con vista grande para simulaciones, ejercicios y conceptos.
-- Biblioteca con conceptos, ejercicios resueltos, errores frecuentes, glosario y fuentes.
-- Generación de una ficha PDF imprimible y disponible sin conexión.
-
-### Minijuego
-
-- "Predecí y lanzá": el alumno estima el resultado (alcance o ángulo) antes de ver la simulación, compara su predicción con el resultado real y puede reintentar. Usa el mismo motor físico que el resto de la app.
+- Equivocarse no resta: el error se explica y se puede probar de nuevo las veces que haga falta. No hay notas, rachas ni tabla de posiciones.
+- Una acción principal por pantalla; primero se juega y después aparece la fórmula.
+- Letra de 16 px o más, botones de 44 px o más y contraste AA, desde 360 px de ancho.
+- Modo claro y oscuro. Si la persona no elige, sigue a su aparato (`public/tema.js` y `src/ui/tema.js`). Lo impreso sale siempre claro.
+- Los colores, la tipografía y las piezas comunes están en `src/ui/` (`pyfis.css` y `kit.jsx`).
 
 ## Tutor e IA
 
@@ -81,15 +59,14 @@ La clave de Gemini se lee desde el servidor de desarrollo o vista previa y nunca
 - **Método socrático:** en las pistas de un ejercicio, los niveles 1 y 2 no explican: preguntan. El nivel 1 pregunta qué datos identifica el alumno y qué le piden encontrar (usando los valores reales de ESE ejercicio); el nivel 2 pregunta qué fórmula usaría. El alumno puede responder en una mini conversación antes de que el tutor avance a la fórmula (nivel 3) y al paso trabajado (nivel 4). Esto vale tanto con Gemini online (`ai/prompt.js`) como sin conexión (`ai/RuleTutorProvider.js`): un chat genérico no conoce el banco de ejercicios de la app ni sus cuatro niveles pedagógicos.
 - **Foto del ejercicio:** en Chat libre se puede adjuntar una foto de un ejercicio escrito a mano. Con conexión, Gemini primero transcribe lo que lee (enunciado, datos, unidades) y pide confirmación antes de guiar; si hay pasos ya resueltos, señala el primero con error sin resolver el ejercicio directamente. Sin conexión se explica con claridad que hace falta internet para leer una imagen, en vez de inventar una respuesta a partir de palabras sueltas.
 - **Voz:** se puede preguntar hablando y escuchar la respuesta, con las APIs nativas del navegador (sin costo ni modelo adicional). El reconocimiento de voz de los navegadores no tiene guaraní: se usa español, y una consulta en Jopara puede reconocerse mal (se avisa en la interfaz).
-- **Plan de práctica:** si el alumno repite el mismo tipo de error (por ejemplo, confundir seno y coseno) dos veces o más, la pantalla de inicio le sugiere un ejercicio corto de ese concepto puntual (`pedagogy/progression.js`).
-- **Dificultades frecuentes (docente):** en Aula → Compartir clase → Alumnos en esta computadora se ve qué errores se repiten entre los alumnos de este dispositivo, combinados y sin decir quién se equivocó, para saber qué reforzar en la próxima clase.
+- **Dónde dar una mano (docente):** *Mi grupo* junta la práctica de la clase por tema y, desde tres estudiantes, dice qué conviene reforzar. No muestra respuestas ni errores de cada persona.
 - **Por qué el tutor offline no es "simple":** no es una búsqueda de palabras que devuelve texto cualquiera. Conoce el banco de ejercicios exacto de la app (con sus valores numéricos), aplica cuatro niveles pedagógicos definidos, diagnostica errores típicos de Física con matemática real (`pedagogy/diagnoseAttempt.js`, no un modelo de lenguaje) y funciona sin conexión ni costo por consulta. Gemini se usa cuando hay conexión y cuota disponible porque conversa mejor en lenguaje libre; el motor offline es el que garantiza que la app funcione siempre, en cualquier aula sin internet, que es el objetivo del proyecto.
 
 ## Uso sin conexión
 
 Después de la primera carga, el service worker guarda la interfaz, los contenidos y los recursos estáticos. El tutor por reglas, las simulaciones, los ejercicios, las flashcards, el PDF y el progreso local siguen disponibles sin Internet.
 
-Con Supabase configurado, la **cuenta** (usuario y contraseña) se crea en la nube y sirve para entrar desde cualquier teléfono o computadora; además queda una copia local para poder entrar sin internet. El **progreso** se guarda en el navegador de cada dispositivo. Sin Supabase, o si la cuenta se crea sin conexión, la cuenta vive solo en ese dispositivo y se sube a la nube la próxima vez que se inicia sesión con internet.
+Con Supabase configurado, la **cuenta** (usuario y clave) se crea en la nube y sirve para entrar desde cualquier teléfono o computadora; además queda una copia local para poder entrar sin internet. El **progreso** se guarda en el navegador de cada dispositivo. Sin Supabase, o si la cuenta se crea sin conexión, la cuenta vive solo en ese dispositivo y se sube a la nube la próxima vez que se inicia sesión con internet.
 
 ## Voz y fotos
 
@@ -110,14 +87,22 @@ npm install
 npm run dev
 ```
 
-Para usar el tutor online, copiar `.env.example` a `.env` y configurar una clave válida:
+Para usar la ayuda en línea, copiar `.env.example` a `.env` y poner una clave de NVIDIA, de Gemini o las dos (NVIDIA va primero):
 
 ```text
+NVIDIA_API_KEY=...
 GEMINI_API_KEY=...
-GEMINI_MODEL=...
 ```
 
-La app puede funcionar sin esas variables mediante el tutor offline.
+`npm run probar-ia` dice qué modelos contestan y muestra algunas respuestas, sin mostrar la clave. Sin claves, la app funciona con el tutor local.
+
+### Quién contesta en el chat
+
+1. **El motor** (`src/ai/motor/`) resuelve los problemas con datos: cada resultado se comprueba por otro camino antes de mostrarse, y si falta un dato o el problema no tiene sentido, lo dice.
+2. **Las fichas revisadas** (`src/ai/motor/conceptos.js`) contestan las preguntas de concepto.
+3. **La IA** solo entra si lo anterior no alcanza, y solo lee: busca qué ficha sirve y la relee entera antes de aprobarla, copia el enunciado de una foto o reescribe un problema para que lo resuelva el motor. No escribe nada que vea el estudiante. El servidor comprueba que los números sean los que puso el estudiante, y la app arma la respuesta con sus propias fichas y su motor. Si no hay una respuesta segura, lo dice.
+
+Para agregar una ficha: sumala en `src/ai/motor/conceptos.js`, en los dos idiomas, y corré `npm test`. Las pruebas leen todas las fichas con `tests/filtro/`, que rehace las cuentas, compara las fórmulas y frena las ideas equivocadas más comunes.
 
 ## Verificación
 
@@ -136,58 +121,42 @@ La suite actual cubre cuentas y roles, motor físico, contenido, códigos de cla
 ## Estructura de carpetas
 
 ```text
-Guarania/
 ├── src/              Código de la app (ver detalle abajo)
-├── public/           Archivos que se publican tal cual
-│   ├── icons/        Íconos de la app instalable
-│   ├── landing/      Capturas de la página de presentación
-│   ├── videos/       Videos de demostración (mp4 + portada)
-│   └── downloads/    APK descargable desde la página
+├── public/           Archivos que se publican tal cual (íconos, tema.js, APK descargable)
 ├── tests/            Pruebas automáticas (npm test)
 ├── api/              Función de Vercel /api/chat (tutor con Gemini)
 ├── supabase/         Base de datos: esquema, migraciones y servidor simulado
 ├── android/          Proyecto Android de Capacitor (APK sin internet)
 ├── apk/              Guía del APK + llave de firma (la llave NO se sube)
-├── scripts/          Script de inicio para demos (lo usa start.bat)
-├── docs/
-│   ├── guias/        Paso a paso: Supabase, servidor, presentación, prompt del tutor
-│   ├── historial/    Registro de cambios y evaluación de la fusión
-│   ├── curriculo/    Especificación de Física según el currículo de Paraguay
-│   └── presentacion/ Cartel del proyecto
-├── branding/         Material de difusión (solo local, no se sube)
-└── _archivo/         Copias viejas y restos sin uso (solo local, no se sube)
+├── scripts/          Inicio para demos, íconos y tipografías
+└── docs/             Guías, historial, currículo y presentación
 ```
-
-En la raíz quedan solo los archivos de configuración: `package.json`, `vite.config.js`, `vercel.json`, `capacitor.config.json`, `index.html`, los `.env` y `start.bat`.
 
 ```text
 src/
-├── ai/          Tutor por reglas, herramientas offline del chat y proveedor online
-├── auth/        Cuentas y sesiones locales
-├── cloud/       Conexión con Supabase (clases, chat, contenido docente)
-├── components/  Interfaz de alumno, maestro, onboarding y PDF (topics/: sección Temas y Plan MEC)
-├── curriculum/  Currículo del MEC: fuentes, cursos, 38 temas y generadores de ejercicios
-├── data/        Ejercicios, conceptos, errores, glosario y flashcards
-├── games/       Desafíos y minijuegos
-├── hooks/       Hooks de React (misión, cuestionario, tutor, voz…)
-├── i18n/        Textos en Jopara y castellano
-├── landing/     Página de presentación (pyfisia.vercel.app)
-├── pdf/         Fichas PDF
-├── pedagogy/    Progreso, diagnóstico, banderas y recomendaciones
-├── physics/     Cálculo y validación determinista
+├── entry/       Bienvenida, primer viaje, entrar y páginas de información
+├── student/     Camino, los cuatro momentos, Mochila, Mi clase y Perfil
+├── teacher/     Hoy, Proyectar, Biblioteca, Mi grupo, Crear y Mensajes
+├── landing/     Portada
+├── ui/          Marco de la app, colores, tipografía, dibujos y piezas comunes
+├── sims/        Simuladores (physics/: las cuentas, sin interfaz)
+├── curriculum/  Recorrido, casos, retos, temas del MEC y ejercicios
+├── ai/          Tutor por reglas, herramientas sin conexión y proveedor en línea
+├── tutor/       Chat del tutor
 ├── server/      Lógica de /api/chat compartida con Vite
-├── sims/        24 simuladores de los temas del MEC (kit visual común)
-├── simulator/   Escenas 2D/3D y modelos visuales del tiro parabólico
-└── utils/       Persistencia, códigos de clase y validaciones
+├── auth/        Cuentas, sesiones y uso sin cuenta
+├── cloud/       Conexión con Supabase (clases, mensajes, contenido docente)
+├── pedagogy/    Progreso, diagnóstico y banderas
+├── i18n/        Textos en jopara y castellano
+├── legacy/      Práctica de tiro parabólico, tarjetas, glosario y mensajes
+└── components, data, games, hooks, pdf, physics, simulator, utils
 ```
 
-## Pendientes antes de la competencia
+## Pendientes
 
-- Validación lingüística de todos los textos en Jopara por una persona competente.
-- Revisión y aprobación del contenido por un docente de Física.
-- Matriz de trazabilidad con el programa del MEC: hecha (ver `docs/curriculo/IMPLEMENTACION_MEC.md`); falta que un docente la revise.
-- Endpoint `/api/chat` desplegable si se presenta la IA generativa online (hoy depende del servidor de desarrollo/vista previa de Vite; no está pensado para tocarse en esta etapa).
-- Pruebas de instalación y modo avión en teléfonos reales.
-- Pitch, guion de demostración, evidencia de colaboración y plan de continuidad.
+- Revisión de todos los textos en jopara por una persona competente.
+- Revisión del contenido por docentes de Física.
+- Pruebas de instalación y modo avión en teléfonos de gama baja.
+- Volver a generar el APK: el que se descarga todavía es la versión anterior.
 
 La evaluación detallada de preparación y fusión se encuentra en [`docs/historial/EVALUACION_FUSION.md`](docs/historial/EVALUACION_FUSION.md).

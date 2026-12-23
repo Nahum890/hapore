@@ -86,8 +86,8 @@ Solo hace falta si vas a usar Gemini (el tutor online) junto con Supabase. Si fa
 2. Abrí `.env` y completá con tus valores:
 
    ```text
+   NVIDIA_API_KEY=tu_clave_de_nvidia
    GEMINI_API_KEY=tu_clave_de_gemini
-   GEMINI_MODEL=gemini-3.8-flash
 
    VITE_SUPABASE_URL=https://abcdefghijklmnop.supabase.co
    VITE_SUPABASE_ANON_KEY=eyJhbGciOi...   (la clave del paso 5)
@@ -97,7 +97,7 @@ Solo hace falta si vas a usar Gemini (el tutor online) junto con Supabase. Si fa
    - La URL va sin barra `/` al final.
 3. Guardá el archivo.
 4. Iniciá la app con doble clic en **`start.bat`**. Si ya estaba abierta, cerrala con Ctrl+C y volvé a abrirla: las variables se leen solo al arrancar.
-5. En **Aula → Compartir clase** ya no tiene que aparecer el aviso *"Supabase no está configurado"*.
+5. Con una cuenta de docente, **Mi grupo** tiene que ofrecer **Crear mi grupo** y ya no decir que falta la nube.
 
 > `.env` está en `.gitignore`: no se sube a GitHub. No lo compartas.
 
@@ -114,8 +114,8 @@ Los teléfonos usan la versión publicada, así que las mismas variables tienen 
    | --- | --- |
    | `VITE_SUPABASE_URL` | la Project URL |
    | `VITE_SUPABASE_ANON_KEY` | la clave pública |
-   | `GEMINI_API_KEY` | tu clave de Gemini |
-   | `GEMINI_MODEL` | `gemini-3.8-flash` (opcional) |
+   | `NVIDIA_API_KEY` | tu clave de NVIDIA (o dejala sin cargar y usá solo Gemini) |
+   | `GEMINI_API_KEY` | tu clave de Gemini (respaldo, opcional) |
 
 3. Andá a **Deployments**, abrí el último, tocá **⋯ → Redeploy** y confirmá.
    - Las variables `VITE_*` se meten en la app al compilar: si no volvés a desplegar, los teléfonos siguen sin nube.
@@ -128,16 +128,16 @@ Probá con dos navegadores o dos teléfonos distintos. Dos pestañas del mismo n
 
 1. **Docente (teléfono A):**
    1. Creá una cuenta como **Maestro**.
-   2. Andá a **Aula → Compartir clase**.
-   3. Poné un nombre, elegí situaciones y tarjetas, y tocá **Crear clase y código**.
+   2. Andá a **Mi grupo → Crear mi grupo** (o **Nuevo grupo**).
+   3. Poné un nombre, elegí situaciones y tarjetas, y tocá **Crear grupo y generar código**.
    4. Anotá el código de 6 caracteres.
 2. **Alumno (teléfono B):**
    1. Creá una cuenta como **Alumno**.
-   2. Andá a **Aula (Mi clase)**, escribí el código y tocá **Descargar clase**.
+   2. Andá a **Mi clase**, escribí el código y tocá **Unirme a la clase**.
    3. Resolvé un ejercicio.
-3. **Docente:** en **Aula → Compartir clase**, tocá **Actualizar**. Tiene que aparecer el alumno en el **panel de rendimiento**, con sus aciertos y el tema.
+3. **Docente:** en **Mi grupo**, tocá **Actualizar**. El tema practicado tiene que sumar uno en **Cómo va el grupo** y el alumno tiene que aparecer en la lista.
 4. **Chat:** en **Mensajes**, mandá un mensaje en el chat grupal desde uno. En unos 4 segundos tiene que aparecer en el otro.
-5. **Verificación en Supabase:** en **Table Editor → class_members** tiene que haber una fila para el alumno, con `xp`, `correct` y `topic_stats`.
+5. **Verificación en Supabase:** en **Table Editor → class_members** tiene que haber una fila para el alumno, con `attempts`, `correct` y `topic_stats`.
 
 ---
 
@@ -152,7 +152,7 @@ Probá con dos navegadores o dos teléfonos distintos. Dos pestañas del mismo n
 | *Could not find the function public.create_class* | No se ejecutó `schema.sql` | Paso 3 |
 | *column "topic_stats" does not exist* o no aparece el detalle por tema | `schema.sql` viejo | Volvé a ejecutar `schema.sql` completo (paso 3) |
 | *infinite recursion detected in policy* | Esquema de una versión anterior | Volvé a ejecutar `schema.sql` completo |
-| El tutor online nunca responde; siempre usa el local | Falta la migración del paso 4, falta `GEMINI_API_KEY`, o no se tocó **Permitir Gemini online** en el aviso de la app | Paso 4, variables, y tocar el botón en la app |
+| El tutor online nunca responde; siempre usa el local | Falta la migración del paso 4, falta la clave de la IA, la persona entró sin cuenta, o la ayuda en línea está apagada en su perfil. La etiqueta de cada mensaje dice cuál de esas es | Paso 4, variables, entrar con una cuenta y activar la ayuda en línea en **Perfil** |
 | *Request rate limit reached* al crear muchas cuentas de prueba | Límite de registros anónimos por IP (30 por hora) | Esperá una hora, o subí el límite en **Authentication → Rate Limits → anonymous users** |
 | "No existe una clase con ese código" | Código mal escrito, o la clase se eliminó | Revisá el código (6 caracteres; nunca lleva I, O, 0 ni 1) |
 

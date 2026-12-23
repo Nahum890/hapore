@@ -1,4 +1,4 @@
-# Servidor y comunicación en GuaranIA
+# Servidor y comunicación en PyFis
 
 Esta guía aclara qué significa “servidor” en el proyecto, cómo probar la comunicación entre docente y alumno y qué servicio hace falta para publicar la aplicación.
 
@@ -8,11 +8,11 @@ Esta guía aclara qué significa “servidor” en el proyecto, cómo probar la 
 Navegador del alumno o docente
   ├─ Interfaz y archivos → Vite durante desarrollo; sitio estático al publicar
   ├─ Clases, avance y mensajes → Supabase (Auth + Postgres + reglas RLS)
-  └─ Tutor Gemini → /api/chat en Vite durante desarrollo/vista previa
-                    → requiere una función de servidor propia en producción
+  └─ Tutor en línea → /api/chat en Vite durante desarrollo/vista previa
+                      → requiere una función de servidor propia en producción
 ```
 
-GuaranIA es una aplicación React que normalmente se ejecuta en el navegador. Este repositorio no contiene un servidor Node de producción que mantenga conectado a todo el mundo. La comunicación opcional entre distintos dispositivos se guarda en Supabase; el servidor simulado del repositorio solo sirve para hacer pruebas en una computadora.
+PyFis es una aplicación React que normalmente se ejecuta en el navegador. Este repositorio no contiene un servidor Node de producción que mantenga conectado a todo el mundo. La comunicación opcional entre distintos dispositivos se guarda en Supabase; el servidor simulado del repositorio solo sirve para hacer pruebas en una computadora.
 
 ## Los tres servicios
 
@@ -22,7 +22,7 @@ GuaranIA es una aplicación React que normalmente se ejecuta en el navegador. Es
 | **Supabase** | Mantiene las clases, integrantes, contactos, mensajes y el avance sincronizado. | Solo cuando el proyecto tiene Supabase configurado y su esquema instalado. |
 | **Mock de Supabase** | Imita algunas funciones de clases y chat para pruebas, con datos temporales. | Mientras se ejecuta `node supabase/mock-server.mjs`. Se borra al cerrarlo. |
 
-La clave de Gemini, si se usa, se lee del lado servidor mediante `GEMINI_API_KEY`. El mock de Supabase no es Gemini y no habilita por sí solo el tutor online. Para ofrecer Gemini en un sitio publicado hace falta desplegar `/api/chat` como una función de servidor y guardar allí la clave; una clave puesta en el navegador no es segura. Consulta también el apartado “Tutor e IA” del [README](../../README.md).
+La clave de la IA, si se usa, se lee del lado servidor mediante `NVIDIA_API_KEY` o `GEMINI_API_KEY`. El mock de Supabase no es una IA y no habilita por sí solo la ayuda en línea. Para ofrecerla en un sitio publicado hace falta desplegar `/api/chat` como una función de servidor y guardar allí la clave; una clave puesta en el navegador no es segura. Consulta también el apartado “Tutor e IA” del [README](../../README.md).
 
 ## Probar en una sola computadora
 

@@ -121,15 +121,15 @@ supabase.com). El agente no debe crear cuentas ni escribir contraseñas.
 
 ## 5. Cómo verificar que la comunicación funciona
 
-1. Cuenta **Maestro** (dispositivo 1): Aula → Compartir clase → poner nombre →
-   **Crear clase y código**. Anotar el código de 6 letras.
-2. Cuenta **Alumno** (dispositivo 2): Aula / Mi clase → escribir el código →
-   **Descargar clase**. Debe aparecer el docente con su teléfono y correo.
+1. Cuenta **Maestro** (dispositivo 1): Mi grupo → Nuevo grupo → poner nombre →
+   **Crear grupo y generar código**. Anotar el código de 6 letras.
+2. Cuenta **Alumno** (dispositivo 2): Mi clase → escribir el código →
+   **Unirme a la clase**. Debe aparecer el docente con su teléfono y correo.
 3. Alumno: **Mensajes** → Chat grupal y chat privado con el docente.
 4. Maestro: **Mensajes** → responder; probar **Imagen**, **Enviar clase**
-   (necesita una clase en Aula → Mis clases) y **Enviar actividad**.
-5. Alumno: tocar **Resolver actividad**, contestar bien. En el docente, Aula →
-   Compartir clase → **Actualizar**: debe verse el XP del alumno.
+   (necesita una clase en Crear → Clase con diapositivas) y **Enviar actividad**.
+5. Alumno: tocar **Resolver actividad**, contestar bien. En el docente, Mi grupo →
+   **Actualizar**: el tema practicado suma uno en «Cómo va el grupo».
 
 El chat se actualiza solo cada 4 segundos.
 

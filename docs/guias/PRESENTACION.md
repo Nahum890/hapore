@@ -5,7 +5,7 @@
 | Pieza | Qué es | Dónde corre |
 | --- | --- | --- |
 | App | PWA React + Vite (archivos estáticos + service worker) | Cualquier hosting estático con HTTPS |
-| `/api/chat` | Función Node que llama a Gemini con `GEMINI_API_KEY` (`api/chat.js` → `src/server/apiChatHandler.js`) | Función serverless (formato Vercel) |
+| `/api/chat` | Función Node que contesta con el motor y, si hace falta, llama a la IA con `NVIDIA_API_KEY` o `GEMINI_API_KEY` (`api/chat.js` → `src/server/apiChatHandler.js`) | Función serverless (formato Vercel) |
 | Datos compartidos | Supabase: clases, alumnos, resultados, contactos y chat (`supabase/schema.sql`) | Nube de Supabase |
 | Datos locales | Cuentas, progreso propio, caché offline (localStorage) | Cada teléfono |
 
@@ -52,16 +52,16 @@ Descartadas:
    1. En vercel.com, elegí *Add New → Project* e importá el repositorio de GitHub.
    2. Framework: Vite (se detecta solo). El build es `npm run build` y la salida `dist`; ya está en `vercel.json`.
    3. En *Settings → Environment Variables*, cargá:
-      - `GEMINI_API_KEY`
-      - `GEMINI_MODEL` (opcional)
+      - `NVIDIA_API_KEY` o `GEMINI_API_KEY` (o las dos)
+      - `NVIDIA_MODEL` y `GEMINI_MODEL` (opcionales)
       - `VITE_SUPABASE_URL`
       - `VITE_SUPABASE_ANON_KEY`
    4. Hacé *Deploy* y anotá la URL, por ejemplo `https://pyfis-ia.vercel.app`.
    5. Si cambiás variables `VITE_*`, volvé a desplegar: van dentro del build.
 3. **Prueba rápida:** abrí esa URL en dos teléfonos distintos con datos móviles.
    1. En uno, creá una cuenta de maestro y una clase. Anotá el código de 6 letras.
-   2. En el otro, creá una cuenta de alumno, entrá a *Mi clase*, escribí el código y tocá *Descargar clase*.
-   3. Resolvé un ejercicio con el alumno. En el maestro, andá a *Aula → Compartir clase → Actualizar*: tiene que aparecer en el panel de rendimiento.
+   2. En el otro, creá una cuenta de alumno, entrá a *Mi clase*, escribí el código y tocá *Unirme a la clase*.
+   3. Resolvé un ejercicio con el alumno. En el maestro, andá a *Mi grupo → Actualizar*: el tema practicado suma uno en «Cómo va el grupo».
 
 ## 3. Convertir la PWA en APK
 
@@ -132,7 +132,7 @@ start.bat
 El script:
 
 - verifica Node e instala dependencias si faltan;
-- avisa si no hay `.env`, `GEMINI_API_KEY` o Supabase configurado;
+- avisa si no hay `.env`, una clave de IA o Supabase configurado;
 - no abre un segundo servidor si el puerto ya está en uso;
 - muestra la dirección local y la de la red Wi-Fi.
 
@@ -142,9 +142,9 @@ El script:
 
 - [ ] La URL de Vercel abre en los 4 teléfonos con datos móviles, no Wi-Fi.
 - [ ] Hay una clase creada desde el teléfono del docente, con su código anotado.
-- [ ] Los 3 alumnos tocaron *Descargar clase* antes de empezar.
+- [ ] Los 3 alumnos tocaron *Unirme a la clase* antes de empezar.
 - [ ] En el primer uso de cada teléfono, tocar **Permitir Gemini online** en el aviso de privacidad. Si no, PyFis responde con el tutor local, que también funciona.
-- [ ] Probar sacando la conexión a un alumno: sigue resolviendo, y al volver la señal el docente ve el avance (*Aula → Actualizar*).
+- [ ] Probar sacando la conexión a un alumno: sigue resolviendo, y al volver la señal el docente ve el avance (*Mi grupo → Actualizar*).
 - [ ] Si el tutor online tarda más de 12 s o falla, la app usa sola el tutor local. No es un error visible.
 - [ ] Si un teléfono muestra una versión vieja, cerrar y abrir la app una vez: el service worker nuevo se activa solo.
 
