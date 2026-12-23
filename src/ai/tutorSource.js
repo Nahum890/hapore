@@ -7,6 +7,7 @@ const DEL_APARATO = {
   timeout: 'tutor.src.timeout', unverified: 'tutor.src.unverified', 'online-fallback': 'tutor.src.fallback',
 };
 export function tutorSourceKey(entry = {}) {
+  if (entry.sinSello) return null;
   if (entry.reason === 'read-by-ai') return 'tutor.src.leida';
   return entry.source === 'rules' ? DEL_APARATO[entry.reason] ?? 'tutor.src.local' : null;
 }

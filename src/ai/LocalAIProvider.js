@@ -169,7 +169,8 @@ export default class LocalAIProvider {
     const { esHint, joparaHint, subHint, followUp, knowledgeType, socratic, widget = null } = typeof local === 'object' && local ? local : {};
     const result = {
       esHint, joparaHint, subHint, followUp, knowledgeType, socratic, widget,
-      message: sanitizeMarkup(text), source: 'rules', available: true, reason, ...quota,
+      // Cuando pregunta, saluda o acompaña no hay nada «comprobado» que anunciar.
+      message: sanitizeMarkup(text), source: 'rules', available: true, reason, ...(local?.sinSello && reason === 'verified' ? { sinSello: true } : {}), ...quota,
       ...(context.tipo === 'evaluacion_cuestionario' ? evaluateQuizContext(context) : {}),
     };
     this.notify(onToken, result.message, result.source);

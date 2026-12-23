@@ -212,7 +212,7 @@ function primeroLaPersona(ficha, delMotor, abierto, lang) {
   const partes = [lang === 'es' ? ficha.es : ficha.gn];
   if (delMotor && LEVES.has(ficha.id) && !delMotor.releer) partes.push(delMotor.message);
   else if (delMotor) partes.push(L(lang, 'Tu ejercicio puede esperar: cuando quieras, escribímelo de nuevo y lo vemos.', 'Nde ejercicio ikatu oha’arõ: reipotávo, ehai jey chéve ha jahecha.'));
-  return { message: partes.join('\n\n'), widget: { ...(abierto ?? { type: 'topic' }), ficha: ficha.id }, clase: ficha.clase, seguro: true };
+  return { message: partes.join('\n\n'), widget: { ...(abierto ?? { type: 'topic' }), ficha: ficha.id }, clase: ficha.clase, sinSello: true, seguro: true };
 }
 
 /* ---------- Entrada principal ---------- */
@@ -270,7 +270,7 @@ export function topicTutorAnswer(text, history = [], language = 'gn-jopara') {
   // Un problema con números al que le falta un dato no se contesta con una ficha suelta:
   // se pide el dato. Las fichas de pregunta tramposa y los «por qué» sí van primero.
   const pideElDato = delMotor?.estado === 'falta' && ficha?.clase === 'concepto' && delMotor.motor?.l?.datos.some(q => q.dim) && !/\bpor ?qu[eé]\b|\bmba['’]?[eé]re\b|\bqu[eé] (?:pasa|es|significa)\b|\bes (?:cierto|verdad)\b/i.test(text);
-  if (delMotor && !(delMotor.releer && ficha && !pideElDato)) return { message: delMotor.message, widget: delMotor.widget ?? { type: 'topic', ...(delMotor.tema ? { topicId: delMotor.tema } : {}) }, seguro: true, ...(delMotor.releer ? { releer: true } : {}) };
+  if (delMotor && !(delMotor.releer && ficha && !pideElDato)) return { message: delMotor.message, widget: delMotor.widget ?? { type: 'topic', ...(delMotor.tema ? { topicId: delMotor.tema } : {}) }, seguro: true, sinSello: ['duda', 'falta', 'nose'].includes(delMotor.estado), ...(delMotor.releer ? { releer: true } : {}) };
   const antes = temaAnterior(history), sigue = antes?.tema ? queSigue(s) : null;
   if (sigue === 'noEntendi') return { ...porOtroLado(antes.tema, lang), seguro: true };
   if (ficha) return { message: lang === 'es' ? ficha.es : ficha.gn, widget: { type: 'topic', ficha: ficha.id, ...(ficha.tema ? { topicId: ficha.tema } : {}) }, clase: ficha.clase, seguro: true };

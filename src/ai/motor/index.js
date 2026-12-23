@@ -25,8 +25,9 @@ import { empuje, hidrostatica, prensa, presion } from './fluidos.js';
 import { calor, convertir, convertirVarios, leySimple, resistencias } from './otros.js';
 import { MAS } from './mas.js';
 import { CLASICOS } from './clasicos.js';
+import { COTIDIANOS } from './cotidianos.js';
 
-const ESCENARIOS = { trenYPuente, persecucion, encuentro, idaYVuelta, sonido, corriente, posicion, unSegundo, dosInstantes, etapas, tramos, mru, mruv, vertical, parabolico, circular, lomaYRizo, curvaPlana, correa, reloj, poleas, unidos, inclinado, ascensor, estatico, rozamientoYNormal, frenaPorRozamiento, segundaLey, peso, palanca, torno, apoyos, paralelas, momento, prensa, presion, hidrostatica, empuje, resorte, energias, trabajoYPotencia, resistencias, leySimple, calor, ...MAS, ...CLASICOS };
+const ESCENARIOS = { trenYPuente, persecucion, encuentro, idaYVuelta, sonido, corriente, posicion, unSegundo, dosInstantes, etapas, tramos, mru, mruv, vertical, parabolico, circular, lomaYRizo, curvaPlana, correa, reloj, poleas, unidos, inclinado, ascensor, estatico, rozamientoYNormal, frenaPorRozamiento, segundaLey, peso, palanca, torno, apoyos, paralelas, momento, prensa, presion, hidrostatica, empuje, resorte, energias, trabajoYPotencia, resistencias, leySimple, calor, ...MAS, ...CLASICOS, ...COTIDIANOS };
 
 // «Pasá 500 g a kg»: con esa orden, lo que sigue a la «a» es la unidad de llegada.
 const ORDENA_PASAR = /\b(?:pas[ae]\w*|convert\w+|conviert\w+|convirt\w+|cambi\w+|transform\w+|expres\w+|reduc\w+|llev[ae]\w*)\b/, CONVIERTE = new RegExp(`${ORDENA_PASAR.source}[^.?]*$`);
@@ -80,7 +81,7 @@ function preguntasDistintas(l) {
   return lista.length;
 }
 // Escenarios con su propio dibujo: si uno de estos duda, uno general no lo pisa.
-const PROPIOS = new Set(['trenYPuente', 'persecucion', 'encuentro', 'idaYVuelta', 'sonido', 'corriente', 'posicion', 'unSegundo', 'dosInstantes', 'etapas', 'vertical', 'parabolico', 'circular', 'lomaYRizo', 'curvaPlana', 'correa', 'reloj', 'poleas', 'unidos', 'inclinado', 'ascensor', 'estatico', 'rozamientoYNormal', 'frenaPorRozamiento', 'palanca', 'torno', 'apoyos', 'paralelas', 'momento', 'prensa', 'hidrostatica', 'empuje', 'resorte', ...Object.keys(MAS), ...Object.keys(CLASICOS)]);
+const PROPIOS = new Set(['trenYPuente', 'persecucion', 'encuentro', 'idaYVuelta', 'sonido', 'corriente', 'posicion', 'unSegundo', 'dosInstantes', 'etapas', 'vertical', 'parabolico', 'circular', 'lomaYRizo', 'curvaPlana', 'correa', 'reloj', 'poleas', 'unidos', 'inclinado', 'ascensor', 'estatico', 'rozamientoYNormal', 'frenaPorRozamiento', 'palanca', 'torno', 'apoyos', 'paralelas', 'momento', 'prensa', 'hidrostatica', 'empuje', 'resorte', ...Object.keys(MAS), ...Object.keys(CLASICOS), ...Object.keys(COTIDIANOS)]);
 
 const iguales = (a, b) => a.resultados.every(r => b.resultados.some(s => (r.unidad === s.unidad || !r.unidad) && cerca(Math.abs(r.valor), Math.abs(s.valor), 2e-3))) || b.resultados.every(r => a.resultados.some(s => r.unidad === s.unidad && cerca(Math.abs(r.valor), Math.abs(s.valor), 2e-3)));
 

@@ -17,13 +17,19 @@ export function TypingBubble() {
   return <div className="chat-bubble chat-tutor-bubble chat-typing" role="status" aria-live="polite"><span>{t('tutor.typing')}</span><span className="chat-typing-dots" aria-hidden="true"><i /><i /><i /></span></div>;
 }
 
-// Desplaza el chat al último mensaje cuando cambia su contenido.
+// Desplaza el chat al último mensaje cuando cambia su contenido. Si la respuesta es
+// más larga que la ventana, la muestra desde el principio: se lee de arriba para abajo.
 export function useAutoScroll(deps) {
   const ref = useRef(null);
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    requestAnimationFrame(() => node.scrollTo?.({ top: node.scrollHeight, behavior: 'smooth' }));
+    requestAnimationFrame(() => {
+      const ultima = [...node.querySelectorAll('.chat-bubble')].at(-1), respuesta = ultima?.matches('.chat-tutor-bubble:not(.chat-typing):not(.chat-streaming)') ? ultima : null;
+      const arriba = respuesta && respuesta.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop - 10;
+      const alFinal = node.scrollHeight - node.clientHeight;
+      node.scrollTo?.({ top: respuesta && arriba < alFinal ? Math.max(0, arriba) : node.scrollHeight, behavior: 'smooth' });
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return ref;

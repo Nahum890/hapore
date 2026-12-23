@@ -6,6 +6,9 @@ import { Cuaderno, G, duda, falta, imposible, ver } from './nucleo.js';
 import { CONSTANTE, FRENA, FRENA_EN, HASTA_PARAR, REPOSO, REPOSO_FINAL, gravedadDe, hallar, ponerG, velocidades } from './cinematica.js';
 import { LISO, PLANETAS } from './leer.js';
 
+const CONTACTO = /\bempuj\w+/;
+// La pregunta puede nombrar «la segunda» sin decir que se empuja ahí.
+const sinPreguntas = l => l.pide.reduce((t, p) => t.replace(p.frase, ' ').replace(p.cola, ' '), l.s);
 const COMO_VA = ['cómo se mueve: su aceleración, o si va a velocidad constante', 'mba’éichapa oho: iaceleración, térã oho velocidad constante-pe'];
 const NO_SE_MUEVE = /\bno (?:se mueve|se movio|logra moverl[oa]|puede moverl[oa]|consigue moverl[oa]|l[oa] mueve|se desplaza)\b|\bsin (?:que se mueva|moverl[oa]|lograr moverl[oa])\b|\b(?:sigue|queda|permanece|esta) (?:quiet|inmovil|parad)\w*/;
 const SIN_ROZ = LISO;
@@ -151,10 +154,10 @@ export function unidos(l) {
     if (p.que === 'aceleracion') { c.resultado('a', 'a', 'm/s²'); continue; }
     // ¿De cuál se tira? Hace falta para saber qué masa arrastra la cuerda.
     const deCual = ms.findIndex(q => new RegExp(`(?:tir\\w+|aplic\\w+|empuj\\w+|jal\\w+|sobre|fuerza(?: \\w+){0,4})(?: \\w+){0,4} (?:del?|de la|al|a la|sobre el|sobre la) (?:\\w+ ){0,3}(?:de )?${q.marca}\\b`).test(l.s.slice(l.s.indexOf(fs[0].marca) - 40)));
-    const nombre = /(?:tir\w+|aplic\w+|empuj\w+|jal\w+|sobre)(?: \w+){0,5} (?:al?|del?|el|la) (primer[oa]?|segund[oa])/.exec(l.s)?.[1];
+    const nombre = /(?:tir\w+|aplic\w+|empuj\w+|jal\w+|sobre)(?: \w+){0,5} (?:al?|del?|el|la) (primer[oa]?|segund[oa])/.exec(sinPreguntas(l))?.[1];
     const i = nombre ? (nombre.startsWith('prim') ? 0 : 1) : deCual;
-    if (i < 0) return duda('newton', 'para la tensión necesito saber de cuál de los dos bloques se tira', 'tensión-pe g̃uarã aikotevẽ aikuaa máva bloque-gui oñembotyryry');
-    c.paso('T', `m_{${i === 0 ? 2 : 1}} · a`, 'N', { porque: ['La cuerda solo arrastra al otro bloque.', 'Cuerda ombotyryry ambue bloque año.'] });
+    if (i < 0) return CONTACTO.test(l.s) ? duda('newton', 'necesito saber a cuál de los dos bloques se empuja', 'aikotevẽ aikuaa mokõi bloque-gui mávapepa oñemyaña') : duda('newton', 'para la tensión necesito saber de cuál de los dos bloques se tira', 'tensión-pe g̃uarã aikotevẽ aikuaa máva bloque-gui oñembotyryry');
+    c.paso('T', `m_{${i === 0 ? 2 : 1}} · a`, 'N', { porque: CONTACTO.test(l.s) ? ['Esa fuerza es la única que empuja al otro bloque.', 'Upe fuerza añónte omyaña ambue bloque.'] : ['La cuerda solo arrastra al otro bloque.', 'Cuerda ombotyryry ambue bloque año.'] });
     c.resultado('T', /contacto|empuj/.test(l.s) ? ['la fuerza entre los bloques', 'fuerza bloque-kuéra apytépe'] : 'T', 'N');
     c.prueba('al bloque del que se tira también le cierra la cuenta', 'bloque oñembotyryrýva avei ojojoguaite', c.v.F - c.v.T, c.v[`m_{${i + 1}}`] * c.v.a);
   }

@@ -51,6 +51,11 @@ const CHAT = [
   [/(?<![a-z])[uμ]_?(?:s|e|est)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente estatico'], [/(?<![a-z])[uμ]_?(?:k|c|d|cin)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente cinetico'], [/(\d) ?(?:por|x) hora\b/g, '$1 km/h'], [/\b(9)\.(\d{2,3})(?= ?(?:m\/s\^?2|m\/s²|n\/kg))/g, '$1,$2'],
   // «Sin acelerar ni frenar»: va a velocidad constante. Si no, ese «frenar» confunde.
   [/\b(?:sin|ni|no) (?:aceler|fren)\w+ (?:ni|y tampoco|o) (?:aceler|fren)\w+\b/g, 'a velocidad constante'], [/\bsin (?:frenar|aceleracion)\b(?! (?:a tiempo|en|contra|tangencial|centripeta|angular))/g, 'a velocidad constante'], [/\b(?:y|pero) no (?:frena|acelera)\b/g, 'y va a velocidad constante'],
+  // «La velocidad baja de 30 a 20» no es un cuerpo que baja; «200 litros de agua por minuto» es un caudal.
+  [/\b(velocidad|rapidez)((?: (?!un|una)\w+){0,2}(?: un| una| el| la)?(?: \w+){0,2}) (?:baja|cae|bajo|cayo)\b(?= (?:de|a|hasta|en) \d)/g, '$1$2 disminuye'],
+  [/(\d) ?(litros?|l|lts?|m\^?3|metros cubicos) de agua (?:por|en cada|cada) (segundo|minuto|hora)\b/g, '$1 $2 por $3 de agua'],
+  [/\b(va|iba|anda|viaj[ao]|manej[ao]|corr[eo]|camin[ao]|pedale[ao]|hace|hizo)( \w+)? (?:durante |en )?la primera hora a (?=\d)/g, '$1$2 durante 1 h a '],
+  [/\bsin (?:ningun )?(?:peralte|inclinacion)\b|\b(?:que )?no (?:esta|es|tiene) (?:peraltad[oa]|peralte|inclinad[oa])\b/g, 'plana'],
   // «El último de esos segundos» es el último segundo.
   [/\b(ultimo|primero?|segundo|tercero?|cuarto|quinto) de (?:es[oa]s|l[oa]s|sus|est[oa]s)(?: \w+)? segundos\b/g, (_, n) => `${n.replace(/^(primer|tercer)o$/, '$1')} segundo`],
   // «Gira 120 veces por minuto» son 120 vueltas.
@@ -191,7 +196,7 @@ const PIDE = [
   ['resistencia', 'resistencia(?: equivalente| total)?'], ['corriente', '(?:intensidad(?: de (?:la )?corriente)?|corriente)'], ['voltaje', 'voltaje|tension electrica|diferencia de potencial|cuantos voltios'],
   ['temperatura', 'temperatura'], ['caudal', 'caudal'], ['indice', 'indices?(?: de refraccion)?'],
   // Estas dos solo valen con sus datos al lado (ver `leer`): «carga» también es un peso y «cuánto hace», un tiempo.
-  ['carga', '(?:que |cuanta )?(?:cantidad de )?carga(?: electrica)?|cuantos coulombs?'], ['distancia', 'cuanto (?:hace|hizo|hara)(?=\\s*(?:\\?|$|en\\b))'],
+  ['carga', '(?:que |cuanta )?(?:cantidad de )?carga(?: electrica)?|cuantos coulombs?'], ['distancia', 'cuanto (?:hace|hizo|hara)(?=\\s*(?:\\?|$|en\\b))|cuanto mide (?:el |la |su )?(?:hilo|cuerda|soga|pendulo)'],
 ].map(([que, re], orden) => ({ que, orden, re: new RegExp(`(?<![a-z])(?:${re})`, 'g') }));
 
 const SIMBOLO = { v0: 'velocidad-inicial', vo: 'velocidad-inicial', vi: 'velocidad-inicial', vf: 'velocidad-final', v: 'velocidad', a: 'aceleracion', t: 'tiempo', d: 'distancia', x: 'distancia', h: 'altura', f: 'fuerza', m: 'masa', w: 'trabajo', r: 'radio', fr: 'fuerza-rozamiento', ec: 'energia-cinetica', ep: 'energia-potencial', em: 'energia-mecanica', q: 'calor', i: 'corriente' };

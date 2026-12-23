@@ -446,7 +446,7 @@ export function useQuiz(flashcards, { onMoveToQuiz, onQuizAnswer, classConfig, i
       // La tarjeta (cuaderno, gráfico, simulación, práctica…) viene con la
       // respuesta: así muestra los mismos datos y la misma cuenta que el texto.
       const widget = response.widget ?? null;
-      const finalLog = [...nextLog, { role: 'tutor', text: response.message, source: response.source ?? null, reason: response.reason ?? null, available: response.available !== false, ...(widget ? { widget } : {}) }];
+      const finalLog = [...nextLog, { role: 'tutor', text: response.message, source: response.source ?? null, reason: response.reason ?? null, ...(response.sinSello ? { sinSello: true } : {}), available: response.available !== false, ...(widget ? { widget } : {}) }];
       setCharlaLog(finalLog);
       persistFreeConversation(finalLog.map(({ image: _drop, ...rest }) => rest));
       setTutorQuota(getTutorQuota());

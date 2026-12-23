@@ -302,8 +302,8 @@ export function barraConPeso(l) {
 
 /* ---------- Para lados distintos ---------- */
 
-const EJE = { norte: [0, 1], sur: [0, -1], este: [1, 0], oeste: [-1, 0], derecha: [1, 0], izquierda: [-1, 0], arriba: [0, 1], abajo: [0, -1] };
-const rumboDe = (l, q) => /^\W*(?:(?:hacia|para|al|a|en|rumbo|direccion|de) )*(?:el |la |al )?(norte|sur|este|oeste|derecha|izquierda|arriba|abajo)\b/.exec(l.despues(q, 45))?.[1] ?? /\b(?:hacia|para|al|a) (?:el |la )?(norte|sur|este|oeste|derecha|izquierda)(?: \w+)? $/.exec(l.antes(q, 40))?.[1] ?? null;
+export const EJE = { norte: [0, 1], sur: [0, -1], este: [1, 0], oeste: [-1, 0], derecha: [1, 0], izquierda: [-1, 0], arriba: [0, 1], abajo: [0, -1] };
+export const rumboDe = (l, q) => /^\W*(?:(?:hacia|para|al|a|en|rumbo|direccion|de) )*(?:el |la |al )?(norte|sur|este|oeste|derecha|izquierda|arriba|abajo)\b/.exec(l.despues(q, 45))?.[1] ?? /\b(?:hacia|para|al|a) (?:el |la )?(norte|sur|este|oeste|derecha|izquierda)(?: \w+)? $/.exec(l.antes(q, 40))?.[1] ?? null;
 
 /** Cruzar un río de costado o volar con viento cruzado. */
 export function cruce(l) {

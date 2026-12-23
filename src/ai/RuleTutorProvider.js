@@ -164,17 +164,17 @@ export default class RuleTutorProvider {
     if (context.tipo === 'charla_libre') {
       const question = normalizeText(context.message);
       const greetingOnly = /^(?:hola|buenas|mba\s?eichapa|maitei)(?:\s+(?:como estas|mba\s?eichapa|que tal))?$/u.test(question);
-      if (greetingOnly) return this.result(this.choose('chat:greeting', this.data.greetings, language), { seguro: true });
+      if (greetingOnly) return this.result(this.choose('chat:greeting', this.data.greetings, language), { seguro: true, sinSello: true });
       const thankYouOnly = /^(?:muchas gracias|gracias|aguyje)(?:\s+(?:por todo|ndéve))?$/u.test(question);
       if (thankYouOnly) {
         return this.result(language === 'es'
           ? '¡De nada! ¿Hay algo más de Física que quieras repasar? Preguntame.'
-          : '¡Aguyje ndéve! ¿Oimépa gueteri algo reikuaaséva Física rehegua? Eporandu chéve.', { seguro: true });
+          : '¡Aguyje ndéve! ¿Oimépa gueteri algo reikuaaséva Física rehegua? Eporandu chéve.', { seguro: true, sinSello: true });
       }
       // El motor de cálculo, las fichas revisadas y los temas del programa del
       // MEC. `seguro` quiere decir que contesta justo eso y está comprobado.
       const topicReply = topicTutorAnswer(context.message ?? '', context.history ?? [], language);
-      const deTema = () => this.result(topicReply.message, { widget: topicReply.widget, knowledgeType: 'topic', seguro: topicReply.seguro === true, releer: topicReply.releer === true });
+      const deTema = () => this.result(topicReply.message, { widget: topicReply.widget, knowledgeType: 'topic', seguro: topicReply.seguro === true, releer: topicReply.releer === true, sinSello: topicReply.sinSello === true });
       if (topicReply?.seguro) return deTema();
       // Herramientas de tiro parabólico: graficar paso a paso, simular,
       // comparar, practicar, fórmulas y preguntas frecuentes.
