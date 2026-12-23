@@ -78,9 +78,9 @@ test('el avance sin conexión queda pendiente y se sube al volver internet', asy
   };
   const snapshot = progressSnapshot(learning);
   assert.deepEqual(snapshot, {
-    xp: 125, level: 2, attempts: 5, correct: 2, confidence: 40, cards_consolidated: 1,
+    attempts: 5, correct: 2, cards_consolidated: 1,
     solved: 0, topic_stats: {}, error_summary: { confunde_componentes: 2 },
-  }, 'solo se comparte una categoría conocida, saturada y sin la respuesta escrita');
+  }, 'sin puntos, nivel ni confianza; el error, solo como categoría conocida y saturada');
 
   queueProgress(snapshot);
   const offline = await useOnline(false, () => flushProgress());
@@ -93,7 +93,8 @@ test('el avance sin conexión queda pendiente y se sube al volver internet', asy
   assert.equal(getPendingProgress(), null);
   const patch = server.calls.find(call => call.method === 'PATCH');
   assert.match(patch.path, /class_members\?class_id=eq\.class-1&student_id=eq\.student-uid/);
-  assert.equal(patch.body.xp, 125);
+  assert.equal(patch.body.attempts, 5);
+  for (const privado of ['xp', 'level', 'confidence']) assert.equal(privado in patch.body, false, privado);
   assert.deepEqual(patch.body.error_summary, { confunde_componentes: 2 });
   assert.equal('answerText' in patch.body, false);
   assert.ok(patch.body.last_sync);
@@ -155,4 +156,78 @@ test('el contenido compartido lleva solo las tarjetas elegidas y los ejercicios 
   assert.equal(content.exercises[0].id, 'custom-1');
   assert.ok(CLOUD_CODE_PATTERN.test('K7PQ2M'));
   assert.ok(!CLOUD_CODE_PATTERN.test('GP10H03'), 'los códigos locales viejos no se confunden con los de la nube');
+});
+
+test('entrar desde otro aparato no pone en cero el avance que ya veía el docente', async () => {
+  // La nube simulada guarda la fila de la clase, como la base de verdad.
+  const row = { attempts: 0, correct: 0, solved: 0, cards_consolidated: 0, topic_stats: {}, error_summary: {} };
+  const fetch = async (url, options) => {
+    const path = url.replace('https://demo.supabase.co', '');
+    const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+    if (path === '/auth/v1/signup') return json({ access_token: 't', refresh_token: 'r', expires_in: 3600, user: { id: 'student-uid' } });
+    if (path.startsWith('/rest/v1/class_members') && options.method === 'PATCH') { Object.assign(row, JSON.parse(options.body)); return new Response(null, { status: 204 }); }
+    if (path.startsWith('/rest/v1/class_members')) return json([row]);
+    return json({ message: 'no encontrado' }, 404);
+  };
+  configureCloud({ url: 'https://demo.supabase.co/', key: 'anon-key', fetch });
+  const conInternet = useOnline;
+  const enviar = async (perfil, stats) => {
+    setActiveProfile(perfil);
+    if (!getClassPackage()) writeJSON('guarania:classPackage', { classId: 'class-1', code: 'K7PQ2M', content: { config: {}, cards: [], exercises: [] } });
+    queueProgress({ solved: 0, cards_consolidated: 0, error_summary: {}, ...stats });
+    assert.equal((await conInternet(true, () => flushProgress())).status, 'synced');
+  };
+  await enviar('celular', { attempts: 6, correct: 2, solved: 2, topic_stats: { mru: { attempts: 6, correct: 2 } }, error_summary: { confunde_componentes: 2 } });
+  assert.equal(row.attempts, 6);
+
+  // La misma cuenta en una computadora nueva: todavía no practicó nada ahí.
+  await enviar('computadora', { attempts: 0, correct: 0, topic_stats: {} });
+  assert.deepEqual([row.attempts, row.correct, row.topic_stats.mru], [6, 2, { attempts: 6, correct: 2 }]);
+  assert.deepEqual(row.error_summary, { confunde_componentes: 2 }, 'sin práctica en este aparato no se borran las dificultades');
+
+  // Practica ahí: se suma a lo del celular.
+  await enviar('computadora', { attempts: 3, correct: 3, solved: 3, topic_stats: { mru: { attempts: 1, correct: 1 }, newton: { attempts: 2, correct: 2 } } });
+  assert.deepEqual([row.attempts, row.correct, row.topic_stats.mru, row.topic_stats.newton], [9, 5, { attempts: 7, correct: 3 }, { attempts: 2, correct: 2 }]);
+
+  // Vuelve al celular, que no sabe de la computadora, y hace uno más: se suma ese.
+  await enviar('celular', { attempts: 7, correct: 3, topic_stats: { mru: { attempts: 7, correct: 3 } } });
+  assert.deepEqual([row.attempts, row.correct, row.topic_stats.mru, row.topic_stats.newton], [10, 6, { attempts: 8, correct: 4 }, { attempts: 2, correct: 2 }]);
+
+  // Volver a bajar la clase en el mismo aparato no cuenta dos veces lo mismo.
+  setActiveProfile('computadora'); removeKey('guarania:classPackage');
+  await enviar('computadora', { attempts: 3, correct: 3, solved: 3, topic_stats: { mru: { attempts: 1, correct: 1 }, newton: { attempts: 2, correct: 2 } } });
+  assert.equal(row.attempts, 10);
+  setActiveProfile(null);
+});
+
+test('sin cuenta no sale nada a la nube: ni lo que crea un docente de prueba ni una sesión', async () => {
+  const { createCustomExercise, getOwnCustomExercises, moveCustomExercises } = await import('../src/utils/customExercises.js');
+  const { createLesson, saveLesson } = await import('../src/utils/lessons.js');
+  const { pendingTeacherSync } = await import('../src/cloud/teacherSyncQueue.js');
+  const { flushTeacherSync, queueAllTeacherContent } = await import('../src/cloud/teacherContent.js');
+  const { rest, rpc } = await import('../src/cloud/cloudClient.js');
+  const calls = [];
+  configureCloud({ url: 'https://demo.supabase.co/', key: 'anon-key', fetch: async (url, options) => { calls.push([options.method, url]); return new Response('[]', { status: 200 }); } });
+  setActiveProfile('invitado-docente');
+  await useOnline(true, async () => {
+    const ejercicio = createCustomExercise({ scenario: 'dron', question: 'Examen 3.º A', conceptValue: 'componente-horizontal', v0: 20, angle: 30, gravity: 9.8 });
+    assert.ok(ejercicio);
+    saveLesson(createLesson ? createLesson() : { id: 'l1', title: 'Examen 3A', slides: [] });
+    await flushTeacherSync();
+    await assert.rejects(() => rest('teacher_content'), /cuenta/);
+    await assert.rejects(() => rpc('create_class', {}), /cuenta/);
+  });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(pendingTeacherSync(), []);
+
+  // Al crear la cuenta, lo suyo pasa a la cuenta y recién ahí se sube.
+  const propios = getOwnCustomExercises();
+  assert.equal(propios.length, 1);
+  setActiveProfile('cuenta-docente');
+  assert.equal(getOwnCustomExercises().length, 0, 'otra cuenta no ve lo del docente de prueba');
+  moveCustomExercises('invitado-docente', 'cuenta-docente');
+  assert.equal(getOwnCustomExercises().length, 1);
+  await useOnline(false, async () => queueAllTeacherContent());
+  assert.deepEqual(pendingTeacherSync().map(item => item.kind).filter(kind => kind === 'exercise'), ['exercise']);
+  setActiveProfile(null);
 });

@@ -1,5 +1,6 @@
-const SESSION_KEY = 'pyfis:gemini-consent:v1';
-const EVENT_NAME = 'pyfis:gemini-consent-change';
+// v2: el permiso anterior era solo para Google; ahora la IA puede ser de NVIDIA.
+const SESSION_KEY = 'pyfis:consentimiento-ia:v2';
+const EVENT_NAME = 'pyfis:consentimiento-ia-cambio';
 
 export function getOnlineConsent() {
   // Node-based tests have no browser transport. In a browser, inability to

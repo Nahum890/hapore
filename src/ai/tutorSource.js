@@ -1,13 +1,12 @@
 // Clave de traducción para la etiqueta "de dónde viene la respuesta" del
 // tutor. Única fuente para el chat, el cuestionario y la tarjeta lateral.
+const DEL_APARATO = {
+  verified: 'tutor.src.motor', 'found-by-ai': 'tutor.src.encontrada',
+  offline: 'tutor.src.offline', 'consent-required': 'tutor.src.noConsent', 'local-only': 'tutor.src.noConsent',
+  'account-required': 'tutor.src.account', 'daily-limit': 'tutor.src.dailyLimit', 'rate-limited': 'tutor.src.rateLimit',
+  timeout: 'tutor.src.timeout', unverified: 'tutor.src.unverified', 'online-fallback': 'tutor.src.fallback',
+};
 export function tutorSourceKey(entry = {}) {
-  if (entry.source === 'gemini') return 'tutor.src.gemini';
-  if (entry.source === 'local-model') return 'tutor.src.localModel';
-  if (entry.source !== 'rules') return null;
-  if (entry.reason === 'offline') return 'tutor.src.offline';
-  if (['consent-required', 'local-only'].includes(entry.reason)) return 'tutor.src.noConsent';
-  if (entry.reason === 'rate-limited') return 'tutor.src.rateLimit';
-  if (entry.reason === 'timeout') return 'tutor.src.timeout';
-  if (entry.reason === 'online-fallback') return 'tutor.src.fallback';
-  return 'tutor.src.local';
+  if (entry.reason === 'read-by-ai') return 'tutor.src.leida';
+  return entry.source === 'rules' ? DEL_APARATO[entry.reason] ?? 'tutor.src.local' : null;
 }

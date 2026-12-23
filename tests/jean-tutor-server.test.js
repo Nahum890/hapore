@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createApiChatHandler } from '../src/server/apiChatHandler.js';
+import { FICHAS, FUERA_DEL_BANCO, iaFalsa } from './ia-falsa.js';
 
 class Request extends EventEmitter {
   constructor(body, headers = {}) {
@@ -34,25 +35,23 @@ const run = async (handler, body, headers) => {
   return res;
 };
 
-test('el endpoint limita contexto y conserva idioma, sin reenviar campos ajenos', async () => {
-  let geminiRequest;
-  const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', {
-    consumeQuota: () => true,
-    fetch: async (url, options) => {
-      geminiRequest = { url, options };
-      return globalThis.Response.json({ candidates: [{ content: { parts: [{ text: 'Respuesta de Gemini' }] } }] });
-    },
-  });
-  const result = await run(handler, { message: 'Explicame el alcance', stream: false, context: {
-    message: 'Explicame el alcance', tipo: 'charla_libre', language: 'es', profile: { name: 'Dato privado' }, history: [],
+test('a la IA llega la pregunta sin datos personales, y la respuesta sale de una ficha', async () => {
+  // Las dos lecturas de la IA: qué fichas sirven y, ya enteras, cuál contesta.
+  const [ficha] = FICHAS, { fetch, pedidos } = iaFalsa([JSON.stringify({ tipo: 'fichas', ids: [ficha.id] }), JSON.stringify({ contesta: ficha.id, ayudan: [] })]);
+  const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', { consumeQuota: () => true, fetch });
+  const result = await run(handler, { message: FUERA_DEL_BANCO, stream: false, context: {
+    message: `${FUERA_DEL_BANCO}. Soy Lucía Benítez, mi correo es lucia@example.com`, tipo: 'charla_libre', language: 'es', profile: { name: 'Dato privado' }, history: [],
   } });
-  assert.equal(result.statusCode, 200);
-  assert.equal(JSON.parse(result.body).text, 'Respuesta de Gemini');
-  assert.equal(geminiRequest.options.headers['x-goog-api-key'], 'secret-key');
-  const prompt = JSON.parse(geminiRequest.options.body).contents[0].parts[0].text;
-  assert.match(prompt, /Idioma elegido: español/);
-  assert.doesNotMatch(prompt, /Dato privado/);
-  assert.doesNotMatch(JSON.stringify(JSON.parse(result.body)), /secret-key/);
+  assert.equal(result.statusCode, 200, result.body);
+  assert.deepEqual({ ...JSON.parse(result.body), text: undefined }, { text: undefined, fuente: 'motor', fichas: [ficha.id], justa: true });
+  assert.ok(JSON.parse(result.body).text.endsWith(ficha.es));
+  assert.equal(pedidos.length, 2);
+  for (const pedido of pedidos) {
+    assert.equal(pedido.headers['x-goog-api-key'], 'secret-key');
+    assert.doesNotMatch(pedido.url, /secret-key/, 'la clave no viaja en la dirección');
+    assert.doesNotMatch(pedido.texto, /Dato privado|lucia@example\.com|Lucía/, 'ningún dato personal llega a la IA');
+  }
+  assert.doesNotMatch(result.body, /secret-key/);
 });
 
 test('el límite persistente de Supabase bloquea antes de llamar a Gemini', async () => {
@@ -84,54 +83,20 @@ test('el endpoint rechaza consultas cuando el control de cuota deniega el acceso
   assert.equal(modelCalled, false);
 });
 
-test('el cuestionario no consume cuota diaria, pero conserva la validación de sesión', async () => {
-  let quotaCalls = 0;
-  let auxCalls = 0;
-  let geminiCalls = 0;
-  const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', {
-    supabaseUrl: 'https://school.supabase.co',
-    supabaseAnonKey: 'public-anon-key',
-    fetch: async (url, options) => {
-      if (url.endsWith('/auth/v1/user')) return globalThis.Response.json({ id: 'verified-user' });
-      if (url.endsWith('/rest/v1/rpc/consume_tutor_query')) { quotaCalls += 1; return globalThis.Response.json([{ allowed: false }]); }
-      if (url.endsWith('/rest/v1/rpc/consume_tutor_quota')) {
-        auxCalls += 1;
-        assert.equal(JSON.parse(options.body).p_kind, 'aux');
-        return globalThis.Response.json([{ allowed: true, used: 1, remaining: 79 }]);
-      }
-      geminiCalls += 1;
-      return globalThis.Response.json({ candidates: [{ content: { parts: [{ text: 'Respuesta del cuestionario' }] } }] });
-    },
-  });
-  const result = await run(handler, {
-    message: '¿Por qué?',
-    stream: false,
-    context: { message: '¿Por qué?', tipo: 'evaluacion_cuestionario' },
-  }, { authorization: 'Bearer token-validado' });
-
-  assert.equal(result.statusCode, 200, JSON.stringify(result));
-  assert.equal(quotaCalls, 0);
-  assert.equal(auxCalls, 1, "descuenta de la cuota de ayudas, no de las 15 del chat");
-  assert.equal(geminiCalls, 1);
-});
-
-test('pistas y diagnóstico también tienen tope: ya no llegan a Gemini sin límite', async () => {
-  let geminiCalls = 0;
-  const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', {
-    consumeQuota: () => true,
-    consumeAuxQuota: () => false,
-    fetch: async () => { geminiCalls += 1; return globalThis.Response.json({ candidates: [{ content: { parts: [{ text: 'x' }] } }] }); },
-  });
-  const result = await run(handler, { message: 'Pista', context: { message: 'Pista' } });
-  assert.equal(result.statusCode, 429);
-  assert.equal(geminiCalls, 0);
+test('pistas, correcciones y cuestionario no llegan a la IA ni gastan cuota: sus textos están en la app', async () => {
+  let cuota = 0, modelo = 0;
+  const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', { consumeQuota: () => { cuota += 1; return true; }, fetch: async () => { modelo += 1; return globalThis.Response.json({}); } });
+  for (const context of [{ message: 'Pista' }, { message: '¿Qué es la inercia?', tipo: 'evaluacion_cuestionario', esCorrecta: true }, { message: 'Ayuda', tipo: 'cualquiera' }]) {
+    const result = await run(handler, { message: context.message, context });
+    assert.equal(result.statusCode, 422, JSON.stringify(context));
+  }
+  assert.deepEqual([cuota, modelo], [0, 0]);
 });
 
 test('una foto cuenta como consulta del chat aunque no diga tipo charla_libre', async () => {
   let chatCalls = 0;
   const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', {
     consumeQuota: () => { chatCalls += 1; return false; },
-    consumeAuxQuota: () => true,
     fetch: async () => globalThis.Response.json({ candidates: [{ content: { parts: [{ text: 'x' }] } }] }),
   });
   const result = await run(handler, { message: 'Foto', image: { mimeType: 'image/png', data: 'iVBORw0KGgo=' }, context: { message: 'Foto' } });
@@ -152,17 +117,15 @@ test('el tope por red frena a quien rota sesiones anónimas', async () => {
 });
 
 test('una página de otro sitio no puede gastar la cuota con un POST simple', async () => {
-  let geminiCalls = 0;
-  const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', {
-    consumeQuota: () => true,
-    fetch: async () => { geminiCalls += 1; return globalThis.Response.json({ candidates: [{ content: { parts: [{ text: 'x' }] } }] }); },
-  });
-  const body = { message: 'Hola', stream: false, context: { message: 'Hola', tipo: 'charla_libre' } };
+  const { fetch, pedidos } = iaFalsa([JSON.stringify({ tipo: 'fichas', ids: [FICHAS[0].id] }), JSON.stringify({ contesta: FICHAS[0].id, ayudan: [] })]);
+  const handler = createApiChatHandler('secret-key', 'gemini-3.8-flash', { consumeQuota: () => true, fetch });
+  const body = { message: FUERA_DEL_BANCO, stream: false, context: { message: FUERA_DEL_BANCO, tipo: 'charla_libre' } };
   const foreign = await run(handler, body, { origin: 'https://sitio-malicioso.example', host: 'pyfisia.vercel.app' });
   assert.equal(foreign.statusCode, 403);
+  assert.equal(pedidos.length, 0);
   const same = await run(handler, body, { origin: 'https://pyfisia.vercel.app', host: 'pyfisia.vercel.app' });
-  assert.equal(same.statusCode, 200);
-  assert.equal(geminiCalls, 1);
+  assert.equal(same.statusCode, 200, same.body);
+  assert.equal(pedidos.length, 2);
 });
 
 test('una imagen tiene que tener bytes de imagen de verdad', async () => {
@@ -185,7 +148,7 @@ test('fuera de Vercel no se confía en cabeceras de IP inventadas para los lími
     consumeQuota: address => { seen.push(address); return true; },
     fetch: async () => globalThis.Response.json({ candidates: [{ content: { parts: [{ text: 'x' }] } }] }),
   });
-  await run(handler, { message: 'Hola', stream: false, context: { message: 'Hola', tipo: 'charla_libre' } }, { 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '198.51.100.1' });
+  await run(handler, { message: FUERA_DEL_BANCO, stream: false, context: { message: FUERA_DEL_BANCO, tipo: 'charla_libre' } }, { 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '198.51.100.1' });
   assert.deepEqual(seen, ['127.0.0.1']);
 });
 

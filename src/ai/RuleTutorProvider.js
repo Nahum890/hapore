@@ -3,6 +3,7 @@ import { buildQuizFeedback, evaluateQuizContext, normalizeText } from './quizEng
 import { sanitizeMarkup } from '../utils/validation.js';
 import { offlineChatAnswer } from './chatTools.js';
 import { topicTutorAnswer } from './topicTutor.js';
+import { fichaPorId } from './motor/conceptos.js';
 
 // Cuatro niveles de pista: observación, concepto, fórmula, cálculo.
 export const HINT_LEVELS_MAX = 4;
@@ -43,6 +44,9 @@ const CHAT_TOPIC_HINTS = [
   { pattern: /(?:30|60).*(?:angulo|grados)|complementari/, query: 'ángulos complementarios mismo alcance' },
   { pattern: /(?:resistencia del aire|supuesto|modelo ideal|real de verdad)/, query: 'resistencia del aire modelo ideal' },
 ];
+const DE_TIRO = /parabol|proyectil|oblicu|alcance|trayectoria|vuelo|en el aire|altura maxima|punto mas alto|componente|angulo|lanzamiento|\bv[xy0]\b/;
+// «¿Qué es X?», «explicame X»: el material define X, así que contesta justo eso.
+const PIDE_DEFINICION = /\b(?:que es|que son|que significa|definicion|explica\w*|hablame|que formula|formula|relacion|como (?:se )?calcul\w+|mba ?epa|mba ?eichapa|emyesaka)\b/;
 function previousTutorText(history = []) {
   if (!Array.isArray(history)) return '';
   return [...history].reverse().find((message) => ['tutor', 'assistant'].includes(message?.role))?.text ?? '';
@@ -50,30 +54,18 @@ function previousTutorText(history = []) {
 function isShortContinuation(message) {
   return /^(?:si|dale|claro|exacto|ajam|eso|contame mas|decime mas|segui|continua|y eso|por que|como asi|(?:si|dale|claro|ajam)\s+(?:contame mas|decime mas|segui|continua|eso|por que|como asi))$/u.test(normalizeText(message));
 }
+// Lo que se sugiere para seguir es la pregunta de una ficha: el bot siempre la contesta.
+const SIGUE_CON = [
+  ['alcance', ['angulo-y-alcance', 'angulos-complementarios', 'por-que-45']],
+  ['vuelo', ['gravedad-y-vuelo', 'tiro-desde-altura']],
+  ['componente', ['componentes-de-la-velocidad', 'vx-y-vy']],
+  ['angulo', ['angulo-y-alcance', 'por-que-45']],
+  ['', ['tiro-desde-altura', 'parabolico-velocidad-horizontal', 'aire-en-el-tiro']],
+];
 function relatedQuestion(match, history = [], language = 'es') {
-  const search = normalizeText(match?.search ?? '');
-  const spanishOptions = search.includes('alcance')
-    ? ['¿Cómo influye el ángulo inicial en el alcance horizontal?', '¿Por qué dos ángulos complementarios pueden llegar igual de lejos?']
-    : search.includes('vuelo')
-      ? ['¿Qué pasa con la velocidad vertical en el punto más alto?', '¿Cómo cambia el tiempo de vuelo si aumenta la gravedad?']
-      : search.includes('componente')
-        ? ['¿Por qué se separa la velocidad en dos componentes?', '¿Qué diferencia hay entre vx y vy?']
-        : search.includes('angulo') || search.includes('45')
-          ? ['¿Qué pasa con el alcance si el ángulo es muy chico o muy grande?', '¿Por qué 45° maximiza el alcance en el modelo ideal?']
-          : ['¿Cómo se aplica esta idea en un ejercicio con datos y unidades?', '¿Qué cambia si el objeto sale desde cierta altura?'];
-  const joparaOptions = search.includes('alcance')
-    ? ["¿Mba'éichapa pe ángulo inicial omoambue el alcance horizontal?", "¿Mba'érepa dos ángulos complementarios ikatu og̃uahẽ a la misma distancia?"]
-    : search.includes('vuelo')
-      ? ["Pe punto más alto-pe, ¿mba'épa oiko con la velocidad vertical?", "¿Mba'éichapa okambia el tiempo de vuelo si aumenta la gravedad?"]
-      : search.includes('componente')
-        ? ["¿Mba'érepa oñemboja'o la velocidad en dos componentes?", "¿Mba'épa la diferencia entre vx ha vy?"]
-        : search.includes('angulo') || search.includes('45')
-          ? ["¿Mba'épa oiko con el alcance si pe ángulo michĩ térã tuicha?", "¿Mba'érepa 45° ome'ẽ el mayor alcance en el modelo ideal?"]
-          : ["¿Mba'éichapa ikatu reaplica esta idea en un ejercicio con datos y unidades?", "¿Mba'épa okambia si el objeto sale desde cierta altura?"];
-  const options = language === 'es' ? spanishOptions : joparaOptions;
-  const asked = normalizeText((history ?? []).map(item => item?.text ?? '').join(' '));
-  return options.find(item => !asked.includes(normalizeText(item).replace(/[¿?]/g, '')))
-    ?? (language === 'es' ? '¿Qué cambia si el objeto sale desde cierta altura?' : "¿Mba'épa okambia si el objeto sale desde cierta altura?");
+  const search = normalizeText(match?.search ?? ''), asked = normalizeText((history ?? []).map(item => item?.text ?? '').join(' '));
+  const opciones = SIGUE_CON.find(([palabra]) => search.includes(palabra))[1].map(id => fichaPorId(id).pregunta[language === 'es' ? 0 : 1]);
+  return opciones.find(item => !asked.includes(normalizeText(item).replace(/[¿?]/g, ''))) ?? opciones[0];
 }
 
 function workedExample(exercise, language) {
@@ -172,46 +164,49 @@ export default class RuleTutorProvider {
     if (context.tipo === 'charla_libre') {
       const question = normalizeText(context.message);
       const greetingOnly = /^(?:hola|buenas|mba\s?eichapa|maitei)(?:\s+(?:como estas|mba\s?eichapa|que tal))?$/u.test(question);
-      if (greetingOnly) return this.result(this.choose('chat:greeting', this.data.greetings, language));
+      if (greetingOnly) return this.result(this.choose('chat:greeting', this.data.greetings, language), { seguro: true });
       const thankYouOnly = /^(?:muchas gracias|gracias|aguyje)(?:\s+(?:por todo|ndéve))?$/u.test(question);
       if (thankYouOnly) {
         return this.result(language === 'es'
           ? '¡De nada! ¿Hay algo más de Física que quieras repasar? Preguntame.'
-          : '¡Aguyje ndéve! ¿Oimépa gueteri algo reikuaaséva Física rehegua? Eporandu chéve.');
+          : '¡Aguyje ndéve! ¿Oimépa gueteri algo reikuaaséva Física rehegua? Eporandu chéve.', { seguro: true });
       }
-      // Temas del programa del MEC (Ohm, MRU, Arquímedes, lentes…): explica,
-      // cita la fuente, resuelve con los datos o propone un ejercicio.
+      // El motor de cálculo, las fichas revisadas y los temas del programa del
+      // MEC. `seguro` quiere decir que contesta justo eso y está comprobado.
       const topicReply = topicTutorAnswer(context.message ?? '', context.history ?? [], language);
-      if (topicReply) return this.result(topicReply.message, { widget: topicReply.widget, knowledgeType: 'topic' });
-      // Herramientas offline: resolver como en el cuaderno, graficar paso a
-      // paso, simular, comparar, practicar, fórmulas, conversiones y FAQ.
+      const deTema = () => this.result(topicReply.message, { widget: topicReply.widget, knowledgeType: 'topic', seguro: topicReply.seguro === true, releer: topicReply.releer === true });
+      if (topicReply?.seguro) return deTema();
+      // Herramientas de tiro parabólico: graficar paso a paso, simular,
+      // comparar, practicar, fórmulas y preguntas frecuentes.
       const tool = offlineChatAnswer(context.message ?? '', context.history ?? [], language);
       // Una lección "cuaderno" sin datos se combina con la explicación del
       // temario (y su ejemplo del material); el resto responde directo.
       const lessonWidget = tool?.widget?.type === 'notebook' && tool.widget.lesson ? tool.widget : null;
-      if (tool && !lessonWidget) return this.result(tool.message, { widget: tool.widget ?? null, knowledgeType: 'tool' });
+      if (tool && !lessonWidget) return this.result(tool.message, { widget: tool.widget ?? null, knowledgeType: 'tool', seguro: tool.seguro !== false });
+      if (topicReply) return deTema();
       const loc = (item) => localizeCatalogItem(item, language);
-      const ideaClave = language === 'es' ? 'La idea clave es' : 'Pe idea clave ha\'e';
-      const abrirSimulador = language === 'es' ? 'Podés abrir este ejercicio en el simulador para resolverlo paso a paso.' : 'Ikatu eipe\'a este ejercicio en el simulador ha eresolve paso a paso.';
       const knowledge = [
         ...this.concepts.map(loc).map(item => ({ kind: 'concept', expectedConcept: item.id, search: `${item.id} ${item.name} ${item.definition} ${item.formula}`, answer: `${item.name}: ${item.definition}${item.formula ? ` Fórmula: ${item.formula}.` : ''}` })),
         ...this.glossary.map(loc).map(item => ({ kind: 'glossary', search: `${item.term} ${item.joparaTerm} ${item.definition}`, answer: `${item.term}: ${item.definition}` })),
-        ...this.errors.map(loc).map(item => ({ kind: 'error', search: `${item.name} ${item.description} ${item.example} ${item.expectedConcept}`, answer: `${item.name}: ${item.description} ${item.example}` })),
-        ...this.bank.map(loc).map(item => ({ kind: 'question', search: `${item.pregunta} ${item.enunciado} ${item.respuesta} ${item.explicacion} ${item.tema}`, answer: item.respuesta || item.explicacion || '' })),
-        ...this.exercises.map(loc).map(item => ({ kind: 'exercise', search: `${item.topic} ${item.scenario} ${item.question} ${item.expectedConcept}`, answer: `${item.question} ${ideaClave} ${item.expectedConcept?.replaceAll('-', ' ')}. ${abrirSimulador}` })),
+        ...this.bank.map(loc).map(item => ({ kind: 'question', search: `${item.pregunta} ${item.enunciado} ${item.respuesta} ${item.explicacion} ${item.tema}`, answer: item.respuesta ? `«${item.pregunta}»\n${item.respuesta}` : item.explicacion })),
         ...(this.data.topicSupport ?? []).map(item => ({ kind: 'topic', search: item.search, answer: this.pickLang(item, language) })),
       ];
       const lastTutorText = previousTutorText(context.history);
       const continuation = isShortContinuation(context.message ?? '') && lastTutorText;
-      const directMatch = bestKnowledgeMatch(context.message ?? '', knowledge);
-      const continuationMatch = continuation ? bestKnowledgeMatch(lastTutorText, knowledge) : null;
-      const topicHint = CHAT_TOPIC_HINTS.find(({ pattern }) => pattern.test(question));
+      // Esta base solo sabe de tiro parabólico: para otra cosa, parecerse no alcanza.
+      const deTiro = DE_TIRO.test(question);
+      const directMatch = deTiro ? bestKnowledgeMatch(context.message ?? '', knowledge) : null;
+      const continuationMatch = continuation && DE_TIRO.test(normalizeText(lastTutorText)) ? bestKnowledgeMatch(lastTutorText, knowledge) : null;
+      const topicHint = deTiro ? CHAT_TOPIC_HINTS.find(({ pattern }) => pattern.test(question)) : null;
       const match = directMatch ?? continuationMatch ?? (topicHint ? bestKnowledgeMatch(topicHint.query, knowledge) : null);
       if (match) {
         const detailed = /\b(completo|completa|detallado|detallada|paso a paso|extenso|extensa|profundo|profunda|largo|larga|desde cero|con todo|bien explicado|mas detalle)\b/u.test(question);
-        const greetingPrefix = /^(?:hola|buenas|maite[ií]|mba\s?eichapa)\b/u.test(question) ? (language === 'es' ? '¡Hola! ' : '¡Maitei! ') : '';
+        const greetingPrefix = /^(?:hola|buenas|maite[ií])\b/u.test(question) ? (language === 'es' ? '¡Hola! ' : '¡Maitei! ') : '';
         const continuationPrefix = continuation ? (language === 'es' ? 'Seguimos con lo que veíamos. ' : 'Seguimos con esto que estábamos viendo. Jahecha jey la idea clave. ') : '';
-        const answer = continuationPrefix + match.answer;
+        // El material se encontró por parecido: si no es una definición, se avisa.
+        const justo = continuation || (PIDE_DEFINICION.test(question) && ['concept', 'glossary', 'topic'].includes(match.kind));
+        const aviso = justo ? '' : (language === 'es' ? 'No tengo una respuesta justa para eso. Lo más cercano que tengo es esto:\n\n' : 'Ndarekói peteĩ ñembohovái upevarã. Hi’aguĩvéva ha’e kóva:\n\n');
+        const answer = continuationPrefix + aviso + match.answer;
         const example = detailed && match.expectedConcept
           ? workedExample(this.exercises.find(item => item.expectedConcept === match.expectedConcept), language)
           : '';
@@ -221,17 +216,14 @@ export default class RuleTutorProvider {
             : '\n\nPrimero, ehecha los datos y sus unidades; después emboja\'o el movimiento horizontal ha vertical. Eiporavo la fórmula según lo que te piden, sustituí los valores del enunciado ha, al final, comprobá la unidad.')
           : '';
         const followUp = language === 'es'
-          ? '\n\n¿Querés seguir viendo esto? Ejemplo de pregunta para seguir: ' + relatedQuestion(match, context.history)
+          ? '\n\n¿Querés seguir viendo esto? Ejemplo de pregunta para seguir: ' + relatedQuestion(match, context.history, language)
           : '\n\n¿Reikuaasépa más sobre esto? Techapyrã, una pregunta para seguir: ' + relatedQuestion(match, context.history, language);
         return this.result(greetingPrefix + answer + explanation + (example ? `\n\n${example}` : '') + followUp, { knowledgeType: match.kind, ...(lessonWidget ? { widget: lessonWidget } : {}) });
       }
-      if (lessonWidget) return this.result(tool.message, { widget: lessonWidget, knowledgeType: 'tool' });
-      return this.result((language === 'es'
-        ? 'No encontré una explicación suficientemente cercana en el material offline. Probá nombrar el tema (por ejemplo: ley de Ohm, MRU, Arquímedes, lentes, calorimetría) o preguntar por el movimiento parabólico: alcance, altura máxima, tiempo de vuelo. Escribí "¿qué temas hay?" para ver el programa del MEC.'
-        : 'Ndajuhúi una explicación suficientemente cercana en el material offline. Ehai tema réra (techapyrã: ley de Ohm, MRU, Arquímedes, lente, calorimetría) térã eporandu movimiento parabólico rehe: alcance, altura máxima, tiempo de vuelo. Ehai "¿mba’e temas oĩ?" rehecha hag̃ua MEC programa.')
-        + (language === 'es'
-          ? '\n\nTambién puedo resolver tu ejercicio paso a paso ("sale a 20 m/s con 30°, ¿alcance?"), enseñarte a graficar, simular, comparar ángulos o darte un ejercicio. Escribí "¿qué podés hacer?" para ver todo.'
-          : '\n\nIkatu avei aresolve nde ejercicio paso a paso ("osẽ 20 m/s ha 30° reheve, ¿alcance?"), ambo’e ndéve regrafica hag̃ua, asimula, ambojoja ángulo térã ame’ẽ ejercicio. Ehai "¿mba’épa ikatu rejapo?" rehecha hag̃ua opavave.'));
+      if (lessonWidget) return this.result(tool.message, { widget: lessonWidget, knowledgeType: 'tool', seguro: true });
+      return this.result(language === 'es'
+        ? 'No tengo una respuesta segura para eso, y prefiero no inventar.\n\nProbá escribirlo de otra forma, o decime el tema: caída libre, fuerza, energía, presión… Si es un problema, mandame los datos con sus unidades y qué te piden.\n\nEscribí «¿qué temas hay?» para ver los temas o «¿qué podés hacer?» para ver en qué te ayudo.'
+        : 'Ndarekói peteĩ ñembohovái segúro upevarã, ha ndainventaséi.\n\nEhai ambue hendáicha, térã ere chéve mba’e temápa: caída libre, fuerza, energía, presión… Ha’éramo peteĩ problema, emondo umi dato iunidad reheve ha mba’épa ojejerure.\n\nEhai «¿mba’e tema oĩ?» rehecha hag̃ua umi tema térã «¿mba’épa ikatu rejapo?» rehecha hag̃ua mba’épepa roipytyvõ.');
     }
     if (context.type === 'welcome') return this.result(this.choose('welcome', this.data.greetings, language));
     if (context.type === 'section') {

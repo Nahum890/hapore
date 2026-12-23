@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RuleTutorProvider from '../src/ai/RuleTutorProvider.js';
-import { buildFreeChatPrompt } from '../src/ai/prompt.js';
 import tutorData from '../src/data/tutor_jopara.json' with { type: 'json' };
 
 const tutor = new RuleTutorProvider();
@@ -10,26 +9,26 @@ test('el chat offline relaciona una consulta de alcance con material de ese tema
   const response = await tutor.respond({ tipo: 'charla_libre', message: '¿Qué fórmula uso para el alcance?' });
   assert.equal(response.available, true);
   assert.match(response.message, /alcance/i);
-  assert.doesNotMatch(response.message, /No encontré una explicación suficientemente cercana/i);
+  assert.doesNotMatch(response.message, /No tengo una respuesta segura/i);
 });
 
 test('el chat offline recupera material para el tiempo de vuelo', async () => {
   const response = await tutor.respond({ tipo: 'charla_libre', message: '¿Qué relación uso para el tiempo de vuelo?' });
   assert.equal(response.available, true);
   assert.match(response.message, /tiempo de vuelo|vuelo/i);
-  assert.doesNotMatch(response.message, /No encontré una explicación suficientemente cercana/i);
+  assert.doesNotMatch(response.message, /No tengo una respuesta segura/i);
 });
 
 test('el chat offline pide precisión cuando el material no permite responder', async () => {
   const response = await tutor.respond({ tipo: 'charla_libre', message: '¿Me contás algo?', language: 'es' });
   assert.equal(response.available, true);
-  assert.match(response.message, /No encontré una explicación suficientemente cercana/i);
+  assert.match(response.message, /No tengo una respuesta segura/i);
 });
 
 test('el chat offline responde en jopara por defecto cuando no se pide español', async () => {
   const response = await tutor.respond({ tipo: 'charla_libre', message: '¿Me contás algo?' });
   assert.equal(response.available, true);
-  assert.match(response.message, /Ndajuhúi/i);
+  assert.match(response.message, /Ndarekói peteĩ ñembohovái segúro/i);
 });
 
 test('el tutor usa el catálogo de errores para resolver pistas por tipo de error', async () => {
@@ -117,10 +116,4 @@ test('la respuesta larga usa un ejercicio y pasos del catálogo local', async ()
   assert.match(response.message, /Ejemplo del material/i);
   assert.match(response.message, /Datos:/);
   assert.match(response.message, /Resultado del ejercicio/i);
-});
-
-test('el prompt online respeta español aunque la pregunta esté en otro idioma', () => {
-  const prompt = buildFreeChatPrompt({ language: 'es', message: 'explicame el alcance' });
-  assert.match(prompt, /Idioma elegido: español/);
-  assert.doesNotMatch(prompt, /Idioma elegido: guaraní\/Jopara/);
 });

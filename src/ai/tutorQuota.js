@@ -40,9 +40,3 @@ export function recordTutorQuery() {
   }
   return { limit: DAILY_TUTOR_LIMIT, used: next.count, remaining: DAILY_TUTOR_LIMIT - next.count };
 }
-
-export function tutorQuotaMessage(remaining = 0) {
-  return remaining > 0
-    ? 'Alcanzaste las 15 consultas diarias del tutor. Mañana vas a poder seguir; te quedan ' + remaining + ' consultas.'
-    : 'Alcanzaste las 15 consultas diarias del tutor. Mañana vas a poder seguir.';
-}

@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectTopic, extractQuantities, topicTutorAnswer } from '../src/ai/topicTutor.js';
-import { widgetForMessage } from '../src/ai/chatTools.js';
+import { detectTopic, topicTutorAnswer } from '../src/ai/topicTutor.js';
 import RuleTutorProvider from '../src/ai/RuleTutorProvider.js';
 import { generateExercise } from '../src/curriculum/practice.js';
 
@@ -15,38 +14,44 @@ test('reconoce el tema de la pregunta y deja el tiro parabólico a su motor', ()
   assert.equal(detectTopic('una pelota sale a 20 m/s con 30°'), null);
 });
 
-test('lee números con unidades y los pasa al SI', () => {
-  const q = extractQuantities('R1 = 2 kΩ, 500 g, 72 km/h, 3 μC, 20 °C, 5 cm y 2 x 10^-6 C');
-  assert.deepEqual(q.R, [2000]);
-  assert.deepEqual(q.m, [0.5]);
-  assert.equal(q.v[0], 20);
-  assert.ok(Math.abs(q.q[0] - 3e-6) < 1e-12);
-  assert.ok(Math.abs(q.q[1] - 2e-6) < 1e-12);
-  assert.deepEqual(q.T, [{ value: 20, scale: 'C' }]);
-  assert.deepEqual(q.d, [0.05]);
-});
-
 test('resuelve con los datos del alumno y cita al MEC', () => {
   const ohm = topicTutorAnswer('Una resistencia de 4 Ω con 12 V, ¿qué corriente circula?', [], 'es');
   assert.match(ohm.message, /I = V \/ R/);
   assert.match(ohm.message, /I = 3 A/);
+  assert.match(ohm.message, /Me pedís: la corriente\./);
   assert.match(ohm.message, /Según el MEC: 2\.º curso/);
   assert.match(ohm.message, /Res\. MEC N° 12\.506\/09 BIS/);
-  const parallel = topicTutorAnswer('dos resistencias de 6 Ω y 3 Ω en paralelo', [], 'es');
-  assert.match(parallel.message, /R_\{eq\} = 2 Ω/);
-  const heat = topicTutorAnswer('calor para calentar 2 kg de agua de 20 °C a 70 °C (calorimetría)', [], 'es');
-  assert.match(heat.message, /Q = 418\s600 J/, 'miles con espacio fino');
-  const temp = topicTutorAnswer('pasar 100 °C a fahrenheit (temperatura)', [], 'es');
-  assert.match(temp.message, /T_\{F\} = 212 °F/);
+  const paralelo = topicTutorAnswer('¿Cuál es la resistencia equivalente de 6 Ω y 3 Ω en paralelo?', [], 'es');
+  assert.match(paralelo.message, /= 2 Ω/);
+  const calor = topicTutorAnswer('calor para calentar 2 kg de agua de 20 °C a 70 °C (calorimetría)', [], 'es');
+  assert.match(calor.message, /Q = 418\s600 J/, 'miles con espacio fino');
+  const grados = topicTutorAnswer('pasar 100 °C a fahrenheit (temperatura)', [], 'es');
+  assert.match(grados.message, /= 212 °F/);
+  for (const r of [ohm, paralelo, calor, grados]) assert.match(r.message, /Lo comprobé por otro camino/);
+});
+
+test('con datos pero sin pregunta, pregunta qué piden en vez de adivinar', () => {
+  const r = topicTutorAnswer('un auto va a 20 m/s durante 5 s', [], 'es');
+  assert.match(r.message, /Leí estos datos: 20 m\/s, 5 s\. ¿Qué te piden calcular\?/);
 });
 
 test('explica en el idioma elegido, con fórmulas y dónde verlo', () => {
   const es = topicTutorAnswer('¿Qué es el empuje?', [], 'es');
-  assert.match(es.message, /Empuje y Principio de Arquímedes/);
-  assert.match(es.message, /Temas → /);
-  assert.deepEqual(es.widget, { type: 'topic', topicId: 'arquimedes' });
+  assert.match(es.message, /empuje/i);
+  assert.equal(es.widget.type, 'topic');
+  assert.equal(es.widget.topicId, 'arquimedes');
+  assert.equal(es.seguro, true);
   const gn = topicTutorAnswer('¿Mba’épa empuje?', [], 'gn-jopara');
-  assert.match(gn.message, /MEC he’iháicha/);
+  assert.match(gn.message, /empuje/i);
+  assert.notEqual(gn.message, es.message);
+  const mru = topicTutorAnswer('resumen de MRU', [], 'gn-jopara');
+  assert.match(mru.message, /MEC he’iháicha/);
+});
+
+test('manda solo a pantallas que existen', () => {
+  const mru = topicTutorAnswer('haceme un resumen de MRU', [], 'es').message, ohm = topicTutorAnswer('haceme un resumen de la ley de Ohm', [], 'es').message;
+  assert.match(mru, /Mi camino → MRU → Explorá/);
+  assert.doesNotMatch(ohm, /Mi camino|Simulador|Temas →/, 'ese tema no está en el recorrido');
 });
 
 test('propone un ejercicio, lo corrige y muestra la resolución', () => {
@@ -70,12 +75,14 @@ test('lista los temas del programa', () => {
   assert.match(list.message, /Plan Específico/);
 });
 
-test('el chat sin internet usa estos temas y no agrega tarjetas de tiro parabólico', async () => {
+test('el chat sin internet usa estos temas y no mezcla los de tiro parabólico', async () => {
   const tutor = new RuleTutorProvider();
   const reply = await tutor.respond({ tipo: 'charla_libre', message: '¿Cuál es la fórmula de la ley de Ohm?', language: 'es' });
   assert.match(reply.message, /V = I · R/);
   assert.equal(reply.knowledgeType, 'topic');
-  assert.equal(widgetForMessage('dame un ejercicio de MRU', [], 'es'), null);
-  const parabolic = await tutor.respond({ tipo: 'charla_libre', message: '¿Qué es el alcance?', language: 'es' });
-  assert.notEqual(parabolic.knowledgeType, 'topic');
+  const ejercicio = await tutor.respond({ tipo: 'charla_libre', message: 'dame un ejercicio de MRU', language: 'es' });
+  assert.equal(ejercicio.widget.type, 'topic-exercise');
+  assert.equal(ejercicio.widget.topicId, 'mru');
+  const alcance = await tutor.respond({ tipo: 'charla_libre', message: '¿Qué es el alcance?', language: 'es' });
+  assert.match(alcance.message, /alcance/i);
 });

@@ -1,13 +1,8 @@
-import { SYSTEM_PROMPT, buildDiagnosticPrompt, buildFreeChatPrompt, buildPhotoExercisePrompt, buildQuizEvaluationPrompt } from '../ai/prompt.js';
-import { sanitizeMarkup } from '../utils/validation.js';
+import { crearIA } from './proveedoresIA.js';
+import { responderConIA, respuestaPropia } from './tutorVerificado.js';
 
 const DAILY_LIMIT = 15;
 const BURST_LIMIT = 5;
-// Pistas, evaluación del cuestionario y diagnóstico no gastan las 15 consultas
-// del chat libre, pero también tienen tope: antes llegaban a Gemini sin límite
-// y cualquiera podía usar /api/chat como proxy gratuito.
-const AUX_DAILY_LIMIT = 80;
-const AUX_BURST_LIMIT = 12;
 // Tope por dirección IP (por instancia), además de la cuota por usuario: frena
 // a quien crea sesiones anónimas nuevas para saltarse la cuota. Es generoso
 // porque un aula entera puede salir a internet con la misma IP.
@@ -19,8 +14,7 @@ const MAX_BODY_BYTES = 12000;
 // cliente comprime la imagen antes de mandarla.
 const MAX_IMAGE_BODY_BYTES = 950_000;
 const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const SERVER_TIMEOUT_MS = 18000;
-const FALLBACK_MODEL = 'gemini-flash-latest';
+const SERVER_TIMEOUT_MS = 20_000;
 
 // Primeros bytes de cada formato: el tipo declarado tiene que coincidir con el
 // contenido real (antes pasaba cualquier texto, incluso "====").
@@ -52,33 +46,17 @@ function localDay(now = new Date()) {
 
 const safeText = (value, limit) => String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, limit);
 
+/** De todo lo que mande la app, acá se usa la pregunta, el idioma y los últimos mensajes. */
 function normalizeContext(raw = {}) {
-  const allowedType = raw.tipo === 'charla_libre' || raw.tipo === 'evaluacion_cuestionario' ? raw.tipo : null;
   const history = Array.isArray(raw.history) ? raw.history.slice(-4).map(item => ({
     role: item?.role === 'tutor' || item?.role === 'assistant' ? 'tutor' : 'estudiante',
     text: safeText(item?.text, 400),
   })).filter(item => item.text) : [];
-  const exercise = raw.exercise && typeof raw.exercise === 'object' ? {
-    question: safeText(raw.exercise.question, 700),
-    difficulty: safeText(raw.exercise.difficulty, 40),
-    expectedConcept: safeText(raw.exercise.expectedConcept, 100),
-    values: Object.fromEntries(['v0', 'angle', 'gravity', 'x0', 'y0', 'targetX', 'targetY']
-      .filter(key => raw.exercise.values?.[key] !== null && raw.exercise.values?.[key] !== '' && Number.isFinite(Number(raw.exercise.values?.[key])))
-      .map(key => [key, Number(raw.exercise.values[key])])),
-  } : undefined;
   return {
     message: safeText(raw.message, 1600),
     language: raw.language === 'es' ? 'es' : 'gn-jopara',
-    tipo: allowedType,
-    subtema: safeText(raw.subtema, 120),
-    ejercicio: safeText(raw.ejercicio, 700),
-    pregunta: safeText(raw.pregunta, 700),
-    respuestaAlumno: safeText(raw.respuestaAlumno, 500),
-    respuestaCorrecta: safeText(raw.respuestaCorrecta, 500),
-    tipoError: safeText(raw.tipoError, 120),
-    nivelPista: Math.min(4, Math.max(0, Math.floor(Number(raw.nivelPista) || 0))),
+    tipo: raw.tipo === 'charla_libre' ? 'charla_libre' : null,
     history,
-    ...(exercise ? { exercise } : {}),
   };
 }
 
@@ -124,7 +102,7 @@ async function validateSupabaseSession(req, options, fetchImpl, signal) {
   if (!token) return { status: 401, body: { error: 'Se necesita una sesión de usuario válida para el tutor online.' } };
   const headers = { apikey: options.supabaseAnonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const authResponse = await fetchImpl(`${options.supabaseUrl}/auth/v1/user`, { headers, signal });
-  if (!authResponse.ok) return { status: 401, body: { error: 'La sesión de usuario venció. Volvé a conectarte para usar Gemini.' } };
+  if (!authResponse.ok) return { status: 401, body: { error: 'La sesión de usuario venció. Volvé a entrar para usar el tutor en línea.' } };
   const authUser = await authResponse.json();
   if (!authUser?.id) return { status: 401, body: { error: 'No se pudo verificar la sesión del tutor.' } };
   return { headers };
@@ -141,32 +119,27 @@ async function consumeSupabaseQuota(session, options, fetchImpl, signal) {
   return null;
 }
 
-// Cuota de pistas/evaluaciones (supabase/migrations/20261026_tutor_quota_fix.sql).
-// Si esa migración todavía no se aplicó (404), se usa el límite por instancia.
-async function consumeSupabaseAuxQuota(session, options, fetchImpl, signal, fallback) {
-  const response = await fetchImpl(`${options.supabaseUrl}/rest/v1/rpc/consume_tutor_quota`, {
-    method: 'POST', headers: session.headers, body: JSON.stringify({ p_usage_date: localDay(), p_kind: 'aux' }), signal,
-  });
-  if (response.status === 404) {
-    await response.body?.cancel?.();
-    return fallback() ? null : { status: 429, body: { error: 'Se alcanzó el límite diario de ayudas del tutor online.' } };
-  }
-  if (!response.ok) return { status: 503, body: { error: 'Falta aplicar la migración de cuota del tutor en Supabase.' } };
-  const rows = await response.json();
-  const quota = Array.isArray(rows) ? rows[0] : rows;
-  if (!quota || quota.allowed !== true) return { status: 429, body: { error: 'Se alcanzó el límite diario de ayudas del tutor online.' } };
-  return null;
-}
+// La app no muestra estos textos: con el código decide qué le dice al estudiante
+// y contesta con el tutor local.
+const FALLAS = {
+  'sin-verificar': [422, { error: 'La respuesta de la IA no pasó la revisión.', codigo: 'sin-verificar' }],
+  'sin-clave': [503, { error: 'Tutor en línea sin configurar.', codigo: 'sin-clave' }],
+  'clave-rechazada': [502, { error: 'El servicio de IA rechazó la clave del servidor.', codigo: 'clave-rechazada' }],
+  saturada: [429, { error: 'El servicio de IA está al límite. Probá en un rato.', codigo: 'saturada' }],
+  tiempo: [504, { error: 'El servicio de IA tardó demasiado.', codigo: 'tiempo' }],
+  caida: [502, { error: 'El servicio de IA no está disponible ahora.', codigo: 'caida' }],
+};
 
 export function createApiChatHandler(apiKey, primaryModel, options = {}) {
   const fetchImpl = options.fetch ?? fetch;
   const quotaUrl = String(options.supabaseUrl ?? '').replace(/\/+$/, '');
   const quotaKey = options.supabaseAnonKey ?? '';
   const fallbackQuota = options.consumeQuota ?? createInstanceQuota();
-  const auxQuota = options.consumeAuxQuota ?? createInstanceQuota({ daily: AUX_DAILY_LIMIT, burst: AUX_BURST_LIMIT });
   const addressGuard = options.addressGuard ?? createInstanceQuota({ daily: IP_DAILY_LIMIT, burst: IP_BURST_LIMIT });
-  const models = [...new Set([primaryModel || 'gemini-3.8-flash', FALLBACK_MODEL])];
-  const textFrom = data => data?.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text).filter(Boolean).join('') ?? '';
+  // NVIDIA primero (options.nvidia = { clave, modelo }) y Gemini de respaldo.
+  const ia = crearIA({ nvidia: options.nvidia, gemini: { clave: apiKey, modelo: primaryModel }, fetch: fetchImpl });
+  // Al registro va qué modelo falló y con qué código; nunca la consulta ni la clave.
+  const registrar = options.registrar ?? (texto => console.warn(`[tutor en línea] ${texto}`));
 
   // CORS opcional (solo si la app se sirve desde otro origen, p. ej. un APK
   // con los archivos empaquetados). Sin CORS_ORIGINS, solo mismo origen.
@@ -177,7 +150,7 @@ export function createApiChatHandler(apiKey, primaryModel, options = {}) {
     return { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Accept', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' };
   };
   // Una página de otro sitio puede mandar un POST "simple" (sin preflight) y
-  // gastar la cuota de Gemini aunque no lea la respuesta. Si el navegador
+  // gastar la cuota de la IA aunque no lea la respuesta. Si el navegador
   // declara un origen, tiene que ser este mismo sitio o uno de CORS_ORIGINS.
   const originAllowed = req => {
     const origin = req.headers?.origin;
@@ -196,13 +169,15 @@ export function createApiChatHandler(apiKey, primaryModel, options = {}) {
     if (req.method === 'OPTIONS' && Object.keys(cors).length) { res.writeHead(204, cors); res.end(); return; }
     if (req.method !== 'POST') { json(405, { error: 'Método no permitido.' }, { Allow: 'POST' }); return; }
     if (!originAllowed(req)) { json(403, { error: 'Origen no permitido.' }); return; }
-    if (!apiKey) { json(503, { error: 'Tutor online sin configurar.' }); return; }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? SERVER_TIMEOUT_MS);
+    const plazo = options.timeoutMs ?? SERVER_TIMEOUT_MS, vence = Date.now() + plazo;
+    const timer = setTimeout(() => controller.abort(), plazo);
     const cancel = () => { if (!res.writableEnded) controller.abort(); };
     res.on('close', cancel);
     req.on('aborted', cancel);
+    let propia = null, gastada = false;
+    const contestarPropia = () => json(200, { text: propia.texto, fuente: propia.fuente, ...(gastada ? { gastada } : {}) });
     try {
       let body;
       if (req.body && typeof req.body === 'object') {
@@ -233,83 +208,39 @@ export function createApiChatHandler(apiKey, primaryModel, options = {}) {
       if (!image && Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_BODY_BYTES) { json(413, { error: 'Consulta demasiado extensa.' }); return; }
       const context = normalizeContext({ ...body.context, message: body.context.message ?? body.message });
       if (!context.message) { json(400, { error: 'Escribí una pregunta antes de enviar.' }); return; }
-      // Toda consulta que llega a Gemini descuenta de alguna cuota: el chat libre
-      // y las fotos de las 15 diarias; pistas, diagnóstico y cuestionario de la
-      // cuota "aux". Nada pasa sin límite.
-      const kind = image || context.tipo === 'charla_libre' ? 'chat' : 'aux';
       const address = requestAddress(req, trustProxy);
-      let quotaError = addressGuard(address)
-        ? null
-        : { status: 429, body: { error: 'Demasiadas consultas desde esta red. Probá de nuevo en un rato.' } };
-      if (!quotaError && quotaUrl && quotaKey) {
+      if (!addressGuard(address)) { json(429, { error: 'Demasiadas consultas desde esta red. Probá de nuevo en un rato.', codigo: 'red' }); return; }
+      // Las pistas, las correcciones y el cuestionario tienen sus textos revisados
+      // en la app. Una versión vieja que los pida acá usa los suyos.
+      if (!image && !context.tipo) { json(...FALLAS['sin-verificar']); return; }
+      // Lo que ya saben el motor y el banco revisado sale de ahí: no gasta
+      // cuota ni pasa por la IA.
+      propia = image ? null : respuestaPropia(context);
+      if (propia && !(propia.releer && ia.hay)) { contestarPropia(); return; }
+      if (!ia.hay) { json(503, { error: 'Tutor en línea sin configurar.', codigo: 'sin-clave' }); return; }
+      // Toda consulta que llega a la IA descuenta de las 15 diarias.
+      let quotaError = null;
+      if (quotaUrl && quotaKey) {
         const quotaOptions = { supabaseUrl: quotaUrl, supabaseAnonKey: quotaKey };
         const session = await validateSupabaseSession(req, quotaOptions, fetchImpl, controller.signal);
-        if (session?.status) quotaError = session;
-        else if (kind === 'chat') quotaError = await consumeSupabaseQuota(session, quotaOptions, fetchImpl, controller.signal);
-        else quotaError = await consumeSupabaseAuxQuota(session, quotaOptions, fetchImpl, controller.signal, () => auxQuota(address));
-      } else if (!quotaError && !(kind === 'chat' ? fallbackQuota(address) : auxQuota(address))) {
+        quotaError = session?.status ? session : await consumeSupabaseQuota(session, quotaOptions, fetchImpl, controller.signal);
+      } else if (!fallbackQuota(address)) {
         quotaError = { status: 429, body: { error: 'Se alcanzó el límite de consultas de este dispositivo o red.' } };
       }
-      if (quotaError) { json(quotaError.status, quotaError.body); return; }
+      if (quotaError) { if (propia) contestarPropia(); else json(quotaError.status, quotaError.body); return; }
+      gastada = true;
 
-      const buildPrompt = image
-        ? buildPhotoExercisePrompt
-        : context.tipo === 'evaluacion_cuestionario'
-          ? buildQuizEvaluationPrompt
-          : context.tipo === 'charla_libre' ? buildFreeChatPrompt : buildDiagnosticPrompt;
-      const parts = [{ text: buildPrompt(context) }];
-      if (image) parts.unshift({ inlineData: { mimeType: image.mimeType, data: image.data } });
-      const requestBody = JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: { maxOutputTokens: 4096 },
-      });
-      const streaming = body.stream === true;
-      let response;
-      for (const model of models) {
-        response = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + (streaming ? ':streamGenerateContent?alt=sse' : ':generateContent'), {
-          method: 'POST', signal: controller.signal,
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, body: requestBody,
-        });
-        if (response.ok || response.status !== 404) break;
-        await response.body?.cancel();
-      }
-      if (!response?.ok) { json(response?.status === 429 ? 429 : 502, { error: 'El servicio de IA no está disponible ahora.' }); return; }
-      if (!streaming) {
-        const text = sanitizeMarkup(textFrom(await response.json()));
-        if (!text) { json(502, { error: 'Gemini devolvió una respuesta vacía.' }); return; }
-        json(200, { text }); return;
-      }
-      res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no', ...cors });
-      res.flushHeaders?.();
-      let buffer = '', fullText = '';
-      const decoder = new TextDecoder();
-      const consume = line => {
-        if (!line.startsWith('data:')) return;
-        const dataText = line.slice(5).trim();
-        if (!dataText || dataText === '[DONE]') return;
-        const data = JSON.parse(dataText);
-        if (data.error) throw new Error('Respuesta interrumpida');
-        const delta = textFrom(data);
-        if (!delta) return;
-        fullText += delta;
-        res.write('data: ' + JSON.stringify({ text: sanitizeMarkup(fullText) }) + '\n\n');
-      };
-      for await (const chunk of response.body) {
-        if (controller.signal.aborted) throw new Error('Consulta cancelada');
-        buffer += decoder.decode(chunk, { stream: true });
-        let newline;
-        while ((newline = buffer.indexOf('\n')) >= 0) { consume(buffer.slice(0, newline).trimEnd()); buffer = buffer.slice(newline + 1); }
-      }
-      buffer += decoder.decode();
-      if (buffer.trim()) consume(buffer.trimEnd());
-      if (!fullText.trim()) throw new Error('Respuesta vacía');
-      res.end('data: [DONE]\n\n');
-    } catch {
-      if (!res.destroyed && !res.writableEnded) {
-        if (res.headersSent) res.end('data: ' + JSON.stringify({ error: 'La respuesta se interrumpió.' }) + '\n\n');
-        else json(502, { error: 'No se pudo completar la consulta a Gemini.' });
-      }
+      // Sale la respuesta entera y ya comprobada, nunca de a pedazos.
+      const { texto, ...resto } = await responderConIA({ ia, contexto: context, imagen: image, signal: controller.signal, vence });
+      json(200, { text: texto, ...resto });
+    } catch (error) {
+      const codigo = error?.codigo ?? (controller.signal.aborted ? 'tiempo' : 'caida');
+      if (error?.intentos?.length) registrar(error.intentos.map(x => `${x.modelo} → ${x.estado}`).join(', '));
+      else if (codigo === 'sin-verificar') registrar(`respuesta descartada: ${error.motivos.join('; ').slice(0, 300)}`);
+      else if (!error?.codigo && !controller.signal.aborted) registrar(`error interno: ${error?.name} ${/\/src\/[^\s)]+/.exec(String(error?.stack).replace(/\\/g, '/'))?.[0] ?? ''}`);
+      if (res.destroyed || res.writableEnded || res.headersSent) return;
+      // Si la IA no pudo leer mejor el problema, vale lo que ya dijo el motor.
+      if (propia) contestarPropia(); else json(...FALLAS[codigo] ?? FALLAS.caida);
     } finally {
       clearTimeout(timer);
       controller.abort();

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { commonDifficulties, practiceRecommendation, weakestPattern } from '../src/pedagogy/progression.js';
-import { buildDiagnosticPrompt, buildPhotoExercisePrompt } from '../src/ai/prompt.js';
+import { buildPhotoExercisePrompt } from '../src/ai/prompt.js';
 import RuleTutorProvider from '../src/ai/RuleTutorProvider.js';
 import { normalizeChatImage } from '../src/ai/LocalAIProvider.js';
 import exercises from '../src/data/exercises.json' with { type: 'json' };
@@ -42,29 +42,14 @@ test('commonDifficulties combina los errores de varios alumnos sin identificar a
   assert.ok(!JSON.stringify(top).match(/ana|luis/i), 'no debe exponer nombres');
 });
 
-test('buildDiagnosticPrompt hace una pregunta en el nivel 1 en vez de explicar', () => {
-  const prompt = buildDiagnosticPrompt({ exercise: dron01, nivelPista: 1, language: 'es' });
-  assert.match(prompt, /Nivel 1: no expliques nada todavía/);
-});
-
-test('buildDiagnosticPrompt reconoce una respuesta previa antes de la siguiente pregunta', () => {
-  const prompt = buildDiagnosticPrompt({
-    exercise: dron01, nivelPista: 2, language: 'es',
-    history: [{ role: 'tutor', text: '¿Qué datos identificás?' }],
-  });
-  assert.match(prompt, /confirmá o corregí en una frase/);
-  assert.match(prompt, /Última pregunta del tutor y respuesta del estudiante/);
-});
-
-test('buildPhotoExercisePrompt pide confirmar la lectura antes de resolver', () => {
-  const prompt = buildPhotoExercisePrompt({ language: 'es' });
+test('de una foto la IA solo copia el enunciado: resolver es cosa del motor', () => {
+  const prompt = buildPhotoExercisePrompt({ language: 'es', message: 'el ejercicio 3', history: [{ role: 'estudiante', text: 'Es de MRU' }] });
   assert.match(prompt, /transcribí en una lista corta/);
-  assert.match(prompt, /No reveles el resultado final/);
-});
-
-test('buildPhotoExercisePrompt no repite la lectura si ya se confirmó en el historial', () => {
-  const prompt = buildPhotoExercisePrompt({ language: 'es', history: [{ role: 'estudiante', text: 'Sí, está bien leído' }] });
-  assert.match(prompt, /continuá guiando el paso siguiente/);
+  assert.match(prompt, /ENUNCIADO:/);
+  assert.match(prompt, /DUDAS:/);
+  assert.match(prompt, /No resuelvas nada ni hagas cuentas\. No reveles el resultado final/);
+  assert.match(prompt, /el ejercicio 3/);
+  assert.match(prompt, /Es de MRU/, 'el historial ayuda a saber cuál ejercicio copiar');
 });
 
 test('el tutor offline pregunta en el nivel 1 en vez de dar la pista directamente', async () => {

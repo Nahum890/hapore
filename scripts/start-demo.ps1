@@ -5,7 +5,7 @@
 #   start.bat mock       -> desarrollo + Supabase simulado local (probar clases/chat sin cuenta)
 #
 # Qué levanta:
-#   - Vite (la app y el endpoint /api/chat, que usa GEMINI_API_KEY del archivo .env).
+#   - Vite (la app y el endpoint /api/chat, que usa NVIDIA_API_KEY o GEMINI_API_KEY del archivo .env).
 #   - Opcional (modo mock): supabase/mock-server.mjs en el puerto 54321.
 # Supabase real NO se levanta acá: es un servicio en la nube (ver docs/guias/PRESENTACION.md).
 param([ValidateSet('preview', 'dev', 'mock')][string]$Mode = 'preview')
@@ -43,8 +43,8 @@ if (-not (Test-Path (Join-Path $root 'node_modules'))) {
 
 $envFile = Join-Path $root '.env'
 $envText = if (Test-Path $envFile) { Get-Content $envFile -Raw } else { '' }
-if (-not $envText) { Write-Warn 'No existe .env: la app funciona, pero sin Gemini (tutor local) y sin clases en la nube.' }
-elseif ($envText -notmatch 'GEMINI_API_KEY=\S+' -or $envText -match 'TU_API_KEY') { Write-Warn 'GEMINI_API_KEY vacía: el tutor usará el modo local sin internet.' }
+if (-not $envText) { Write-Warn 'No existe .env: la app funciona, pero sin IA (tutor local) y sin clases en la nube.' }
+elseif ($envText -notmatch '(?m)^\s*(NVIDIA|GEMINI)_API_KEY=(?!TU_API_KEY)\S+') { Write-Warn 'Sin NVIDIA_API_KEY ni GEMINI_API_KEY: el tutor usará el modo local.' }
 if ($Mode -ne 'mock' -and ($envText -notmatch 'VITE_SUPABASE_URL=https://\S+' -or $envText -match 'TU-PROYECTO')) {
   Write-Warn 'Supabase no configurado: clases, chat y resultados NO se comparten entre teléfonos.'
 }

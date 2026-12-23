@@ -120,7 +120,7 @@
     "enunciado": "El tiempo de vuelo depende solo de la componente vertical: T = (2 * v0y) / g.",
     "enunciadoJopara": "Tiempo de vuelo odepende componente vertical-gui año: T = (2 * v0y) / g.",
     "esVerdadero": true,
-    "explicacion": "Cuanto mayor es el impulso hacia arriba (v0y = v0 * sen(ángulo)), más segundos permanece en el aire.",
+    "explicacion": "Cuanto mayor es la velocidad hacia arriba (v0y = v0 * sen(ángulo)), más segundos permanece en el aire.",
     "explicacionJopara": "Pe v0y ha'e tuicha ramo: T = (2 * v0y) / g ha oho hetave segundo."
   },
   {
