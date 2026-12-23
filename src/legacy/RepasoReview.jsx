@@ -5,7 +5,7 @@ import Flashcard from '../components/Flashcard.jsx';
 import { MathText } from '../components/MathText.jsx';
 import TheorySection from '../components/TheorySection.jsx';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
-import { SourceLabel, TypingBubble, useAutoScroll } from '../tutor/TutorChat.jsx';
+import { SourceLabel, TypingBubble, useAutoScroll } from '../tutor/piezas.jsx';
 import { useQuizSession } from '../tutor/QuizProvider.jsx';
 import { useApp } from '../ui/AppContext.jsx';
 

@@ -47,7 +47,7 @@ const SCREENS = {
   proyectar: lazy(() => import('./teacher/Proyectar.jsx')),
   mensajes: lazy(() => import('./teacher/Mensajes.jsx')),
   // Las dos partes
-  ayuda: lazy(() => import('./tutor/TutorChat.jsx')),
+  ayuda: lazy(() => import('./tutor/SinChat.jsx').then(sin => (sin.puedeChatear() ? import('./tutor/TutorChat.jsx') : sin))),
   perfil: lazy(() => import('./student/Perfil.jsx')),
   'sin-internet': lazy(() => import('./student/SinInternet.jsx')),
 };

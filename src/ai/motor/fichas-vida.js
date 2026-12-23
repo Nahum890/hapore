@@ -332,9 +332,9 @@ export const VIDA = [
   {
     id: 'rayo-y-trueno', tema: 'mru', clase: 'concepto',
     pregunta: ['¿Por qué primero veo el rayo y después escucho el trueno?', '¿Mba’érepa ahecha raẽ aratiri ha upéi ahendu amasunu?'],
-    si: [[/\b(?:rayos?|relampagos?|aratiri)\b/, /\b(?:truenos?|amasunu|escuch\w+|suena|ahendu)\b/]],
+    si: [[/\b(?:rayos?|relampagos?|aratiri)\b/, /\b(?:truenos?|amasunu|escuch\w+|suena|ahendu)\b/], [/\bsonido\b/, /\bluz\b/, /\b(?:mas (?:rapid|lent)[oa]s?|primero|antes|veloz|pya'?eve)\b/]],
     no: new RegExp(`\\b(?:${CALCULA})\\b`),
-    es: 'Primero se ve el rayo y después se oye el trueno, porque la luz llega casi al instante, a unos 300 000 km/s, y el sonido va mucho más lento, a unos 340 m/s. Si contás los segundos entre el rayo y el trueno y multiplicás por 340, sabés a cuántos metros cayó: cada 3 segundos es más o menos 1 km. Si escuchás truenos, buscá refugio adentro de una casa.',
-    gn: 'Raẽ ojehecha aratiri ha upéi oñehendu amasunu, luz og̃uahẽgui haimete upepete, 300 000 km/s rupi, ha sonido oho mbegueve, 340 m/s rupi. Reconta ramo segundo aratiri guive amasunu peve ha remultiplika 340 reheve, reikuaáta mboy metro-pe ho’a: káda 3 segundo ha’e 1 km rupi. Rehendúramo amasunu, eike peteĩ óga ryepýpe.',
+    es: 'La luz es muchísimo más rápida que el sonido: va a unos 300 000 km/s, y el sonido en el aire, a unos 340 m/s. Por eso primero se ve el rayo y después se oye el trueno. Si contás los segundos entre el rayo y el trueno y multiplicás por 340, sabés a cuántos metros cayó: cada 3 segundos es más o menos 1 km. Si escuchás truenos, buscá refugio adentro de una casa.',
+    gn: 'Luz pya’eterei sonido-gui: oho 300 000 km/s rupi, ha sonido yvytu rupi 340 m/s rupi. Upévare raẽ ojehecha aratiri ha upéi oñehendu amasunu. Reconta ramo segundo aratiri guive amasunu peve ha remultiplika 340 reheve, reikuaáta mboy metro-pe ho’a: káda 3 segundo ha’e 1 km rupi. Rehendúramo amasunu, eike peteĩ óga ryepýpe.',
   },
 ];

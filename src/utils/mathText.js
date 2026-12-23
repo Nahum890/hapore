@@ -7,20 +7,23 @@
 const SUBSCRIPT_DIGITS = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉', x: 'ₓ' };
 
 const TRIG = '(sen|cos|tan|tg)';
-// \b de JavaScript no considera letras acentuadas ("á"), así que se usan
-// límites de palabra Unicode.
-const word = w => new RegExp(`(?<![\\p{L}\\d_])${w}(?![\\p{L}\\d_])`, 'gu');
+// \b de JavaScript no considera letras acentuadas ("á"), así que se usan límites
+// de palabra Unicode. Lo de atrás se mira aparte: los iPhone con iOS anterior a
+// 16.4 no entienden (?<…) y, con una sola de esas, no abrían ni las lecciones.
+const LETRA = /[\p{L}\d_]/u, SOLO_LETRA = /\p{L}/u;
+const word = (text, w, por) => text.replace(new RegExp(`${w}(?![\\p{L}\\d_])`, 'gu'), (m, pos, all) => (LETRA.test(all[pos - 1] ?? '') ? m : por));
 
 /** Traduce a notación de libro, dejando subíndices marcados como _{...}. */
 export function toTextbookMarked(input) {
   let text = String(input ?? '');
   // θ dentro de funciones trigonométricas y en expresiones con ángulo.
-  text = text.replace(new RegExp(`(?<![\\p{L}])${TRIG}(²?)\\(([^()]*)\\)`, 'gu'), (_, fn, square, inner) => {
-    const arg = inner.replace(word('ángulo'), 'θ').replace(/(\d)\s*\*\s*θ/g, '$1θ').trim();
+  text = text.replace(new RegExp(`${TRIG}(²?)\\(([^()]*)\\)`, 'gu'), (m, fn, square, inner, pos, all) => {
+    if (SOLO_LETRA.test(all[pos - 1] ?? '')) return m;
+    const arg = word(inner, 'ángulo', 'θ').replace(/(\d)\s*\*\s*θ/g, '$1θ').trim();
     return `${fn}${square} ${arg}`;
   });
-  text = text.replace(word('ángulo_max'), 'θ_{máx}');
-  text = text.replace(word('y_max'), 'y_{máx}');
+  text = word(text, 'ángulo_max', 'θ_{máx}');
+  text = word(text, 'y_max', 'y_{máx}');
   text = text.replace(/(\d)\s*\*\s*ángulo(?![\p{L}\d_])/gu, '$1θ');
   // Variables con subíndice.
   text = text.replace(/\bv0x\b/g, 'v_{0x}').replace(/\bv0y\b/g, 'v_{0y}').replace(/\bv0\b/g, 'v_{0}');

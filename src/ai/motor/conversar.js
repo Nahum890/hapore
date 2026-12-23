@@ -4,6 +4,7 @@
 import { completar } from './completar.js';
 import { evaluar } from './cuentas.js';
 import { RELOJ } from './curvas.js';
+import { liquido } from './fluidos.js';
 import { leer, resolverLectura, unidadesPedidas } from './index.js';
 import { PLANETAS, pedidos } from './leer.js';
 import { ver } from './nucleo.js';
@@ -32,8 +33,9 @@ function sinLaDelLibro(texto) {
 }
 
 /** Lee un mensaje; «energía cinética de 4 kg a 6 m/s» también es una pregunta. */
-export function leerMensaje(texto) {
-  const l = sinLaDelLibro(String(texto ?? '')) ?? leer(texto);
+export function leerMensaje(mensaje) {
+  // «¿Y otro auto a 40 m/s?»: es uno solo. El otro es el del problema de antes.
+  const texto = String(mensaje ?? '').replace(/^(\s*¿?\s*(?:y|ha|e)\s+)(otro|otra|ambue)(?=\s)/i, (m, y, otro) => y + { otro: 'un', otra: 'una', ambue: 'peteĩ' }[otro.toLowerCase()]), l = sinLaDelLibro(texto) ?? leer(texto);
   if (!l.pide.length && l.datos.length && DE_ENTRADA.test(l.t)) l.pide = pedidos(`¿cual es ${l.s.replace(/[¿?]/g, '')}?`);
   return l;
 }
@@ -46,6 +48,7 @@ export function resolverProblema(texto) {
 
 const LETRA_DE = [[/velocidad|rapidez|rapido/, 'V'], [/aceleracion/, 'A'], [/\bmasa\b|\bpesa\b|\bpiedra\b|\bcaja\b/, 'M'], [/fuerza|empuj|\bpeso\b/, 'F'], [/distancia|altura|largo|radio|profundidad|brazo/, 'L'], [/tiempo|segundos|tarda|dura/, 'T'], [/angulo|grados|inclinacion/, 'G'], [/\barea\b|superficie/, 'S'], [/frecuencia/, 'H']];
 const letraDe = texto => LETRA_DE.find(([re]) => re.test(texto))?.[1] ?? null;
+const DIM_DE = Object.fromEntries([['V', 'm/s'], ['A', 'm/s²'], ['M', 'kg'], ['F', 'N'], ['L', 'm'], ['T', 's'], ['P', 'W'], ['E', 'J'], ['Q', 'Pa']].map(([letra, u]) => [letra, unidadDe(u)?.dim]));
 const VECES = [[/\bdoble\b|duplic/, 2], [/\bmitad\b/, 0.5], [/\btriple\b|triplic/, 3], [/cuadruple/, 4], [/\btercio\b|tercera parte/, 1 / 3], [/cuarta parte/, 0.25]];
 const ROLES = ['inicial', 'final', 'primer', 'segund', 'chic', 'grande', 'menor', 'mayor', 'rozamiento'];
 const INTERROGA = '(?:cual|cuales|cuanto|cuanta|cuantos|cuantas|que (?:velocidad|rapidez|aceleracion|fuerza|distancia|altura|tiempo|energia|trabajo|potencia|presion|peso|masa|tension|momento)|mbovy|mboy|calcul\\w+|hall\\w+|determin\\w+)';
@@ -54,6 +57,9 @@ const sinPregunta = s => s.replace(/¿[^?]*\?/g, m => (/[A-ZÑ]\d/.test(m) ? m :
 // «¿En cuánto tiempo se detiene?» también cuenta que se detiene: si se cambia la pregunta, eso queda.
 const SE_DETIENE = /\bse (?:detiene|para)\b|\b(?:detenerse|pararse|frenar del todo)\b/;
 const sinLaPregunta = s => { const resto = sinPregunta(s); return SE_DETIENE.test(s) && !SE_DETIENE.test(resto) ? `${resto.replace(/[\s.]*$/, '')} hasta que se detiene. ` : resto; };
+// El jopara llega con el verbo ya traducido («osẽ chéve» → «sale cheve»), pero no lo demás.
+const ESTA_BIEN_GN = "(?:oi ?vai|oi ?pora|ipora|upeicha|anete|ajepa|ajapo ?pora|ajavy|ajejavy)(?:-?(?:pa|piko|pio|po))?(?: (?:piko|pio|pa))?";
+const LIQUIDO = /\b(?:agua (?:de|del) mar|agua salada|agua(?: dulce)?|mercurio|aceite|alcohol|nafta|leche|miel)\b/;
 const CONTRARIOS = /sentidos? (?:contrarios?|opuestos?)|direccion(?:es)? opuestas?/, IGUALES = /(?:del|en el|en|con)? ?(?:un )?mismo sentido|misma direccion y sentido/;
 const NO_SE = ['ese cambio modifica el problema y no quiero suponer de más: escribímelo entero con los datos nuevos', 'upe cambio omoambue problema ha ndaipotái asuponeve: ehai chéve opaite, umi dato pyahu reheve'];
 
@@ -68,11 +74,26 @@ function cambiar(l, m) {
     const nombre = /velocidad|rapidez/.test(esaMagnitud[1]) ? 'va a velocidad constante de' : `tiene una ${esaMagnitud[1]} de`;
     return { l: leerMensaje(`${nombre} ${String(x.valor).replace('.', ',')} ${x.unidad}. ¿${t.replace(/^(?:y|ha) /, '').replace(esaMagnitud[0], '')}`), nuevo: true };
   }
+  // «… ¿y una moto que recorre la misma distancia a 25 m/s?»: otro cuerpo con un dato del problema de antes.
+  const misma = /\b(?:la|el) mism[oa] (distancia|altura|velocidad|rapidez|tiempo|fuerza|masa|aceleracion|presion|potencia|energia|radio)\b/.exec(t);
+  if (misma && esProblema(m) && otroCuerpo(m, l, true)) {
+    const letra = { potencia: 'P', energia: 'E', presion: 'Q', radio: 'L' }[misma[1]] ?? letraDe(misma[1]), r = resolverLectura(l);
+    const hay = [...l.de(letra), ...(r.estado === 'resuelto' ? r.c.resultados.filter(x => x.unidad && unidadDe(x.unidad)?.dim === DIM_DE[letra]) : [])];
+    if (hay.length !== 1) return { aviso: NO_SE };
+    const cuanto = `${String(hay[0].valor).replace('.', ',')} ${hay[0].unidad}`;
+    return { l: leerMensaje(t.replace(/^¿? ?(?:y|ha) /, '').replace(misma[0], /distancia|tiempo/.test(misma[1]) ? cuanto : `una ${misma[1]} de ${cuanto}`)), nuevo: true };
+  }
   const planeta = PLANETAS.find(p => p.re.test(t) && p.id !== 'mercurio');
   if (planeta && l.planeta !== planeta) {
     const qg = l.de('A').find(q => /\bg ?(?:=|de|es)? ?$|gravedad(?: \w+){0,3} $/.test(l.antes(q)));
     if (qg) Object.assign(qg, { valor: planeta.g, si: planeta.g, unidad: 'm/s²' });
     l.planeta = planeta; hubo = true;
+  }
+  // «¿y si fuera en mercurio?»: el mismo pozo con otro líquido. La densidad de antes ya no vale.
+  const otro = LIQUIDO.exec(t.replace(/-?pe\b/g, ''))?.[0];
+  if (otro && liquido(l) && !m.datos.length && LIQUIDO.exec(l.s)?.[0] !== otro) {
+    for (const q of l.de('D')) l.quitar(q);
+    l.retocar(s => (LIQUIDO.test(s) ? s.replace(LIQUIDO, otro) : `${s.replace(/[.\s]*$/, '')} en ${otro}. `)); l.planeta = l.planeta?.id === 'mercurio' ? null : l.planeta; hubo = true;
   }
   const veces = VECES.find(([re]) => re.test(t));
   if (veces) {
@@ -104,7 +125,7 @@ function cambiar(l, m) {
   // Lo que se pregunta ahora.
   const limpio = m.s.replace(/^(?:¿ ?)?(?:(?:y|ha|e|pero|entonces|ahora|bueno|ok|si|a ver),? )+/, '').replace(/[¿?]/g, '').trim();
   // «¿y si la masa fuera el doble?» cambia un dato: no pregunta por la masa.
-  let pregunta = CONSULTA.test(limpio) ? (m.pide.length ? limpio : null) : ABRE.test(limpio) ? `cual es ${limpio}` : null;
+  let pregunta = CONSULTA.test(limpio) && m.pide.length ? limpio : ABRE.test(limpio) ? `cual es ${limpio.replace(/,? (?:cuant[oa]|cual) (?:es|seria|sera|da|vale)$/, '')}` : null;
   if (agregar.length && !pregunta && !/^(?:¿ ?)?(?:(?:y|ha|e|pero|entonces|bueno),? )?(?:si|con|ahora)\b/.test(t)) return { aviso: NO_SE };
   if (agregar.length) { const extra = l.sumar(m, agregar, limpio); if (pregunta) pregunta = extra; hubo = true; datosNuevos = true; }
   if (pregunta) {
@@ -115,6 +136,12 @@ function cambiar(l, m) {
   }
   return hubo ? { l, soloPregunta: Boolean(pregunta) && !datosNuevos } : null;
 }
+
+// «… ¿y un camión que frena en 6 s?», después de un auto: es otro problema. Su velocidad no es la del auto.
+const CUERPO = '(?:auto|coche|camion|camioneta|colectivo|omnibus|moto|bici|tren|avion|barco|lancha|carro|carrito|carretilla|persona|senor|senora|chico|chica|nino|nina|atleta|ciclista|corredor|piedra|pelota|caja|cajon|bloque|bola|esfera|objeto|cuerpo|bala|proyectil|ladrillo|maceta|ascensor|grua|motor|bomba|resorte|barra|palanca|subibaja|prensa|pileta|tanque)';
+const otroCuerpo = (m, l, conLoMismo = false) => { const x = new RegExp(`\\b(?:un|una|otr[oa]) (${CUERPO})`).exec(m.t); return Boolean(x) && !new RegExp(`\\b${x[1]}`).test(l.s) && (conLoMismo || !/\bmism[oa]s?\b|\bes[aeo]s?\b|\bigual(?:es)?\b/.test(m.t)); };
+// «¿y si fuera de noche?»: un cambio que no se entendió. Lo que venga después ya no se sabe sobre qué es.
+const SUPONE = /^(?:¿ ?)?(?:(?:y|ha|pero|entonces|ahora),? )?(?:si|en|con|sin)\b(?! (?:no (?:entiend|entend|me sale|se)|por favor|porfa|gracias|es[oa]\b|serio|duda))/;
 
 const TUTOR = new Set(['tutor', 'assistant', 'model', 'bot', 'system']);
 const SIGUE = /^(?:¿ ?)?(?:y|e|ha|pero|o|entonces|ahora|no|nde|a+h+|ay|uy|ups|perdon|disculp\w*|me equivoque|con|en|eso|esa|ese|si|a ver|ok|dale|bueno|pasa\w*|la|el|las|los|son|es|era|eran|fue|cuant[oa]s?|hasta|desde|que|cual|a que|tiene|mide|pesa)\b/;
@@ -146,12 +173,12 @@ export function conversacion(history) {
     if (c) { if (c.numero !== undefined) l.numero = c.numero; visto = i; continue; }
     if (l && suelto(m, l)) { visto = i; continue; }
     if (dicho(m)) { const p = sinLoDicho(m, dicho(m)); if (p.datos.some(q => q.dim)) { l = p; visto = i; } continue; }
-    if ((esProblema(m) && (!l || !SIGUE.test(m.t) || resolverLectura(m).estado === 'resuelto')) || (m.datos.length && resolverLectura(m).c?.conversion)) { l = m; l.fuente = texto; visto = i; continue; }
+    if ((esProblema(m) && (!l || !SIGUE.test(m.t) || resolverLectura(m).estado === 'resuelto' || otroCuerpo(m, l))) || (m.datos.length && resolverLectura(m).c?.conversion)) { l = m; l.fuente = texto; visto = i; continue; }
     if (!l || !esCorto(m) || !SIGUE.test(m.t)) continue;
     const copia = cambiar(l, m);
     // Un cambio que no se pudo aplicar deja el problema a medias: no se sigue sobre eso.
     if (copia) visto = i;
-    if (copia?.l) { l = copia.l; l.fuente = undefined; } else if (copia?.aviso || m.datos.some(q => q.dim)) l.incompleta = true;
+    if (copia?.l) { l = copia.l; l.fuente = undefined; } else if (copia?.aviso || m.datos.some(q => q.dim) || SUPONE.test(m.t)) l.incompleta = true;
   }
   if (l) l.reciente = visto === textos.length - 1;
   return l;
@@ -159,8 +186,8 @@ export function conversacion(history) {
 
 /* ---------- «Me dio 28, ¿está bien?» ---------- */
 
-const DIJO = /\b(?:(?:me|nos) (?:dio|da|sale|salio|quedo|queda|resulto|daba|salia)|(?:yo )?(?:puse|calcule|obtuve|saque|anote|respondi|conteste)|mi (?:resultado|respuesta)|segun mi cuenta|che (?:ase|hace)|(?:me|nos) sale|(?:che )?asaca|cheve ose|ose cheve)\b/;
-const ESTA_BIEN = /(?:\b(?:esta|ta|es|va|sera|seria) (?:bien|correct[oa]|asi|verdad|mal)|\b(?:bien|correct[oa]|verdad|cierto|no|(?:oi ?)?pora|ipora(?: pio| piko| pa)?))\s*\?+\s*$|✅/;
+const DIJO = /\b(?:(?:me|nos) (?:dio|da|sale|salio|quedo|queda|resulto|daba|salia)|(?:yo )?(?:puse|calcule|obtuve|saque|anote|respondi|conteste)|mi (?:resultado|respuesta)|segun mi cuenta|che (?:ase|hace)|(?:me|nos) sale|(?:che )?asa[ck]a|cheve (?:ose|sale|ome'?e)|(?:ose|sale|ome'?e) cheve|che (?:resultado|respuesta|cuenta)|ajapo(?: \w+){0,3} (?:y|ha) (?:ose|sale))\b/;
+const ESTA_BIEN = new RegExp(`(?:\\b(?:esta|ta|es|va|sera|seria) (?:bien|correct[oa]|asi|verdad|mal)|\\b(?:bien|correct[oa]|verdad|cierto|no|${ESTA_BIEN_GN}))\\s*\\?+\\s*$|✅`);
 
 const PREGUNTA = /\b(?:que|cual(?:es)?|cuant[oa]s?|mba'?e\w*|mboy)\b/;
 const SIMBOLOS = { aceleracion: 'a', alcance: 'xrd', altura: 'hy', angulo: 'a', desplazamiento: 'dx', distancia: 'dxsl', energia: 'e', momento: 'mt', peso: 'pw', periodo: 't', rapidez: 'v', trabajo: 'wt' };
@@ -197,8 +224,8 @@ function dicho(m) {
 
 // «¿da 360 m?», «son 360 m, ¿no?», «360»: no dice «me dio», pero es su resultado.
 const CASI = '(?:(?:como|unos|unas|cerca de|mas o menos|aproximadamente|aprox\\.?|casi|justo|de) )*', DA = "(?:da|dan|daria|dara|sale|salen|queda|son|es|seria|serian|sera|seran|puede ser|pueden ser|podria ser|ose|ha'e)";
-const ANTES = `(?:(?:entonces|o sea|asi que|creo que|sera que|capaz que|capaz|osea)\\b,? ?)*(?:(?:(?:y|ha|no) )?${DA} )?${CASI}`;
-const SOLO = new RegExp(`^[¿¡ ]*${ANTES}$`), AL_FINAL = new RegExp(`(?:[?.!]|¿) *¿? *${ANTES}$`), CIERRE = /^\s*(?:,? ?¿?(?:no|verdad|cierto|pa|pio|piko|nio|po|si|metros|esta bien)\b)*\s*[?.!]*\s*$/;
+const ANTES = `(?:(?:entonces|o sea|asi que|creo que|sera que|capaz que|capaz|osea|(?:esta|ta|es) (?:bien|correcto)(?: que| si)?|${ESTA_BIEN_GN})\\b,? ?)*(?:(?:(?:y|ha|no) )?${DA} )?${CASI}`;
+const SOLO = new RegExp(`^[¿¡ ]*${ANTES}$`), AL_FINAL = new RegExp(`(?:[?.!]|¿) *¿? *${ANTES}$`), CIERRE = new RegExp(`^\\s*(?:,? ?¿? ?(?:no|verdad|cierto|pa|pio|piko|nio|po|si|metros|(?:esta|ta) bien|correcto|${ESTA_BIEN_GN})\\b)*\\s*[?.!]*\\s*$`);
 function suelto(m, previo) {
   const qs = m.datos.filter(x => !x.ruido), q = qs.at(-1);
   if (!q || !CIERRE.test(m.t.slice(q.hasta))) return null;
@@ -228,8 +255,9 @@ const relativo = (a, b) => Math.abs(a - b) / Math.max(1e-12, Math.abs(b));
 export function coincide(q, valor, x) {
   const base = x.unidad ? unidadDe(x.unidad) : null, real = q.dim ? enBase(valor, base) : valor, suyo = q.dim ? q.si : q.valor;
   const decimales = /,(\d+)/.exec(q.texto ?? '')?.[1].length ?? 0, medio = 0.5 * 10 ** -decimales * (q.dim && q.valor ? Math.abs(q.si / q.valor) : 1);
-  const tol = Math.max(0.012 * Math.abs(real), Math.min(medio * 1.01, 0.05 * Math.abs(real)));
-  return Math.abs(Math.abs(suyo) - Math.abs(real)) <= tol ? { signo: suyo * real >= 0 || real === 0, exacto: relativo(Math.abs(suyo), Math.abs(real)) <= 0.004 } : null;
+  const cifra = Math.min(medio * 1.01, 0.05 * Math.abs(real)), lejos = Math.abs(Math.abs(suyo) - Math.abs(real));
+  // `justo`: el valor o su redondeo. Lo demás está cerca, pero no se puede decir que esté bien.
+  return lejos <= Math.max(0.012 * Math.abs(real), cifra) ? { signo: suyo * real >= 0 || real === 0, exacto: lejos <= 0.004 * Math.abs(real), justo: lejos <= Math.max(0.004 * Math.abs(real), cifra) } : null;
 }
 
 /** Pista: qué cuenta equivocada da justo ese número. [es, gn] o null. */
@@ -238,8 +266,8 @@ function tropiezo(q, x, c) {
   if (es(k, 3.6) || es(k, 1 / 3.6)) return ['parece que quedó un pasaje de km/h a m/s sin hacer (o hecho al revés): se divide por 3,6', 'ha’ete opytáva km/h guive m/s peve ñemoambue: oñemboja’o 3,6 rehe'];
   // 1,98 en vez de 19,8 es la coma corrida. Olvidarse de g deja otras cifras (salvo que g valga 10).
   const g = c.v.g ?? 9.8;
-  if (es(k, g)) return ['te quedó multiplicado por g una vez de más', 'reipuru g peteĩ jey hetave'];
-  if (es(k, 1 / g)) return [`parece que faltó multiplicar por g (${ver(g)} m/s²)${x.unidad === 'N' ? ': el peso no es lo mismo que la masa' : ''}`, `ha’ete ofaltáva multiplica g rehe (${ver(g)} m/s²)${x.unidad === 'N' ? ': peso ndaha’éi masa' : ''}`];
+  if (relativo(k, g) < 0.006) return ['te quedó multiplicado por g una vez de más', 'reipuru g peteĩ jey hetave'];
+  if (relativo(k, 1 / g) < 0.006) return [`parece que faltó multiplicar por g (${ver(g)} m/s²)${x.unidad === 'N' ? ': el peso no es lo mismo que la masa' : ''}`, `ha’ete ofaltáva multiplica g rehe (${ver(g)} m/s²)${x.unidad === 'N' ? ': peso ndaha’éi masa' : ''}`];
   if (es(k, 2)) return ['te dio justo el doble: fijate si la fórmula lleva un ½ o si hay que dividir por 2', 'ose ndéve el doble: ehecha fórmula oguerekópa ½ térã oñemboja’óva 2 rehe'];
   if (es(k, 0.5)) return ['te dio justo la mitad: fijate si se te metió un ½ de más', 'ose ndéve la mitad: ehecha reipurúpa ½ hetave'];
   if (es(suyo, real ** 2)) return ['te falta un paso: sacar la raíz cuadrada', 'ofalta peteĩ paso: raíz cuadrada'];
@@ -284,8 +312,20 @@ export function revisar(texto, previo, lang, presentar) {
   const pideSigno = /\bsigno|positiv|negativ/.test(base.t);
   const bien = posibles.map(p => ({ ...p, ok: coincide(q, p.x.valor, p.x) })).find(p => p.ok);
   const tuyo = q.dim ? `${ver(q.valor, 4)} ${q.unidad}` : ver(q.valor, 4);
+  const conDiez = ({ r, x }) => {
+    const d = resolverLectura(Object.assign(leerMensaje(`${base.t} usa g = 10 m/s2`), { pide: r.l.pide }));
+    if (d.estado !== 'resuelto' || !d.c.resultados.some(y => y.sim === x.sim && Math.abs(y.valor - x.valor) > 1e-9 && coincide(q, y.valor, y)?.justo)) return null;
+    return { estado: 'bien', r, message: es ? `Sí, está bien si usás g = 10 m/s². Con g = 9,8 da ${conUnidad(x.valor, x.unidad)}: fijate cuál te pide tu profe.` : `Heẽ, oĩ porã reipurúramo g = 10 m/s². g = 9,8 reheve ose ${conUnidad(x.valor, x.unidad)}: ehecha mávapa ojerure nde mbo’ehára.` };
+  };
   if (bien && (bien.ok.signo || !pideSigno)) {
-    const { r, x, ok } = bien, u = q.dim ? null : x.unidad;
+    const { r, x, ok } = bien, u = q.dim ? null : x.unidad, diez = ok.exacto ? null : conDiez(bien);
+    if (diez) return diez;
+    if (!ok.justo) {
+      const p = r.c.pasos.find(y => y.sim === x.sim), cuenta = p ? ` ${p.formula} → ${p.reemplazo} = ${conUnidad(p.valor, p.unidad)}` : '';
+      return { estado: 'casi', r, message: es
+        ? `Casi: da ${x.sim} = ${conUnidad(x.valor, x.unidad)}, y tu ${tuyo} está muy cerca. Si redondeaste algún número en el medio, es por eso. Si no, compará tu cuenta con esta:${cuenta}`
+        : `Haimete: osẽ ${x.sim} = ${conUnidad(x.valor, x.unidad)}, ha nde ${tuyo} oĩ hi’aguĩeterei. Reredondeáramo peteĩ número mbytépe, upévarente. Nahániriramo, embojoja nde cuenta kóva ndive:${cuenta}` };
+    }
     const partes = [es ? `¡Sí, está bien! ${L(x.que).replace(/^./, c => c.toUpperCase())}: ${x.sim} = ${conUnidad(x.valor, x.unidad)}.` : `¡Heẽ, oĩ porã! ${L(x.que).replace(/^./, c => c.toUpperCase())}: ${x.sim} = ${conUnidad(x.valor, x.unidad)}.`];
     if (u) partes.push(es ? `Agregale la unidad: ${u}.` : `Emoĩ unidad: ${u}.`);
     if (!ok.exacto) partes.push(es ? 'Lo redondeaste, y está bien.' : 'Reredondea, ha oĩ porã.');
@@ -297,9 +337,8 @@ export function revisar(texto, previo, lang, presentar) {
   const valores = [...new Set(posibles.map(p => ver(Math.abs(p.x.valor), 3)))];
   const elegido = posibles.find(p => p.seguro) ?? (valores.length === 1 ? posibles[0] : null);
   if (!elegido) return { estado: 'duda', message: es ? `Decime qué magnitud es tu ${tuyo} (por ejemplo, «la altura me dio ${tuyo}») y la comprobamos.` : `Ere chéve mba’e magnitud-pa nde ${tuyo} (techapyrã: «altura ose chéve ${tuyo}») ha jahecha.` };
-  const conDiez = resolverLectura(Object.assign(leerMensaje(`${base.t} usa g = 10 m/s2`), { pide: elegido.r.l.pide }));
-  const diez = conDiez.estado === 'resuelto' && conDiez.c.resultados.find(y => y.sim === elegido.x.sim && coincide(q, y.valor, y));
-  if (diez) return { estado: 'bien', message: es ? `Sí, está bien si usás g = 10 m/s². Con g = 9,8 da ${conUnidad(elegido.x.valor, elegido.x.unidad)}: fijate cuál te pide tu profe.` : `Heẽ, oĩ porã reipurúramo g = 10 m/s². g = 9,8 reheve ose ${conUnidad(elegido.x.valor, elegido.x.unidad)}: ehecha mávapa ojerure nde mbo’ehára.`, r: elegido.r };
+  const diez = conDiez(elegido);
+  if (diez) return diez;
   const pista = bien ? ['el número está bien, pero falta el signo: va en contra del sentido que tomaste como positivo', 'número oĩ porã, ha katu ofalta signo: oho rovái sentido positivo-gui'] : tropiezo(q, elegido.x, elegido.r.c);
   const { nombre, cita } = presentar(elegido.r.c.tema);
   return { estado: 'mal', r: elegido.r, message: `${es ? `Todavía no: no da ${tuyo}.` : `Ne’ĩra: ndaha’éi ${tuyo}.`}${pista ? ` ${es ? 'Una pista' : 'Peteĩ pista'}: ${L(pista)}.` : ''}\n\n${es ? 'Compará tu cuenta con esta:' : 'Embojoja nde cuenta kóva ndive:'}\n\n${escribir(elegido.r, lang, { nombre, cita })}` };
@@ -364,7 +403,7 @@ export function seguir(texto, previo, lang, presentar) {
     const r = resolverLectura(previo);
     if (r.estado === 'resuelto') return { estado: 'resuelto', r, message: `${lang === 'es' ? 'Sí. Hice la cuenta de nuevo y la comprobé otra vez: da lo mismo.' : 'Heẽ. Ajapo jey cuenta ha acomproba jey: ose peteĩcha.'} ${escribir(r, lang, presentar(r.c.tema))}` };
   }
-  if (!SIGUE.test(m.t)) return null;
+  if (!SIGUE.test(m.t) || (esProblema(m) && otroCuerpo(m, previo))) return null;
   const es = lang === 'es', c = cambiar(previo, m);
   if (!c) return null;
   if (previo.incompleta) return { estado: 'duda', message: es ? 'Para no mezclar los datos de antes con los nuevos, escribime el problema entero otra vez y lo resolvemos.' : 'Ani hag̃ua ambojehe’a umi dato, ehai jey chéve problema tuichakue ha jaresolve.' };
@@ -373,5 +412,8 @@ export function seguir(texto, previo, lang, presentar) {
   const r = resolverLectura(c.l);
   if (r.estado !== 'resuelto') return { estado: r.estado, r, message: avisar(r, lang) };
   const { nombre, cita } = presentar(r.c.tema);
+  // «¿y un auto a 40 m/s, cuánto tarda?»: se dice qué se toma del problema de antes.
+  const deAntes = esProblema(m) && !c.nuevo && new RegExp(`\\bun[a]? ${CUERPO}`).test(m.t) ? c.l.datos.filter(q => q.dim && !q.ruido && !m.datos.some(x => x.unidad === q.unidad && Math.abs(x.valor - q.valor) < 1e-9)).map(q => conUnidad(q.valor, q.unidad)).join(', ') : '';
+  if (deAntes) return { estado: 'resuelto', r, message: `${es ? `Seguimos con el mismo problema. Del anterior tomo ${deAntes}: si cambió, decímelo.` : `Jasegi peteĩ problema ndive. Ymaguarégui aipuru ${deAntes}: okambiáramo, ere chéve.`} ${escribir(r, lang, { nombre, cita })}` };
   return { estado: 'resuelto', r, message: `${c.soloPregunta || c.nuevo ? (es ? 'Seguimos con el mismo problema.' : 'Jasegi peteĩ problema ndive.') : (es ? 'Lo rehago con ese cambio.' : 'Ajapo jey upe cambio reheve.')} ${escribir(r, lang, { nombre, cita })}` };
 }

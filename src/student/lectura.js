@@ -13,7 +13,7 @@ const REGLAS = [
   [/=/g, ' es igual a '],
   [/≈/g, ' es casi '],
   [/\+/g, ' más '],
-  [/−|(?<=\s)-(?=\s)/g, ' menos '],
+  [/−|\s-(?=\s)/g, ' menos '],
   [/\bsen\b/g, 'seno de'],
   [/\bcos\b/g, 'coseno de'],
   [/θ/g, ' ángulo '],

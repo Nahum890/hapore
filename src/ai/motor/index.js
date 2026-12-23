@@ -95,7 +95,18 @@ function pideLoPreguntado(l, cosas = []) {
   return cosas.some(([es]) => l.pide.some(p => LO_MISMO[p.que]?.test(es) || (/^velocidad/.test(p.que) && /^con qué velocidad empieza/.test(es) && (p.que === 'velocidad-inicial' || COMO_VENIA.test(p.cola)))));
 }
 
-export function resolverLectura(l, { traza = null } = {}) {
+/**
+ * En guaraní, una palabra sin traducir puede dar vuelta el problema («no
+ * llega», «la mitad», «vuelve»): con una así, no hay resultado ni reclamo.
+ */
+export function resolverLectura(l, opciones = {}) {
+  const r = buscar(l, opciones);
+  if (!l.raras?.length || !['resuelto', 'imposible', 'falta'].includes(r.estado)) return r;
+  const cuales = l.raras.slice(0, 3).map(w => `«${w}»`).join(', '), una = l.raras.length === 1;
+  return { estado: 'duda', l, tema: r.tema ?? r.c?.tema ?? null, raras: l.raras, motivo: [`no entiendo ${una ? 'la palabra' : 'estas palabras'} ${cuales}, y puede cambiar el resultado`, `nantendéi ko ñe’ẽ ${cuales}, ha ikatu omoambue resultado`] };
+}
+
+function buscar(l, { traza = null } = {}) {
   if (l.datos.some(q => q.letra === 'V' && Math.abs(q.si) > 3.001e8)) return { estado: 'imposible', l, tema: 'mru', motivo: ['nada puede ir más rápido que la luz (300 000 km/s). Revisá esa velocidad', 'mba’eve ndaikatúi oho pya’eve luz-gui (300 000 km/s). Ehecha jey upe velocidad'] };
   if (l.datos.some(q => 'TM'.includes(q.letra) && q.si < 0)) return { estado: 'imposible', l, tema: null, motivo: ['un tiempo o una masa no pueden ser negativos. Revisá ese dato', 'tiempo térã masa ndaikatúi ha’e negativo. Ehecha jey upe dato'] };
   if (/\bmru\b|movimiento rectilineo uniforme\b(?! \w*variado)/.test(l.t) && !/\bmruv\b|\bmrua\b|variado/.test(l.t) && l.de('A').some(q => q.valor)) return { estado: 'duda', l, tema: 'mru', motivo: ['dice que es un MRU y también da una aceleración: en el MRU la velocidad no cambia. Fijate cuál de las dos cosas vale', 'he’i ha’eha MRU ha avei ome’ẽ aceleración: MRU-pe velocidad nokambiái. Ehecha mávapa ovale'] };

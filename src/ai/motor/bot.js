@@ -58,10 +58,11 @@ const comoResultado = mensaje => mensaje.replace(ES_ASI, (todo, valor) => `, me 
 function notaDelLibro(l, r) {
   const suyas = l.traida?.filter(q => r.c.resultados.some(x => q.letra === leerMensaje(`1 ${x.unidad}`).datos[0]?.letra));
   if (!suyas?.length) return;
-  const da = (q, c) => c.resultados.some(x => coincide(q, x.valor, x)), dicen = suyas.map(q => conUnidad(q.valor, q.unidad, 4)).join(', '), nota = (es, gn) => { r.c.notas.push([es, gn]); };
+  const da = (q, c, justo = true) => c.resultados.some(x => { const ok = coincide(q, x.valor, x); return ok && (ok.justo || !justo); }), dicen = suyas.map(q => conUnidad(q.valor, q.unidad, 4)).join(', '), nota = (es, gn) => { r.c.notas.push([es, gn]); };
   if (suyas.every(q => da(q, r.c))) return nota(`Coincide con la respuesta que trae tu ejercicio: ${dicen}.`, `Ojoaju nde ejercicio ñembohovái ndive: ${dicen}.`);
   const diez = resolverLectura(Object.assign(leerMensaje(`${l.t} usa g = 10 m/s2`), { pide: l.pide }));
   if (diez.estado === 'resuelto' && suyas.every(q => da(q, diez.c))) return nota(`Tu ejercicio trae ${dicen}: eso sale usando g = 10 m/s². Fijate cuál te pide tu profe.`, `Nde ejercicio he’i ${dicen}: upéva osẽ reipurúramo g = 10 m/s². Ehecha mávapa ojerure nde mbo’ehára.`);
+  if (suyas.every(q => da(q, r.c, false))) return nota(`Tu ejercicio trae ${dicen}: es casi lo mismo. La diferencia puede venir de redondear en el medio.`, `Nde ejercicio he’i ${dicen}: haimete peteĩchaite. Ikatu iñambue oñeredondeáre mbytépe.`);
   return nota(`Ojo: tu ejercicio trae otra respuesta (${dicen}). Fijate si los datos están bien copiados. Si están bien, mostrale las dos cuentas a tu profe: a veces la respuesta del libro tiene un error.`, `Ema’ẽ porã: nde ejercicio oguereko ambue ñembohovái (${dicen}). Ehecha umi dato ojekopia porãpa. Oĩ porãramo, ehechauka mokõive cuenta nde mbo’ehárape: sapy’ánte libro ñembohovái ojavy.`);
 }
 

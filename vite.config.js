@@ -32,6 +32,8 @@ export default defineConfig(({ mode }) => {
   const primaryModel = env.GEMINI_MODEL ?? 'gemini-3.8-flash';
 
   return {
+    // Muchos celulares del colegio no se actualizan más: se escribe el código para ellos.
+    build: { target: ['es2020', 'chrome87', 'firefox78', 'safari14'] },
     // Versión visible en la app (pie de página). Es la misma que usa el APK
     // (android/app/build.gradle → versionName), así Vercel y el APK coinciden.
     define: {

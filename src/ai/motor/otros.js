@@ -140,7 +140,7 @@ export function convertirVarios(l) {
     c.usar(q); c.v[`x_{${n}}`] = q.valor; c.v[`k_{${n}}`] = menos ? 1 / factor : factor;
     c.datos.push({ sim: `x_{${n}}`, valor: q.valor, unidad: q.unidad, original: null, nota: null });
     c.paso(`y_{${n}}`, menos ? `x_{${n}} / k_{${n}}` : `x_{${n}} · k_{${n}}`, u.ver, { cifras: 3 });
-    c.resultado(`y_{${n}}`, [`${ver(q.valor)} ${q.unidad}`, `${ver(q.valor)} ${q.unidad}`], u.ver);
+    c.resultado(`y_{${n}}`, [`${ver(q.valor, 4)} ${q.unidad} en ${u.ver}`, `${ver(q.valor, 4)} ${q.unidad} ${u.ver}-pe`], u.ver);
     c.prueba('volviendo a la unidad de antes', 'ojevývo unidad ymaguarépe', c.v[`y_{${n}}`] * u.factor, q.si);
   }
   c.conversion = { varias: true };

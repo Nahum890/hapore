@@ -29,11 +29,14 @@ export function limpiar(texto) {
 const SEG = '(?:s(?:egundos?|egs?|g)?|segs?)';
 const MET = '(?:m(?:etros?|ts?)?)';
 const FIN = '(?![a-z0-9/^°])';
+// El exponente, pegado o no: «m/s2», «m/s ^2», «m/s 2». Pero en «a 10 m/s 2,5 h» o
+// «10 m 2 veces» ese 2 es otro número.
+const POTENCIA = n => `(?:\\s*\\^\\s*${n}|${n}|\\s+${n}(?![.,]\\d)(?!\\s*(?:s|seg\\w*|min\\w*|h|hs|horas?|dias?|km|m|metros?|cm|kg|kilos?|n|newtons?|veces|vez|vueltas?)\\b))`;
 const U = (dim, factor, ver, re) => ({ dim, factor, ver, re: new RegExp(`^(?:${re})`) });
 const UNIDADES = [
   // Aceleración
-  U('aceleracion', 1, 'm/s²', `${MET}\\s*\\/\\s*\\(?${SEG}\\s*(?:\\^?\\s*2|al cuadrado)\\)?${FIN}|${MET}\\s*\\/\\s*${SEG}\\s*\\/\\s*${SEG}${FIN}|metros? (?:por|sobre) segundos? (?:al )?cuadrado|metros? (?:por|sobre) segundos? (?:por|sobre) segundos?`),
-  U('aceleracion', 0.01, 'cm/s²', `cm\\s*\\/\\s*${SEG}\\s*\\^?\\s*2${FIN}`),
+  U('aceleracion', 1, 'm/s²', `${MET}\\s*\\/\\s*\\(?${SEG}(?:${POTENCIA(2)}|\\s*al cuadrado)\\)?${FIN}|${MET}\\s*\\/\\s*${SEG}\\s*\\/\\s*${SEG}${FIN}|metros? (?:por|sobre) segundos? (?:al )?cuadrado|metros? (?:por|sobre) segundos? (?:por|sobre) segundos?`),
+  U('aceleracion', 0.01, 'cm/s²', `cm\\s*\\/\\s*${SEG}${POTENCIA(2)}${FIN}`),
   // Velocidad angular y frecuencia
   U('angular', 1, 'rad/s', `rad(?:ianes)?\\s*\\/\\s*${SEG}${FIN}|radianes? por segundo`),
   U('angular', 1 / 60, 'rad/min', `rad(?:ianes)?\\s*\\/\\s*min(?:utos?)?${FIN}|radianes? por minuto`), U('angular', 1 / 3600, 'rad/h', `rad(?:ianes)?\\s*\\/\\s*h(?:oras?)?${FIN}|radianes? por hora`),
@@ -49,13 +52,13 @@ const UNIDADES = [
   U('velocidad', 1 / 60, 'm/min', `${MET}\\s*(?:\\/|por)\\s*min(?:utos?)?${FIN}`),
   U('velocidad', 1, 'm/s', `${MET}\\s*(?:\\/|por|sobre)\\s*${SEG}${FIN}`),
   // Densidad, resorte, torque, presión compuesta
-  U('densidad', 1, 'kg/m³', `(?:kg|kilogramos?|kilos?)\\s*(?:\\/|por)\\s*(?:m\\s*\\^?\\s*3|metros? cubicos?)${FIN}`),
-  U('densidad', 1000, 'g/cm³', `(?:g|gramos?)\\s*(?:\\/|por)\\s*(?:cm\\s*\\^?\\s*3|centimetros? cubicos?|ml|cc)${FIN}`),
+  U('densidad', 1, 'kg/m³', `(?:kg|kilogramos?|kilos?)\\s*(?:\\/|por)\\s*(?:m${POTENCIA(3)}|metros? cubicos?)${FIN}`),
+  U('densidad', 1000, 'g/cm³', `(?:g|gramos?)\\s*(?:\\/|por)\\s*(?:cm${POTENCIA(3)}|centimetros? cubicos?|ml|cc)${FIN}`),
   U('densidad', 1000, 'kg/L', `(?:kg|kilos?)\\s*(?:\\/|por)\\s*l(?:itros?)?${FIN}`),
   U('caudal', 1e-3, 'L/s', `(?:l|litros?|lts?)\\s*(?:\\/|por)\\s*${SEG}${FIN}`), U('caudal', 1e-3 / 60, 'L/min', `(?:l|litros?|lts?)\\s*(?:\\/|por)\\s*min(?:utos?)?${FIN}`),
-  U('caudal', 1, 'm³/s', `(?:m\\s*\\^?\\s*3|metros? cubicos?)\\s*(?:\\/|por)\\s*${SEG}${FIN}`),
-  U('presion', 1, 'N/m²', `(?:n|newtons?)\\s*(?:\\/|por|sobre)\\s*(?:m\\s*\\^?\\s*2|metros? cuadrados?)${FIN}`),
-  U('presion', 1e4, 'N/cm²', `(?:n|newtons?)\\s*(?:\\/|por|sobre)\\s*(?:cm\\s*\\^?\\s*2|centimetros? cuadrados?)${FIN}`),
+  U('caudal', 1, 'm³/s', `(?:m${POTENCIA(3)}|metros? cubicos?)\\s*(?:\\/|por)\\s*${SEG}${FIN}`),
+  U('presion', 1, 'N/m²', `(?:n|newtons?)\\s*(?:\\/|por|sobre)\\s*(?:m${POTENCIA(2)}|metros? cuadrados?)${FIN}`),
+  U('presion', 1e4, 'N/cm²', `(?:n|newtons?)\\s*(?:\\/|por|sobre)\\s*(?:cm${POTENCIA(2)}|centimetros? cuadrados?)${FIN}`),
   U('resorte', 100, 'N/cm', `(?:n|newtons?)\\s*(?:\\/|por)\\s*(?:cm|centimetros?)${FIN}`),
   U('resorte', 1, 'N/m', `(?:n|newtons?)\\s*(?:\\/|por|sobre)\\s*${MET}${FIN}`),
   // «F = 20 N m = 4 kg»: esa m es la masa, no metros.
@@ -83,10 +86,10 @@ const UNIDADES = [
   U('masa', 1, 'kg', `(?:kgs?|kilos?|kilogramos?|kilogs?)${FIN}`), U('masa', 1e-6, 'mg', `(?:mg|miligramos?)${FIN}`),
   U('masa', 1000, 't', `(?:toneladas?|tn|ton)${FIN}|t(?!\\s*[=:]?\\s*\\d)${FIN}`), U('masa', 1e-3, 'g', `(?:g|grs?|gramos?)${FIN}`),
   // Volumen y área
-  U('volumen', 1, 'm³', `(?:m\\s*\\^?\\s*3|metros? cubicos?)${FIN}`), U('volumen', 1e-6, 'cm³', `(?:cm\\s*\\^?\\s*3|centimetros? cubicos?|cc|ml|mililitros?)${FIN}`),
-  U('volumen', 1e-3, 'L', `(?:litros?|lts?|l|dm\\s*\\^?\\s*3)${FIN}`),
-  U('area', 1e4, 'hectáreas', `hectareas?${FIN}`), U('area', 1, 'm²', `(?:m\\s*\\^?\\s*2|metros? cuadrados?|mts?\\s*\\^?\\s*2)${FIN}`), U('area', 1e-4, 'cm²', `(?:cm\\s*\\^?\\s*2|centimetros? cuadrados?)${FIN}`),
-  U('area', 1e-6, 'mm²', `(?:mm\\s*\\^?\\s*2|milimetros? cuadrados?)${FIN}`),
+  U('volumen', 1, 'm³', `(?:m${POTENCIA(3)}|metros? cubicos?)${FIN}`), U('volumen', 1e-6, 'cm³', `(?:cm${POTENCIA(3)}|centimetros? cubicos?|cc|ml|mililitros?)${FIN}`),
+  U('volumen', 1e-3, 'L', `(?:litros?|lts?|l|dm${POTENCIA(3)})${FIN}`),
+  U('area', 1e4, 'hectáreas', `hectareas?${FIN}`), U('area', 1, 'm²', `(?:m${POTENCIA(2)}|metros? cuadrados?|mts?${POTENCIA(2)})${FIN}`), U('area', 1e-4, 'cm²', `(?:cm${POTENCIA(2)}|centimetros? cuadrados?)${FIN}`),
+  U('area', 1e-6, 'mm²', `(?:mm${POTENCIA(2)}|milimetros? cuadrados?)${FIN}`),
   // Longitud
   U('longitud', 1000, 'km', `(?:kms?|kilometros?)${FIN}`), U('longitud', 0.01, 'cm', `(?:cms?|centimetros?)${FIN}`),
   U('longitud', 1e-3, 'mm', `(?:mms?|milimetros?)${FIN}`), U('longitud', 1e-9, 'nm', `(?:nm|nanometros?)${FIN}`),
@@ -203,6 +206,8 @@ export function cantidades(texto) {
     // El menos cuenta como signo solo si no viene pegado a otra cifra («10-20»).
     const negativo = m[1] && !/\d\s*$/.test(texto.slice(0, m.index));
     if (!Number.isFinite(valor)) continue;
+    // «3 m/s 2»: ese 2 ya se leyó como parte de la unidad.
+    if (ocupado(m.index + m[0].search(/\S/), hasta)) continue;
     suma(m.index + (m[1] && !negativo ? m[1].length : 0), hasta, negativo ? -valor : valor, { miles, texto: m[0].trim() });
   }
   // «cuatro coma nueve metros»: es 4,9.

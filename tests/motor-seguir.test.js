@@ -42,6 +42,39 @@ caso(['¿Qué energía potencial tiene una maceta de 2 kg?', 'está a 5 m'], /98
 caso(['¿Qué trabajo hace una fuerza de 50 N?', '4 m'], /200 J/);
 caso(['Peteĩ auto oho 100 m. ¿Mba’e velocidad-pe oho?', '10 s'], /v = 10 m\/s/, null, 'gn-jopara');
 caso(['Peteĩ auto oho 100 m. ¿Mba’e velocidad-pe oho?', 'ndaikuaái'], /inventado/, /Resultado/, 'gn-jopara');
+// Contar un resultado en jopara: es el idioma con el que abre la app.
+const ITA = 'Peteĩ ita ho’a 2 s. ¿Mba’e velocidad-pe og̃uahẽ?';
+for (const m of ['osẽ chéve 19,6 m/s, oĩ porã?', 'osẽ chéve 19,6', 'chéve osẽ 19,6 m/s', 'che asaka 19,6 m/s', 'oĩ porãpa 19,6 m/s?', 'ajapo ha osẽ 19,6, oĩ porãpa?', 'che resultado 19,6 m/s', '19,6 m/s, ajépa?', 'osẽ 19,6 m/s, añetépa?', 'ome’ẽ chéve 19,6 m/s']) caso([ITA, m], /¡Heẽ, oĩ porã!/, null, 'gn-jopara');
+for (const m of ['osẽ chéve 25 m/s, oĩ porã?', 'ajejavy piko? osẽ chéve 25 m/s', 'che asaka 9,8']) caso([ITA, m], /^Ne’ĩra/, null, 'gn-jopara');
+caso([ITA, 'ha Lunape?'], /g = 1,62 m\/s²[^]*v = 3,24 m\/s/, null, 'gn-jopara');
+
+// Cerca no es lo mismo que bien: se dice cuánto da de verdad.
+const CAE2 = 'Una piedra cae 2 s. ¿Con qué velocidad llega?';
+caso([CAE2, 'me dio 19,8 m/s, ¿está bien?'], /^Casi: da v = 19,6 m\/s/, /está bien!/);
+caso([ITA, 'osẽ chéve 19,8 m/s, oĩ porã?'], /^Haimete: osẽ v = 19,6 m\/s/, /¡Heẽ/, 'gn-jopara');
+caso([CAE2, 'me dio 20 m/s'], /g = 10 m\/s²[^]*19,6 m\/s/, /Todavía no/);
+caso(['Un auto recorre 100 m en 6 s a velocidad constante. ¿Cuál es su velocidad?', 'me dio 17 m/s'], /está bien![^]*16,67[^]*redondeaste/, /g = 10/);
+
+// El mismo problema con otro líquido, y lo que viene después sigue con ese.
+const POZO = '¿Qué presión hay a 5 m de profundidad en agua?';
+caso([POZO, '¿y si fuera en mercurio?'], /13 600[^]*666 400 Pa/);
+caso([POZO, '¿y si fuera en mercurio?', '¿y a 10 m?'], /13 600[^]*1 332 800 Pa/);
+caso([POZO, '¿y en aceite?'], /me falta: la densidad/, /Resultado/);
+caso([POZO, '¿y si fuera de noche?', '¿y a 10 m?'], /problema entero/, /Resultado/);
+
+// Otro cuerpo no hereda los datos del anterior sin decirlo.
+const FRENAN = 'Un auto que va a 30 m/s frena en 5 s hasta quedar quieto. ¿Cuánto recorre?', VA = 'Un auto va a 20 m/s y recorre 100 m. ¿Cuánto tarda?';
+caso([FRENAN, 'y un camión que frena en 6 s hasta quedar quieto, ¿cuánto recorre?'], /con qué velocidad empieza/, /Resultado/);
+caso([FRENAN, 'y un camión que frena en 6 s hasta quedar quieto, ¿cuánto recorre?', '20 m/s'], /d = 60 m/);
+caso([VA, 'y una moto que recorre la misma distancia a 25 m/s, ¿cuánto tarda?'], /t = 4 s/);
+caso([VA, 'y otro auto a 40 m/s, ¿cuánto tarda?'], /Del anterior tomo 100 m[^]*t = 2,5 s/);
+caso(['Una caja de 10 kg se empuja con 50 N sin rozamiento. ¿Qué aceleración tiene?', '¿y un carrito de 25 kg con la misma fuerza, qué aceleración tiene?'], /a = 2 m\/s²/);
+caso(['Peteĩ auto oho 20 m/s ha ohasa 100 m. ¿Mboy tiempo-pa ohasa?', 'ha ambue auto 40 m/s-pe, mboy tiempo?'], /aipuru 100 m[^]*t = 2,5 s/, null, 'gn-jopara');
+
+// Varias unidades juntas: cada resultado en la suya, y una sola vez.
+caso(['Convertí 36 km/h a m/s y 20 m/s a km/h.'], /y1 = 10 m\/s \(36 km\/h en m\/s\)[^]*y2 = 72 km\/h \(20 m\/s en km\/h\)/);
+caso(['Una caja de 10 kg se empuja con 50 N sobre un piso rugoso. ¿Qué aceleración tiene?', 'me dio 5 m/s², ¿está bien?'], /No puedo decirte si está bien[^]*rozamiento/, /¡Sí/);
+
 // Si en el medio se habló de otra cosa, «10 s» ya no completa nada.
 caso([AUTO, '¿qué es la inercia?', '10 s'], /./, /Resultado/);
 

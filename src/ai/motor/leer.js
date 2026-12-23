@@ -5,6 +5,7 @@
 // «va a V0 y frena a A1 durante T2. ¿que velocidad tiene?».
 // Un número que no se entiende queda anotado en `sueltos`: con eso pendiente el
 // motor no da ningún resultado.
+import { deGuarani, ES_GUARANI, JOPARA, NUMEROS_SUELTOS, sinEntender, UNO_GN } from './guarani.js';
 import { cantidades, limpiar, unidadPorNombre, valorDeCifra } from './numeros.js';
 
 const LETRA = {
@@ -17,7 +18,6 @@ const MARCA = `[${LETRAS}X]\\d+`;
 
 /* ---------- Palabras: jopara, abreviaturas y errores de tipeo ---------- */
 
-const ES_GUARANI = /\b(?:petei\w*|mokoi\w*|mbohapy|ose|osevo|oho|ohovo|oguahe\w*|mbovy\w*|mboy\w*|mba'?e\w*|oguereko|areko|reheve|guive|peve|meve|upei|upe|rire|jave|ojupi|oguejy|ho'?a|opoi|ojepoi|omombo|ojemombo|ojoko|ojejoko|opyta|i?pohyi\w*|yvate|mombyry|i?pya'?e\w*|aravo|ndaipori|oipuru|ohupi|omyana|omongu'?e|ojere|ejapo|ecalcula|ehai|aikuaase|moopa|moo|araka'?e\w*|niko|piko|hina|ha'?e|che|nde|ko'?a|umi|gotyo)\b|[a-z](?:-(?:pe|me|gui|gua|kuera|re|rehe)|'yre)\b/;
 
 // «Calcule la presión» (de usted) y «calculé 5» (lo que hizo) son iguales sin la tilde.
 const deUsted = texto => String(texto ?? '').replace(/(?<!\p{L})(?:calcule|saque|obtenga|anote|conteste|responda)(?=\s+(?:la|el|los|las|su|sus|cu[aá]l|cu[aá]nt|qu[eé]|con|y\s+\p{L}+a\b)|\s*:)/giu, x => (/^(?:c[ao]n|r|an)/i.test(x) ? ' ' : 'calcula'));
@@ -27,39 +27,17 @@ const CANTIDADES = [
   [/(\d+(?:[.,]\d+)?) ?mil millones\b(?: de)?/g, '$1 x 10^9'], [/(\d+(?:[.,]\d+)?) ?millon(?:es)?\b(?: de)?/g, '$1 x 10^6'], [/\bun millon\b(?: de)?/g, '1 x 10^6'], [/\bmedio millon\b(?: de)?/g, '0,5 x 10^6'],
   [/(?<![\d.,])(\d{1,3}) mil\b(?! ?\d)/g, (_, n) => `${n}000`],
   [/(?<!\b(?:una|\d+) )\bhora y media\b/g, '1,5 h'], [/(?<!\b(?:una|\d+) )\bhora y cuarto\b/g, '1,25 h'],
-  [/(\d+(?:,\d+)?) aravo(?:-?pe)?\b/g, '$1 h'], [/\bpetei aravo(?:-?pe)?\b/g, '1 h'], [/\bmokoi aravo(?:-?pe)?\b/g, '2 h'], [/\baravo mbyte(?:-?pe)?\b/g, '0,5 h'],
+  // «Osẽ 8 aravo-pe ha og̃uahẽ 10 aravo-pe»: son horas del reloj, no cuánto dura.
+  [/\b(ose\w*|oparti|ohupi)\b([^.?]*?\b)(\d{1,2}) aravo-?pe\b([^.?]*?\boguahe\w*\b[^.?]*?\b)(\d{1,2}) aravo-?pe\b/g, '$1$2a las $3$4a las $5'], [/\b((?:ka'aru|pyhareve|pyhare|asaje)(?:-?pe)? \d{1,2}(?:-?pe)?[^.?]*?\boguahe\w*) (\d{1,2})-?pe\b/g, '$1 a las $2'],
+  [/\bmbyte aravo\b(?!')/g, '0,5 h'],
+  // Aravo es la hora; aravo’i, el minuto; aravo’ive, el segundo.
+  [/\baravo ?'? ?ive(-?pe)?(?:-?gui)?\b/g, 'segundos$1'], [/\baravo ?'? ?i(-?pe)?(?:-?gui)?\b/g, 'minutos$1'],
+  [/\b(\d[\d.,]* ?(?:m\/s|km\/h))-?gui (\d[\d.,]* ?(?:m\/s|km\/h))(?:-?(?:pe|peve))?\b/g, 'de $1 a $2'], [/\bpetei (segundo|minuto)s\b/g, '1 $1'], [/\b(segundo|minuto)s mbyte(?:-?pe)?\b/g, 'medio $1'],
+  [new RegExp(`\\b(\\d+|${UNO_GN}) (aravo|segundos?|minutos?|metros?|kilometros?|kilos?|km|kg|m|s|h) ha mbyte\\b`, 'g'), (_, n, u) => `${deGuarani(n) ?? n},5 ${u === 'aravo' ? 'h' : u}`], [/\baravo ha mbyte\b/g, '1,5 h'],
+  [/\b(?:petei )?aravo mbyte(?:-?pe)?\b/g, '0,5 h'],
+  [/(\d+(?:,\d+)?) aravo(?!')(?:-?pe)?\b/g, '$1 h'], [/\bpetei aravo(?!')(?:-?pe)?\b/g, '1 h'], [/\bmokoi aravo(?!')(?:-?pe)?\b/g, '2 h'], [/\b(mbohapy|irundy|po|potei|pokoi|poapy|porundy|pa) aravo(?!')(?:-?pe)?\b/g, '$1 horas'],
   [/(\d ?(?:m\/s|metros? por segundo)) (?:por |en |a )?cada (?:segundo|s)\b/g, '$1^2'],
   [/\b(lleg\w+|hasta|estar) arriba(?: de todo)?\b(?! de)/g, '$1 al punto mas alto'],
-];
-
-const JOPARA = [
-  [/\bpetei lado(?: gotyo)?\b/g, 'en el mismo sentido'], [/\bpetei tenda (?:guive|-?gui)\b/g, 'desde el mismo lugar'], [/\bpetei tiempo ?-?pe\b/g, 'al mismo tiempo'], [/\bmokoi (auto|moto|colectivo|ciclista|persona|piedra|pelota|bola|bloque|caja|bicicleta|chico|chica)s?(?:kuera)?\b/g, 'dos $1s'], [/(?<![\d.,])(\d[\d.,]*) ?-?gui (\d[\d.,]* ?[a-z/]+) (?:peve|meve)\b/g, 'de $1 a $2'],
-  [/\b(?:amombo|alanza|atira|omombo|ojemombo)\b((?: \w+){0,3}?) yvate\b(?! ?-?(?:gui|guive|gotyo))/g, 'lanza$1 hacia arriba'], [/\b(?:amombo|alanza|atira)\b/g, 'lanza'],
-  [/\baguejy(?:vo)?\b/g, 'baja'], [/\baguahe(?:vo)?\b/g, 'llega'], [/\b(?:aha|aguata|aviaja)\b/g, 'va'], [/\bajupi\b/g, 'sube'], [/\b(?:amyana|aempuja)\b/g, 'empuja'], [/\bahupi\b/g, 'levanta'], [/\b(?:aguapy|oguapy)\b/g, 'se sienta'],
-  [/\bopesa\b/g, 'pesa'], [/\bonemongu'?e(?:vo)?\b/g, 'se mueve'], [/\b(?:ndoguata(?:i|iri)?|nonemongu'?ei|nonemyi|nomyi)\b/g, 'esta quieto'], [/\bojoavy\b/g, 'se separan'], [/\bambue\b/g, 'otro'], [/\by ryru\b/g, 'tanque de agua'], [/\bi?pypuku(?:kue)?\b/g, 'profundidad'], [/\biguy(?:pe)?\b(?! gotyo)/g, 'en el fondo'],
-  [/\bho'?ata\b/g, 'caera'], [/\bho'?ava\b/g, 'que cae'], [/\bojapo\b/g, 'hace'], [/\bipeso\b/g, 'peso'],
-  [/\bmba'?eicha(?:pa|piko|iko|ta|tapa)?\b/g, 'como'], [/\bmba'?ere(?:pa|piko|iko)?\b/g, 'por que'],
-  [/\bmba'?e(?:ichagua)?(?:pa|piko|iko|ta|tapa)?(?: piko| iko| pa)?\b/g, 'que'],
-  [/\bmb(?:ovy|oy)(?:pa|piko|iko|ta|tapa)?(?: piko| iko| pa)?\b/g, 'cuanto'],
-  [/\bmoo(?:pa|piko|iko|guipa|mevepa|pevepa|meve|peve)?(?: piko| iko| pa)?\b/g, 'donde'],
-  [/\baraka'?e(?:pa|piko|ta|tapa)?\b/g, 'cuando'], [/\bmava(?:pa|piko|iko)?\b/g, 'cual'],
-  [/\bndaipori(?:ro)?\b/g, 'sin'], [/\b([a-z]+)(?: |-)?'yre\b/g, 'sin $1'],
-  [/\b(?:yvate|yvateve) gotyo\b/g, 'hacia arriba'], [/\b(?:yvy|iguy|iguype|yvype) gotyo\b/g, 'hacia abajo'],
-  [/\b(?:ose|osevo|osevahe)\b/g, 'sale'], [/\b(?:oparti|oarranca|onepyru|ofepyru)\b/g, 'arranca'],
-  [/\b(?:oguahe|oguahevo|ohupyty)\b/g, 'llega'], [/\b(?:oho|ohovo|ohokuevo|oguata|oguatavo|onani|onanivo|oviaja)\b/g, 'va'],
-  [/\b(?:omopya'?e|ombopya'?e|oacelera|oaselera|ojepya'?e)\b/g, 'acelera'], [/\b(?:ojoko|ojejoko|ofrena|ofrenavo)\b/g, 'frena'],
-  [/\bopyta(?:vo)?\b/g, 'se detiene'], [/\b(?:ho'?a|ho'?avo)\b/g, 'cae'], [/\b(?:ojepoi|opoi|ojepoivo)\b/g, 'se suelta'],
-  [/\bojupi(?:vo)?\b/g, 'sube'], [/\boguejy(?:vo)?\b/g, 'baja'],
-  [/\b(?:omombo|ojemombo|oity|ojeity|olanza|ojelanza|otira|ojetira|opatea)\b/g, 'lanza'],
-  [/\b(?:i?yvatekue|ijyvate|yvate)\b/g, 'altura'], [/\bmombyry(?:kue)?\b/g, 'lejos'], [/\bi?pohyi(?:kue)?\b/g, 'pesa'],
-  [/\bi?mbarete(?:kue)?\b/g, 'fuerza'], [/\bi?pya'?e(?:kue)?\b/g, 'rapido'], [/\baravo\b/g, 'tiempo'], [/\bcuantos?(?: metros?)?(?: ?pa)? ohasa(?:ta)?\b/g, 'cuantos metros recorre'], [/\bohasa\b/g, 'pasa'],
-  [/\bojere(?:vo)?\b/g, 'gira'], [/\boguereko(?:vo)?\b/g, 'tiene'], [/\b(?:omyana|omuana|oempuja|omongu'?e)\b/g, 'empuja'],
-  [/\b(?:ohupi|omopu'?a|ojehupi|olevanta)\b/g, 'levanta'], [/\b(?:upei|upe rire)\b/g, 'despues'], [/\btera\b/g, 'o'],
-  [/\b(?:ecalcula|ejapo|ejuhu|jajuhu|jacalcula|ajuhuse)\b/g, 'calcula'], [/\b(?:aikuaase|jaikuaase)\b/g, 'quiero saber'],
-  [/\bjasy(?:-?pe)?\b/g, 'en la luna'], [/\byvy(?:-?pe)?\b/g, 'suelo'], [/\bha'?e\b/g, 'es'], [/\bha\b/g, 'y'], [/\bpetei(?:va|cha)?\b/g, 'un'],
-  [/\breposo(?:-| )gui\b/g, 'desde el reposo'],
-  [/\bcuanto (km|metros?|kilometros?|segundos?|newtons?|joules?|watts?|vatios?|kilos?|kg|minutos?|horas?)\b(?: pa\b)?/g, (m, u) => `cuantos ${/^k[mg]$|s$/.test(u) ? u : `${u}s`}`],
-  [/\bcuanto (altura|velocidad|fuerza|energia|distancia|tiempo|aceleracion|presion|potencia|trabajo|masa|peso)\b/g, 'que $1'],
 ];
 
 const CHAT = [
@@ -69,6 +47,8 @@ const CHAT = [
   [/(?<!\b(?:un|el|la|del|al) )\basta\b(?! de\b)/g, 'hasta'], [/(?<=[a-z]{3,} )d(?= (?:un|una|el|la|los|las|rozamiento|roce|friccion|fuerza|masa|altura|radio|\d+ ?(?:kg|n|m|km|cm|seg|s)\b))/g, 'de'], [/\bpa\b(?= (?:arri[bv]a|abajo|que|llegar|subir|levantar|empujar|parar)\b)/g, 'para'],
   [/\bay\b(?= (?:ro[sc]e|rozamiento|friccion|que|un|una|dos|tres)\b)/g, 'hay'],
   [/(?<![a-z])[uμ]_?(?:s|e|est)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente estatico'], [/(?<![a-z])[uμ]_?(?:k|c|d|cin)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente cinetico'], [/(\d) ?(?:por|x) hora\b/g, '$1 km/h'], [/\b(9)\.(\d{2,3})(?= ?(?:m\/s\^?2|m\/s²|n\/kg))/g, '$1,$2'],
+  // «Gira 120 veces por minuto» son 120 vueltas.
+  [/\b((?:gir|rot)\w+) (\d[\d.,]*) veces\b/g, '$1 $2 vueltas'],
   [/\b(?:piso|pizo)\b/g, 'suelo'], [/\bkda\b/g, 'cada'], [/\bcoef\b\.?/g, 'coeficiente'],
 ];
 
@@ -125,8 +105,8 @@ export function parejo(texto) {
   for (const [re, por] of CANTIDADES) t = t.replace(re, por);
   const guarani = ES_GUARANI.test(t);
   // Sufijos pegados a una unidad: «20 m/s-pe», «5 segundo-pe».
-  t = t.replace(/(\d[^\s]*(?: [a-z/°^0-9]+)?)-(?:pe|me|gua|re|rehe|kue|ramo|va)\b/g, '$1').replace(/(\d ?[a-z/°^][a-z/°^0-9]*)-gui\b/g, '$1');
-  if (guarani) for (const [re, por] of JOPARA) t = t.replace(re, por);
+  t = t.replace(/(\ben )?(\d[\d.,]* ?(?:s|seg|segundos?|min|minutos?|h|horas?))-?(?:pe|me)\b/g, 'en $2').replace(/(\d[^\s]*(?: [a-z/°^0-9]+)?)-(?:pe|me|gua|re|rehe|kue|ramo|va)\b/g, '$1').replace(/(\d ?[a-z/°^][a-z/°^0-9]*)-gui\b/g, '$1');
+  if (guarani) for (const [re, por] of [...JOPARA, ...NUMEROS_SUELTOS]) t = t.replace(re, por);
   for (const [re, por] of CHAT) t = t.replace(re, por);
   t = t.replace(/(\d\s*)(m|mts?|km) (s|h)\b(?!\w)/g, '$1$2/$3').replace(/\b(mts?|metros?)\s*x\s*(seg\w*|s)\b/g, 'm/s');
   return { t: corregir(t), guarani };
@@ -300,9 +280,9 @@ export function pedidos(s) {
 /* ---------- Lectura completa ---------- */
 
 export const PLANETAS = [
-  { id: 'luna', re: /\bluna\b/, g: 1.62, es: 'la Luna', gn: 'Jasy' }, { id: 'marte', re: /\bmarte\b/, g: 3.71, es: 'Marte', gn: 'Marte' },
-  { id: 'jupiter', re: /\bjupiter\b/, g: 24.79, es: 'Júpiter', gn: 'Júpiter' }, { id: 'venus', re: /\bvenus\b/, g: 8.87, es: 'Venus', gn: 'Venus' },
-  { id: 'mercurio', re: /\bmercurio\b/, g: 3.7, es: 'Mercurio', gn: 'Mercurio' }, { id: 'saturno', re: /\bsaturno\b/, g: 10.44, es: 'Saturno', gn: 'Saturno' },
+  { id: 'luna', re: /\bluna(?:-?pe)?\b/, g: 1.62, es: 'la Luna', gn: 'Jasy' }, { id: 'marte', re: /\bmarte(?:-?pe)?\b/, g: 3.71, es: 'Marte', gn: 'Marte' },
+  { id: 'jupiter', re: /\bjupiter(?:-?pe)?\b/, g: 24.79, es: 'Júpiter', gn: 'Júpiter' }, { id: 'venus', re: /\bvenus(?:-?pe)?\b/, g: 8.87, es: 'Venus', gn: 'Venus' },
+  { id: 'mercurio', re: /\bmercurio(?:-?pe)?\b/, g: 3.7, es: 'Mercurio', gn: 'Mercurio' }, { id: 'saturno', re: /\bsaturno(?:-?pe)?\b/, g: 10.44, es: 'Saturno', gn: 'Saturno' },
 ];
 
 const AIRE = '(?:(?:la |el |todo |toda |cualquier )?(?:fuerza de )?(?:rozamiento|friccion|roce|resistencia)(?: del? (?:el |la )?(?:aire|viento|suelo|piso|mesa|superficie|polea|eje))?(?: (?:con|y|ni|o) (?:de |del )?(?:el |la |los )?(?:aire|suelo|piso|rozamiento|friccion|mesa|superficie|eje|resistencia del aire))?|(?:el |la presencia del )aire)';
@@ -400,7 +380,9 @@ export function leer(texto) {
     const esPreposicion = /[a-z]{2,} a(?: (?:unos|casi))?\s*$/.test(a) && !/\b(?:datos|con|kg|km|seg|min|metros|segundos) a\s*$/.test(a);
     // «acelera a 2», «frena a 5 hasta parar»: en la escuela eso siempre son m/s² (y se avisa).
     if (/\b(?:des)?(?:aceler(?:a|o|aba|ando)|fren(?:a|o|aba|ando)) (?:a|con)\s*$/.test(a) && !/^\s*(?:en|a los|al cabo)\b/.test(d) && !/^\s*[a-z]{1,3}\b(?<!\b(?:y|e|si|en|de|por|du|has|se|su))/.test(d)) { poner(q, 'aceleracion', 'm/s²'); return; }
-    const rotulo = ROTULOS.find(r => r.re.test(a) && !(esPreposicion && r.dim === 'aceleracion')) ?? (/\b(?:lanz|tir[aoe]|arroj|dispar|pate)\w*(?: \w+){0,4} (?:con|a)\s*$/.test(a) && !/^\s*[a-z]/.test(d) ? { dim: 'velocidad', unidad: 'm/s' } : null);
+    // «corre 10 m 2 veces»: esa «m» es la unidad del 10, no una masa.
+    const pegada = i > 0 && !t.slice(qs[i - 1].hasta, q.desde).trim();
+    const rotulo = pegada ? null : ROTULOS.find(r => r.re.test(a) && !(esPreposicion && r.dim === 'aceleracion')) ?? (/\b(?:lanz|tir[aoe]|arroj|dispar|pate)\w*(?: \w+){0,4} (?:con|a)\s*$/.test(a) && !/^\s*[a-z]/.test(d) ? { dim: 'velocidad', unidad: 'm/s' } : null);
     if (rotulo) { poner(q, rotulo.dim, rotulo.unidad); return; }
     if (/(?:coeficiente(?: \w+){0,5}|\bu|\bmu)\s*(?:=|:|de|es|es de)?\s*$/.test(a) && q.valor >= 0 && q.valor < 3) { q.dim = 'coeficiente'; }
   });
@@ -475,5 +457,7 @@ export function leer(texto) {
     if (c.inofensivo) lectura.dato(c.marca).ruido = true;
   }
   lectura.datos = datos.filter(q => !q.ruido);
+  // En guaraní, una palabra sin traducir puede cambiar el problema entero.
+  lectura.raras = guarani ? sinEntender(lectura.s, texto) : [];
   return lectura;
 }

@@ -1,32 +1,19 @@
 // Chat con el tutor. Es el mismo de siempre, movido desde App.jsx sin cambios:
 // tocar su aspecto o su comportamiento necesita el acuerdo de todo el equipo
 // (docs/ESTETICA_PYFIS_IA.txt, 0.1). La clase .pf-tutor conserva sus colores.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import '../components/ChatConversation.css';
 import '../components/TutorModes.css';
 import ChatWidget from '../components/ChatWidget.jsx';
 import Icon from '../components/Icon.jsx';
 import { MathText } from '../components/MathText.jsx';
 import TutorWorkbench from '../components/TutorWorkbench.jsx';
-import { tutorSourceKey } from '../ai/tutorSource.js';
 import { useSpeechRecognition, useSpeechSynthesis } from '../hooks/useSpeech.js';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
 import { localizeError } from '../i18n/messages.js';
 import { imageFileToDataUrl } from '../utils/imageData.js';
+import { SourceLabel, TypingBubble, useAutoScroll } from './piezas.jsx';
 import { useQuizSession } from './QuizProvider.jsx';
-
-export function SourceLabel({ entry }) {
-  const { t } = useTranslation();
-  const key = tutorSourceKey(entry);
-  return key ? <small className="chat-message-source">{t(key)}</small> : null;
-}
-
-// Indicador "PyFis está respondiendo": es una burbuja más del flujo del chat
-// (no se superpone a los mensajes) y el scroll automático la incluye.
-export function TypingBubble() {
-  const { t } = useTranslation();
-  return <div className="chat-bubble chat-tutor-bubble chat-typing" role="status" aria-live="polite"><span>{t('tutor.typing')}</span><span className="chat-typing-dots" aria-hidden="true"><i /><i /><i /></span></div>;
-}
 
 function SpeakerButton({ text, id, speech }) {
   const { t } = useTranslation();
@@ -35,18 +22,6 @@ function SpeakerButton({ text, id, speech }) {
   return <button type="button" className={'chat-speak-button' + (speaking ? ' is-speaking' : '')} aria-label={t(speaking ? 'free.stopListen' : 'free.listen')} onClick={() => speech.speak(text, id)}>
     <Icon name="speaker" size={14} />
   </button>;
-}
-
-// Desplaza el chat al último mensaje cuando cambia su contenido.
-export function useAutoScroll(deps) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    requestAnimationFrame(() => node.scrollTo?.({ top: node.scrollHeight, behavior: 'smooth' }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return ref;
 }
 
 function FreeChatView({ quiz }) {

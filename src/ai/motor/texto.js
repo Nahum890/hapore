@@ -18,7 +18,8 @@ function enPedida(r, pedidas) {
 
 /** «v = 43,2 km/h (12 m/s)»: lo que se pidió, listo para copiar. */
 export function resultados(r) {
-  const pedidas = unidadesPedidas(r.l);
+  // En un pasaje de unidades el resultado ya está en la unidad pedida.
+  const pedidas = r.c.conversion ? [] : unidadesPedidas(r.l);
   return r.c.resultados.map(x => { const otra = enPedida(x, pedidas), propia = conUnidad(x.valor, x.unidad); return { que: x.que, texto: `${x.sim} = ${otra ? `${otra} (${propia})` : propia}${x.otra ? ` o ${x.otra.sim} = ${conUnidad(x.otra.valor, x.unidad)}` : ''}` }; });
 }
 

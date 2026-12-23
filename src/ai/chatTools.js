@@ -218,7 +218,8 @@ export function cuadernoDePractica({ params, problem }, language) {
 export function checkPractice(widget, value) {
   const expected = widget?.problem?.answer;
   if (!Number.isFinite(expected) || !Number.isFinite(value)) return null;
-  const tolerance = Math.max(0.05 * Math.abs(expected), 0.1);
+  // El mismo margen que la práctica de los temas: alcanza para redondear y para g = 10.
+  const tolerance = Math.max(0.02 * Math.abs(expected), 0.05);
   return { correct: Math.abs(value - expected) <= tolerance, expected, diff: value - expected };
 }
 

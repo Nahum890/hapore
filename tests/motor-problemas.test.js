@@ -8,7 +8,7 @@ import RuleTutorProvider from '../src/ai/RuleTutorProvider.js';
 import problemas from './datos/problemas.json' with { type: 'json' };
 
 // Cuántos resuelve hoy. Si baja, algo se rompió; si sube, conviene subir el número.
-const RESUELTOS = 329;
+const RESUELTOS = 340;
 
 const OTRAS = { 'km/h': 1 / 3.6, 'cm/s': 0.01, cm: 0.01, mm: 1e-3, km: 1000, min: 60, h: 3600, g: 1e-3, t: 1000, 'cm²': 1e-4, L: 1e-3, kW: 1000, kJ: 1000, MJ: 1e6, kWh: 3.6e6, kPa: 1000, kN: 1000, HP: 746, hp: 746, CV: 735.5, rpm: 1 / 60 };
 // (las temperaturas no se multiplican: su «factor» es una letra)
