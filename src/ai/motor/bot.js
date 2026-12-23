@@ -1,8 +1,7 @@
 // La puerta del chat: si el mensaje es un problema con datos (o sigue a uno),
 // contesta el motor con la cuenta comprobada, o se dice qué falta. Ninguna otra
 // parte del bot puede poner un número en un problema.
-import { completar } from './completar.js';
-import { coincide, confirmado, conversacion, esProblema, leerMensaje, revisar, seguir } from './conversar.js';
+import { coincide, confirmado, contestaElDato, conversacion, esProblema, leerMensaje, revisar, seguir } from './conversar.js';
 import { resolverLectura } from './index.js';
 import { avisar, conUnidad, escribir, resultados } from './texto.js';
 
@@ -77,11 +76,11 @@ export function respuestaDelMotor(texto, lang, presentar, history = []) {
   const mensaje = comoResultado(confirmado(texto, history) ?? String(texto ?? '').slice(0, 2000));
   // `releer`: el motor no pudo con el enunciado tal como está escrito. Lo que dice
   // es cierto, pero si hay conexión la IA puede leerlo de nuevo.
-  const salida = x => ({ message: x.message, estado: x.estado, releer: x.releer ?? (SIN_RESOLVER.has(x.estado) && l.datos.length > 0 && PIDE_ALGO.test(l.t)), tema: x.r?.c?.tema ?? x.r?.tema ?? null, widget: x.r?.c && x.estado === 'resuelto' ? cuadernoDeLanzamiento(x.r, lang, presentar(x.r.c.tema).nombre) : null, motor: x.r ?? null });
+  const salida = x => ({ message: x.message, estado: x.estado, ...(x.sigue ? { sigue: true, ajeno: x.ajeno } : {}), releer: x.releer ?? (SIN_RESOLVER.has(x.estado) && l.datos.length > 0 && PIDE_ALGO.test(l.t)), tema: x.r?.c?.tema ?? x.r?.tema ?? null, widget: x.r?.c && x.estado === 'resuelto' ? cuadernoDeLanzamiento(x.r, lang, presentar(x.r.c.tema).nombre) : null, motor: x.r ?? null });
   const l = leerMensaje(mensaje), revisado = revisar(mensaje, conversacion(history), lang, presentar);
   if (revisado) return salida(revisado);
   // Contestó el dato que se le había pedido: se completa ese problema.
-  const pendiente = conversacion(history), completo = pendiente?.reciente ? completar(pendiente, mensaje, leerMensaje) : null;
+  const pendiente = conversacion(history), completo = pendiente?.reciente ? contestaElDato(pendiente, mensaje) : null;
   if (completo?.aviso) return salida({ estado: 'duda', message: completo.aviso[lang === 'es' ? 0 : 1] });
   if (completo) {
     const listo = completo.r.estado === 'resuelto';

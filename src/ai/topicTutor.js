@@ -270,7 +270,9 @@ export function topicTutorAnswer(text, history = [], language = 'gn-jopara') {
   // Un problema con números al que le falta un dato no se contesta con una ficha suelta:
   // se pide el dato. Las fichas de pregunta tramposa y los «por qué» sí van primero.
   const pideElDato = delMotor?.estado === 'falta' && ficha?.clase === 'concepto' && delMotor.motor?.l?.datos.some(q => q.dim) && !/\bpor ?qu[eé]\b|\bmba['’]?[eé]re\b|\bqu[eé] (?:pasa|es|significa)\b|\bes (?:cierto|verdad)\b/i.test(text);
-  if (delMotor && !(delMotor.releer && ficha && !pideElDato)) return { message: delMotor.message, widget: delMotor.widget ?? { type: 'topic', ...(delMotor.tema ? { topicId: delMotor.tema } : {}) }, seguro: true, sinSello: ['duda', 'falta', 'nose'].includes(delMotor.estado), ...(delMotor.releer ? { releer: true } : {}) };
+  // Una pregunta que tiene su propia ficha no se contesta con el problema anterior.
+  const esOtraCosa = ficha && delMotor?.sigue && (delMotor.ajeno || !['resuelto', 'explica', 'unidad', 'dato'].includes(delMotor.estado));
+  if (delMotor && !esOtraCosa && !(delMotor.releer && ficha && !pideElDato)) return { message: delMotor.message, widget: delMotor.widget ?? { type: 'topic', ...(delMotor.tema ? { topicId: delMotor.tema } : {}) }, seguro: true, sinSello: ['duda', 'falta', 'nose'].includes(delMotor.estado), ...(delMotor.releer ? { releer: true } : {}) };
   const antes = temaAnterior(history), sigue = antes?.tema ? queSigue(s) : null;
   if (sigue === 'noEntendi') return { ...porOtroLado(antes.tema, lang), seguro: true };
   if (ficha) return { message: lang === 'es' ? ficha.es : ficha.gn, widget: { type: 'topic', ficha: ficha.id, ...(ficha.tema ? { topicId: ficha.tema } : {}) }, clase: ficha.clase, seguro: true };

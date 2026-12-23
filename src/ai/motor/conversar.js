@@ -168,7 +168,7 @@ export function conversacion(history) {
   for (const [i, texto] of textos.entries()) {
     const m = leerMensaje(texto);
     // La respuesta a «me falta tal dato» completa el problema que estaba a medias.
-    const c = l && visto === i - 1 ? completar(l, texto, leerMensaje) : null;
+    const c = l && visto === i - 1 ? contestaElDato(l, texto) : null;
     if (c?.l) { l = c.l; visto = i; continue; }
     if (c) { if (c.numero !== undefined) l.numero = c.numero; visto = i; continue; }
     if (l && suelto(m, l)) { visto = i; continue; }
@@ -354,7 +354,7 @@ const POR_QUE = [
   [/v² \/ (?:r|2)|² \/ 2/, ['Viene de la fórmula: la velocidad pesa más porque va al cuadrado.', 'Ou fórmula-gui: velocidad ipohyive oĩgui al cuadrado.']],
 ];
 function explicar(m, previo, lang) {
-  const n = /\bpaso (\d+|uno|dos|tres|cuatro|cinco)\b|\b(primer|segundo|tercer|cuarto) paso\b/.exec(m.t), noEntiendo = /no (?:entend\w+|entiend\w+|comprend\w+|me sale|capto)|nantend\w+|nda'?ikuaai|explica\w*(?: de nuevo| otra vez| mejor)|de donde (?:sale|salio)/.test(m.t), porque = /\bpor ?que\b|mba'?ere/.test(m.t);
+  const n = /\bpaso (\d+|uno|dos|tres|cuatro|cinco)\b|\b(primer|segundo|tercer|cuarto) paso\b/.exec(m.t), noEntiendo = /no (?:entend\w+|entiend\w+|comprend\w+|me sale|capto)|nantend\w+|emyesaka\w*|nda'?ikuaai|explica\w*(?: de nuevo| otra vez| mejor)|de donde (?:sale|salio)/.test(m.t), porque = /\bpor ?que\b|mba'?ere/.test(m.t);
   if ((!n && !noEntiendo && !porque) || m.datos.some(q => q.dim) || m.t.split(' ').length > 16) return null;
   const r = resolverLectura(previo);
   if (r.estado !== 'resuelto' || !r.c.pasos.length) return null;
@@ -393,13 +393,39 @@ function otraUnidad(m, previo, lang) {
   return { estado: 'unidad', r, message: `${es ? 'Es lo mismo, en otra unidad' : 'Ha’e peteĩcha, ambue unidad-pe'}: ${L(x.que)}.\n\n${factor >= 1 ? `1 ${u.ver} = ${conUnidad(factor, x.unidad, 4)}` : `1 ${x.unidad} = ${conUnidad(1 / factor, u.ver, 4)}`}\n${x.sim} = ${cuenta} = ${conUnidad(valor, u.ver, 3)}` };
 }
 
-/** Un mensaje que sigue al problema anterior. null si no tiene que ver. */
+// ¿De qué habla el mensaje? Sigue al problema cuando todo lo que nombra es de la cuenta
+// («¿por qué se divide?»), una magnitud («¿y la distancia?») o ya estaba en el enunciado.
+// «¿Por qué flotan los barcos?» no: es otra pregunta y se contesta aparte.
+const COMUNES = new Set(`y e o u ni que cual cuales quien cuanto cuanta cuantos cuantas como cuando donde porque por para de del al a en con sin la el los las lo un una unos unas se me te le les nos mi mis tu tus su sus yo vos ella es son era eran fue fueron ser sera seria sea esta estan estaba hay si no pero entonces ahora ya aun todavia eso ese esa esos esas esto este estos estas asi ahi aca alli alla mas muy tan tambien solo mismo misma otro otra otros otras todo toda nada algo bien mal hasta desde entre sobre vale valen da dan dio dado daria tiene tienen tenia queda quedo hace hacen hizo hago hacer hiciste haces pasa pasaria paso puede pueden puedo podes quiero queres sabes se dice dijiste decis digo entendi entiendo entender entendes comprendo comprendi capto explica explicame explicas explicar explicamelo mostra mostrame deci decime ayuda ayudame favor porfa profe che hola bueno dale ok ah eh uy vez nuevo mejor despacio facil dificil va van iba voy llega recorre tarda demora necesita km cm mm kg hz pa kpa kw atm min seg hs
+ha mba'e mba'epa mba'ere mba'erepa mba'eicha mba'eichapa mboy mboypa mbovy mbovypa pe gui rehe guive peve ha'e upe upeva upei ko ko'a koa kova che nde ne cheve ndeve jey hagua oi ndaipori nantendei nantendeporai ndaikuaai emyesaka emyesakami ere ose ome'e ramo katu avei piko pa niko ningo mbeguekatu mba'eve rejapo ejapo ajapo ojejapo jajapo rejapova ojapo reipuru eipuru ojepuru reguenohe osevo koichaite upeicha koicha oguata ohupyty oguahe hetave michive aikuaase reikuaa ajavy hasy moogui mooguipa moopa ipora ohasa oho redividi rejapose`.split(/\s+/));
+const DE_LA_CUENTA = /^(?:divi[ds]|multiplic|recorr|camina|avanza|coeficient|sum[aeoé]|rest[aeoé]|elev|cuadrad|raiz|negativ|positiv|signo|menos|formula|us[aeoó]|resultad|cuenta|calcul|paso|primer|segund|tercer|cuart|ultim|numer|cero|despej|reemplaz|unidad|convert|pas[aeo]|redonde|decimal|dato|problem|ejercici|enunciad|respuest|ecuacion|letra|parte|sac[ao]|sal[eio]|pus|pon|igual|doble|mitad|triple|duplic|aument|disminu|mayor|menor|luna|marte|jupiter|gravedad|metro|kilometro|minuto|hora|kilo|gramo|velocidad|rapidez|aceleraci|desaceler|tiempo|distancia|desplaz|posicion|altura|alcance|maxim|minim|fuerza|neta|resultante|masa|peso|normal|tension|rozamiento|energia|cinetica|potencia|mecanica|elastica|trabajo|rendimiento|presion|volumen|densidad|area|superficie|momento|brazo|angulo|frecuencia|periodo|vuelta|radio|inicial|final|media|promedio|total|horizontal|vertical|caudal|calor|temperatura|impulso)/;
+const parecidas = (a, b) => { const n = Math.min(a.length, b.length, 5); return n >= 3 && a.slice(0, n) === b.slice(0, n); };
+function hablaDeLoAnterior(m, previo) {
+  const dichas = previo.t.match(/[a-zñ']{3,}/g) ?? [];
+  return (m.t.match(/[a-zñ']{2,}/g) ?? []).every(w => COMUNES.has(w) || DE_LA_CUENTA.test(w) || dichas.some(p => parecidas(w, p)));
+}
+const DUDA_DE_LA_CUENTA = /\bsegur[oa]\b|(?:creo|parece) que (?:esta|estas) mal|cambia (?:tu|la) respuesta|corregi(?:te|lo)|te equivocaste|estas equivocad|no es asi/;
+// «¿y si…?», «¿y en aceite?»: un cambio del mismo problema.
+const HIPOTESIS = /^(?:¿ ?)?(?:y |ha |e |pero )?si\b|^ha\b.*ramo\b|^(?:¿ ?)?(?:y|e|ha|pero) (?:en|con|sin|para|a|desde)(?: [^ ]+){1,4}$/, DEFINE = /\b(?:que (?:es|son|significa\w*|quiere decir)|formulas? de|diferencia|para que sirve\w*)\b|\bmba'?epa\b/;
+
+/** La respuesta al dato que se pidió. «¿Un kilo de plomo cae más rápido que uno de plumas?» no lo es. */
+export function contestaElDato(previo, texto) {
+  return /\?/.test(texto) && !hablaDeLoAnterior(leerMensaje(texto), previo) ? null : completar(previo, texto, leerMensaje);
+}
+
+/** Un mensaje que sigue al problema anterior. null si no tiene que ver. `ajeno`: puede ser otra pregunta. */
 export function seguir(texto, previo, lang, presentar) {
   const m = leerMensaje(texto);
   if (!previo || !esCorto(m)) return null;
+  const conDatos = m.datos.some(q => q.dim), suyo = conDatos || hablaDeLoAnterior(m, previo);
+  if (!suyo && !HIPOTESIS.test(m.t) && !DUDA_DE_LA_CUENTA.test(m.t)) return null;
+  const dicho = seguirElProblema(m, previo, lang, presentar);
+  return dicho && { ...dicho, sigue: true, ajeno: !suyo || (!conDatos && (DEFINE.test(m.t) || /mba['’]?[eé]pa/i.test(texto))) };
+}
+function seguirElProblema(m, previo, lang, presentar) {
   const dicha = explicar(m, previo, lang) ?? otraUnidad(m, previo, lang);
   if (dicha) return dicha;
-  if (/\bsegur[oa]\b|(?:creo|parece) que (?:esta|estas) mal|cambia (?:tu|la) respuesta|corregi(?:te|lo)|te equivocaste|estas equivocad|no es asi/.test(m.t) && !m.datos.some(q => q.dim)) {
+  if (DUDA_DE_LA_CUENTA.test(m.t) && !m.datos.some(q => q.dim)) {
     const r = resolverLectura(previo);
     if (r.estado === 'resuelto') return { estado: 'resuelto', r, message: `${lang === 'es' ? 'Sí. Hice la cuenta de nuevo y la comprobé otra vez: da lo mismo.' : 'Heẽ. Ajapo jey cuenta ha acomproba jey: ose peteĩcha.'} ${escribir(r, lang, presentar(r.c.tema))}` };
   }
