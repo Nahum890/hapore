@@ -98,11 +98,20 @@ GEMINI_API_KEY=...
 
 ### Quién contesta en el chat
 
-1. **El motor** (`src/ai/motor/`) resuelve los problemas con datos: cada resultado se comprueba por otro camino antes de mostrarse, y si falta un dato o el problema no tiene sentido, lo dice.
-2. **Las fichas revisadas** (`src/ai/motor/conceptos.js`) contestan las preguntas de concepto.
-3. **La IA** solo entra si lo anterior no alcanza, y solo lee: busca qué ficha sirve y la relee entera antes de aprobarla, copia el enunciado de una foto o reescribe un problema para que lo resuelva el motor. No escribe nada que vea el estudiante. El servidor comprueba que los números sean los que puso el estudiante, y la app arma la respuesta con sus propias fichas y su motor. Si no hay una respuesta segura, lo dice.
+1. **Primero la persona.** Si el mensaje cuenta algo serio (violencia, ganas de hacerse daño), contesta una ficha de cuidado con a quién acudir. Va antes que todo y nunca sale del aparato.
+2. **El motor** (`src/ai/motor/`) resuelve los problemas con datos y comprueba cada resultado por otro camino antes de mostrarlo. Si falta un dato, lo pide; si no entiende una palabra o una parte del enunciado, dice cuál; si el problema no tiene sentido, dice por qué. En esos casos no da ningún número.
+3. **Las fichas revisadas** (`conceptos.js` y `fichas-vida.js`, 282) contestan las preguntas de concepto.
+4. **La IA** solo entra si lo anterior no alcanza, y solo lee: elige qué ficha sirve y la relee entera antes de aprobarla, copia el enunciado de una foto o reescribe un problema para que lo resuelva el motor. Un problema reescrito no se resuelve hasta que el estudiante confirma que es ese. No escribe nada que vea el estudiante.
 
-Para agregar una ficha: sumala en `src/ai/motor/conceptos.js`, en los dos idiomas, y corré `npm test`. Las pruebas leen todas las fichas con `tests/filtro/`, que rehace las cuentas, compara las fórmulas y frena las ideas equivocadas más comunes.
+Dentro de `src/ai/motor/`: `leer.js` saca datos y preguntas del texto, `guarani.js` traduce el guaraní y el jopara, `senales.js` marca lo que cambia el problema («un segundo antes de llegar», «solo de ida»), `index.js` elige la forma de resolver y revisa el cuaderno, y `conversar.js` y `completar.js` siguen la conversación. Las formas de resolver están en `cinematica.js`, `proyectil.js`, `etapas.js`, `dinamica.js`, `equilibrio.js`, `energia.js`, `curvas.js`, `fluidos.js`, `otros.js`, `mas.js`, `clasicos.js` y `cotidianos.js`.
+
+Reglas que no se aflojan: un número que el motor no usó frena la respuesta; una señal que ninguna forma de resolver sabe usar, también; y una pregunta nueva no se contesta con el problema anterior. El mismo motor revisa el enunciado que escribe un docente antes de guardar el ejercicio (`src/teacher/revisarEnunciado.js`).
+
+El motor se carga recién al abrir el chat. En un iPhone con iOS anterior a 16.4 falta solo el chat, y la app lo dice; lo demás funciona.
+
+Pruebas del bot: `motor-problemas` (477 problemas), `motor-ataque` (760 escritos para hacerlo fallar), `motor-reserva` (180 que no se habían usado para armarlo), `motor-cotidianos`, `motor-persecuciones`, `motor-otras-palabras`, `motor-guarani`, `motor-seguido` (cada pregunta, después de un problema) y `tutor-verificado` (una IA de mentira que se equivoca a propósito).
+
+Para agregar una ficha: sumala en `src/ai/motor/conceptos.js` o en `fichas-vida.js`, en los dos idiomas, y corré `npm test`. Las pruebas leen todas las fichas con `tests/filtro/`, que rehace las cuentas, compara las fórmulas y frena las ideas equivocadas más comunes.
 
 ## Verificación
 
@@ -124,7 +133,7 @@ La suite actual cubre cuentas y roles, motor físico, contenido, códigos de cla
 ├── src/              Código de la app (ver detalle abajo)
 ├── public/           Archivos que se publican tal cual (íconos, tema.js, APK descargable)
 ├── tests/            Pruebas automáticas (npm test)
-├── api/              Función de Vercel /api/chat (tutor con Gemini)
+├── api/              Función de Vercel /api/chat (la IA que lee, NVIDIA o Gemini)
 ├── supabase/         Base de datos: esquema, migraciones y servidor simulado
 ├── android/          Proyecto Android de Capacitor (APK sin internet)
 ├── apk/              Guía del APK + llave de firma (la llave NO se sube)
