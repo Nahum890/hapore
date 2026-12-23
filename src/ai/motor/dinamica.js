@@ -523,7 +523,7 @@ export function segundaLey(l) {
   if (constante && c.tiene('F', 'f_{r}')) c.prueba('las fuerzas se equilibran', 'fuerza-kuéra ojojoko', w.F, w['f_{r}']);
   if (c.tiene('v_{0}', 'a', 't', 'v')) c.prueba('la velocidad cambia lo que dice la aceleración', 'velocidad oñemoambue aceleración he’iháicha', w['v_{0}'] + w.a * w.t, w.v);
   if (c.tiene('v_{0}', 'a', 'd', 'v')) c.prueba('el trabajo de la fuerza da el cambio de energía', 'fuerza trabajo ome’ẽ energía ñemoambue', w.a * w.d, (w.v ** 2 - w['v_{0}'] ** 2) / 2);
-  if (c.tiene('N') && !c.tiene('f_{r}') && !c.pruebas.length) c.prueba('normal = peso en piso plano', 'normal = peso piso plano-pe', w.N, w.m * w.g);
+  if (c.tiene('N') && !c.tiene('f_{r}') && !c.pruebas.length) { if (ang && c.tiene('F', 'θ')) c.prueba('la normal y la parte vertical de la fuerza sostienen el peso', 'normal ha fuerza pehẽngue vertical ojoko peso', Math.abs(w.N - w.m * w.g), w.F * Math.sin(w['θ'] * Math.PI / 180), 2e-2); else c.prueba('normal = peso en piso plano', 'normal = peso piso plano-pe', w.N, w.m * w.g); }
   return c;
 }
 

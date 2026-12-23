@@ -107,4 +107,5 @@ export function reloj(l) {
   if (!c.pruebas.length) c.prueba('es la vuelta del reloj', 'ha’e reloj vuelta', c.v.T, cual[0][1]);
   return c;
 }
-export const RELOJ = /\bminutero\b|\bsegundero\b|aguja de las horas/;
+// Enunciados completos aunque no traigan números: las agujas del reloj y «¿cuánto cae en el tercer segundo?».
+export const RELOJ = /\bminutero\b|\bsegundero\b|aguja de las horas|\b(?:en|durante) el (?:primer|segundo|tercer|cuarto|quinto|sexto|septimo|octavo|noveno|decimo) segundo\b/;

@@ -94,7 +94,7 @@ export function trabajoYPotencia(l) {
     const pideNeto = /trabajo (?:neto|total|resultante)/.test(l.s), pideRoz = /trabajo (?:(?:que )?(?:hace|realiza|realizado|efectuado) (?:por )?(?:la fuerza de |el |la )?|de (?:la fuerza de |la |el )?|del )(?:rozamiento|friccion|roce)/.test(l.s);
     if (fr[0]) { if (pideNeto || pideRoz) c.dato('f_{r}', fr[0], 'N'); else c.sobraDato(fr[0], 'El rozamiento hace su propio trabajo, en contra: acá se pide el de la fuerza.', 'Rozamiento ojapo itrabajo, ojokóva: ápe ojejerure fuerza mba’e.'); }
     else if (pideRoz) return falta('trabajo', ['la fuerza de rozamiento', 'fuerza de rozamiento']);
-    const perpendicular = /perpendicular|(?:lleva|carga|camina|transporta|traslada)(?: \w+){0,8} horizontal/.test(l.s) && !ang && /perpendicular al (?:desplaz|movim)|sobre (?:la cabeza|el hombro)|en (?:la|las) manos?/.test(l.s);
+    const perpendicular = /en (?:una )?direccion perpendicular|perpendicular(?:es)? (?:a la fuerza|al (?:desplaz|movim)|entre si)|fuerza (?:\w+ ){0,3}perpendicular/.test(l.s) && !ang && !v || /perpendicular|(?:lleva|carga|camina|transporta|traslada)(?: \w+){0,8} horizontal/.test(l.s) && !ang && /perpendicular al (?:desplaz|movim)|sobre (?:la cabeza|el hombro)|en (?:la|las) manos?/.test(l.s);
     if (perpendicular) { c.fija('θ', 90, '°', ['la fuerza es perpendicular al camino', 'fuerza perpendicular tape rehe']); }
     if (c.tiene('F', 'd')) {
       if (Es[0]) return null;

@@ -42,7 +42,8 @@ export function leySimple(l) {
     const c = new Cuaderno(l, ley.tema, null);
     for (const [s, [letra, unidad]] of pares) c.dato(s, l.de(letra)[0], unidad);
     c.paso(obj, ley.f[obj], ley.vars[obj][1]);
-    c.resultado(obj, ley.nombre?.[obj] ?? (obj === 'V' ? NOMBRE_V[ley.tema] : null) ?? NOMBRE[obj], ley.vars[obj][1]);
+    if (obj === 'E' && /\bkwh\b|kilowatts? ?hora|kilovatios? ?hora/.test(l.s)) { c.paso('E_{kWh}', 'E / 3600000', 'kWh', { porque: ['Un kilowatt-hora son 3 600 000 J.', 'Peteĩ kilowatt-hora ha’e 3 600 000 J.'] }); c.resultado('E_{kWh}', ['la energía que consume', 'energía oipurúva'], 'kWh'); }
+    else c.resultado(obj, ley.nombre?.[obj] ?? (obj === 'V' ? NOMBRE_V[ley.tema] : null) ?? NOMBRE[obj], ley.vars[obj][1]);
     // Otro camino: con el resultado se recupera uno de los datos.
     const [s0] = pares[0];
     if (ley.f[s0]) { const w = { ...c.v }; const copia = Object.assign(Object.create(Object.getPrototypeOf(c)), c, { v: w, pasos: [], mal: null }); delete w[s0]; copia.paso(s0, ley.f[s0], ''); c.prueba('con el resultado vuelve a salir uno de los datos', 'resultado reheve osẽ jey peteĩ dato', w[s0], c.v[s0]); } else { const [a, b] = pares.map(([s]) => c.v[s]); c.prueba('dividiendo vuelve a salir uno de los datos', 'oñemboja’óvo osẽ jey peteĩ dato', c.v[obj] / a, b); }

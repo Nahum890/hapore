@@ -67,6 +67,7 @@ const CHAT = [
   [/\bvel\b\.?/g, 'velocidad'], [/\bacel\b\.?/g, 'aceleracion'], [/\bdist\b\.?/g, 'distancia'], [/\bfza\b\.?/g, 'fuerza'], [/\bt(?:po|mpo|iemp)\b/g, 'tiempo'], [/\bpot\b\.?/g, 'potencia'],
   [/(?<!\b(?:un|el|la|del|al) )\basta\b(?! de\b)/g, 'hasta'], [/(?<=[a-z]{3,} )d(?= (?:un|una|el|la|los|las|rozamiento|roce|friccion|fuerza|masa|altura|radio|\d+ ?(?:kg|n|m|km|cm|seg|s)\b))/g, 'de'], [/\bpa\b(?= (?:arri[bv]a|abajo|que|llegar|subir|levantar|empujar|parar)\b)/g, 'para'],
   [/\bay\b(?= (?:ro[sc]e|rozamiento|friccion|que|un|una|dos|tres)\b)/g, 'hay'],
+  [/(?<![a-z])[uμ]_?(?:s|e|est)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente estatico'], [/(?<![a-z])[uμ]_?(?:k|c|d|cin)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente cinetico'], [/(\d) ?(?:por|x) hora\b/g, '$1 km/h'], [/\b(9)\.(\d{2,3})(?= ?(?:m\/s\^?2|m\/s²|n\/kg))/g, '$1,$2'],
   [/\b(?:piso|pizo)\b/g, 'suelo'], [/\bkda\b/g, 'cada'], [/\bcoef\b\.?/g, 'coeficiente'],
 ];
 
@@ -83,7 +84,7 @@ tension bloque bloques cajon balde carretilla encuentran encuentro cruzan opuest
 masa pesa persona personas segun parte sale viaja circula marcha luego despues primero primera segunda durante entre desde hasta donde cuando quiero saber`.split(/\s+/);
 const OFICIO_SET = new Set(OFICIO);
 // Correctas aunque se parezcan a otra de la lista.
-const NO_TOCAR = new Set(['marca', 'marcan', 'marcar', 'parque', 'tarde', 'tardes', 'puerta', 'puesta', 'cuenta', 'cuarta', 'parada', 'pasado', 'pesada', 'pesado', 'metodo', 'motora', 'cargas', 'cuerpo', 'puente', 'piedras',
+const NO_TOCAR = new Set(['camino', 'fraccion', 'ficcion', 'trampa', 'aparte', 'puestos', 'seguidos', 'seguidas', 'sentados', 'sentadas', 'acuesta', 'acuerda', 'anular', 'informe', 'planeo', 'bombea', 'recorro', 'energica', 'parate', 'resaltante', 'marca', 'marcan', 'marcar', 'parque', 'tarde', 'tardes', 'puerta', 'puesta', 'cuenta', 'cuarta', 'parada', 'pasado', 'pesada', 'pesado', 'metodo', 'motora', 'cargas', 'cuerpo', 'puente', 'piedras',
   'recorren', 'lanzan', 'frenan', 'frenos', 'moment', 'momentos', 'alcanzan', 'sueltan', 'levantan', 'empujan', 'llegan', 'llegas', 'viajan', 'extrema', 'tensiones', 'cilindro',
   'rapida', 'rapido', 'energias', 'segunda', 'segundos', 'minuto', 'maximos', 'minimo', 'minimos', 'potencias', 'trabajos', 'trabaja', 'presiones', 'bloquea', 'pistas', 'resortes', 'poleas', 'planos', 'plana', 'rampas', 'cuestas', 'cuerdas', 'bombas', 'motores', 'pelotas', 'suelto', 'tardan', 'demoran', 'acelero', 'aceleran', 'recorrido', 'recorrida', 'horizontales', 'verticales', 'camiones', 'aviones', 'personal', 'personaje', 'sentada', 'sentado', 'contraria', 'opuesto', 'opuesta', 'encuentra', 'encontrar', 'quieto', 'quieta', 'quietos', 'quietas', 'cuarto', 'cuartos', 'cuadra', 'cuadras', 'centro', 'puentes', 'pierde', 'perdida', 'cintas', 'pesado', 'pesadas', 'caerse', 'llevar', 'llenar', 'llegue', 'llevan', 'salida', 'salidas', 'viajes', 'viajar', 'metros', 'sentir', 'masiva', 'largar', 'larga', 'altitud', 'fuerte', 'fuertes', 'radian', 'radianes', 'arrastran', 'sobre', 'planta', 'plantas', 'tractor', 'mostrar', 'primer', 'tercera', 'tercer', 'durara', 'cruzar', 'cruza', 'cambia', 'camina', 'caminar', 'partes', 'partir', 'contra']);
 
@@ -102,7 +103,9 @@ const esErrorDe = (a, b) => {
 };
 // «aselerasion», «bueltas», «yega»: escritas como suenan.
 const comoSuena = w => w.replace(/h/g, '').replace(/qu/g, 'k').replace(/c(?=[ei])|z/g, 's').replace(/c/g, 'k').replace(/v/g, 'b').replace(/ll/g, 'y').replace(/g(?=[ei])/g, 'j');
-const POR_SONIDO = new Map([...OFICIO, 'roce', 'hace', 'hacer', 'llegar', 'avanza', 'avanzar', 'vuelta', 'sobre', 'velocidad'].filter(w => w.length > 3 && w !== 'hacia').map(w => [comoSuena(w), w]));
+const POR_SONIDO = new Map([...OFICIO, 'roce', 'hace', 'hacer', 'llegar', 'avanza', 'avanzar', 'vuelta', 'sobre', 'velocidad', 'marca'].filter(w => w.length > 3 && w !== 'hacia').map(w => [comoSuena(w), w]));
+// «opuestas» frente a «opuestos», «lancen» frente a «lanzan»: la misma palabra con otra terminación.
+const tronco = w => w.replace(/[aeo]([snr]?)$/, '#$1');
 const corregir = t => t.replace(/[a-z]{3,}/g, palabra => {
   if (OFICIO_SET.has(palabra) || NO_TOCAR.has(palabra)) return palabra;
   const suena = POR_SONIDO.get(comoSuena(palabra));
@@ -110,7 +113,7 @@ const corregir = t => t.replace(/[a-z]{3,}/g, palabra => {
   if (palabra.length < 6) return palabra;
   const cerca = OFICIO.filter(o => o.length >= 5 && esErrorDe(palabra, o));
   // «empujar» frente a «empuja» es otra forma del verbo, no un error.
-  return cerca.length === 1 && !cerca[0].startsWith(palabra) && !palabra.startsWith(cerca[0]) && palabra.slice(0, -1) !== cerca[0].slice(0, -1) ? cerca[0] : palabra;
+  return cerca.length === 1 && tronco(palabra) !== tronco(cerca[0]) && !cerca[0].startsWith(palabra) && !palabra.startsWith(cerca[0]) && palabra.slice(0, -1) !== cerca[0].slice(0, -1) ? cerca[0] : palabra;
 });
 
 /** Texto parejo: sin tildes, jopara y abreviaturas pasados a castellano. */
@@ -166,9 +169,9 @@ const PIDE = [
   ['calor', '(?:cantidad de |cuanto )?calor(?! especifico)'], ['energia', '(?:cuanta )?energia|cuantos (?:joules|kwh)'],
   ['velocidad-angular', '(?:velocidad|rapidez) angular|omega|ω'], ['velocidad-tangencial', '(?:velocidad|rapidez) (?:tangencial|lineal)'],
   ['velocidad-media', '(?:velocidad|rapidez) (?:media|promedio)'], ['componentes', 'componentes?(?: de (?:la )?velocidad)?|\\bvx\\b(?: y vy)?'],
-  ['velocidad-inicial', '(?:velocidad|rapidez) (?:inicial|de (?:lanzamiento|salida|disparo|partida))|\\bv0\\b|\\bvi\\b'], ['velocidad-final', '(?:velocidad|rapidez) final|\\bvf\\b'],
+  ['velocidad-inicial', '(?:velocidad|rapidez) (?:inicial|de (?:lanzamiento|salida|disparo|partida))|\\bv0\\b|\\bvi\\b'], ['velocidad-final', '(?:velocidad|rapidez) final|\\bvf\\b|(?:a )?cuanto va corriendo'],
   ['velocidad', '(?:que |cual es la |cuanta )?(?:velocidad|rapidez)(?:es)?|que tan rapido|cuan rapido|a cuanto (?:va|iba|sale|viaja|corre|llega)|cuanto rapido|a cuantos (?:km\\/h|m\\/s|kilometros por hora|metros por segundo)'],
-  ['aceleracion-tangencial', 'aceleracion tangencial'], ['aceleracion-centripeta', 'aceleracion (?:centripeta|normal|radial)'], ['gravedad', '(?:aceleracion de la )?gravedad'], ['aceleracion', '(?:des)?aceleracion|cuanto (?:des)?(?:acelera|frena)\\b'],
+  ['aceleracion-tangencial', 'aceleracion tangencial'], ['aceleracion-centripeta', 'aceleracion (?:centripeta|normal|radial)'], ['gravedad', '(?:aceleracion de la )?gravedad'], ['aceleracion', '(?:des)?aceleracion|cuanto (?:des)?(?:acelera|frena)\\b|cuanto se apura|que tan rapido agarra (?:viada|velocidad)|cuanto (?:le |se )?(?:baj|sub|cambi|aument|gan|perd)\\w+(?: (?:la|su|de) (?:velocidad|rapidez))? (?:por|en|cada)(?: cada)? segundo'],
   ['periodo', 'periodo|cuanto (?:tarda|demora) (?:en (?:dar|completar) )?(?:una|cada) vuelta'], ['frecuencia', 'frecuencia|cuantas (?:vueltas|revoluciones|rpm) (?:por|en un|en cada|cada) (?:minuto|segundo)|cuantos hertz|cuantas rpm'],
   ['vueltas', '(?:cuantas|numero de|cantidad de) (?:vueltas|revoluciones|giros)'],
   ['hora', 'a que hora'], ['posicion', '(?:que |la )?posicion(?: final)?\\b|coordenadas?|en que (?:km|kilometro)\\b'],
@@ -179,35 +182,39 @@ const PIDE = [
   ['alcance', 'alcance(?: horizontal| maximo)?|(?:a que|que) distancia horizontal|(?:donde|a que distancia|que tan lejos|cuan lejos) (?:\\w+ ){0,3}?(?:cae|cayo|caera|aterriza|toca (?:el )?suelo|pica)'],
   ['caida', 'cuanto (?:\\w+ )?(?:cae|cayo|caera|baja|bajo|bajara|desciende|descendio)\\b'],
   ['brazo', '(?:a que distancia|donde|en que (?:lugar|punto|posicion)|a cuantos (?:metros|cm|centimetros)) (?:\\w+ ){0,3}?(?:sent\\w+|sient\\w+|ubic\\w+|pon\\w+|coloc\\w+|colg\\w+|apoy\\w+|equilibr\\w+)|(?:a que distancia|a cuantos (?:metros|cm)) (?:\\w+ ){0,3}?(?:eje|apoyo|centro|pivote|punto de apoyo)|brazo'],
-  ['distancia', '(?:que |a que )?(?:distancia|desplazamiento|espacio(?: recorrido)?|recorrido|trayecto)|cuanto (?:\\w+ ){0,3}?(?:recorr\\w+|avanz\\w+|desplaz\\w+|anduvo|camin\\w+|alej\\w+|rod[ao]\\w*)|cuantos (?:metros|kilometros|km|cm|centimetros|m)\\b|que tan lejos|cuanto lejos|cuan lejos|donde (?:se )?(?:encuentran|cruzan|esta|alcanza|encontraran|cruzaran)|en que punto|longitud|largo\\b'],
+  ['longitud-onda', 'longitud de onda'],
+  ['distancia', '(?:que |a que )?(?:distancia|desplazamiento|espacio(?: recorrido)?|recorrido|trayecto)|cuanto (?:\\w+ ){0,3}?(?:recorr\\w+|avanz\\w+|desplaz\\w+|anduvo|camin\\w+|alej\\w+|rod[ao]\\w*)|cuanto (?:\\w+ ){0,2}?(?:desvi|arrastr)\\w+|cuantos (?:metros(?! (?:cubicos|cuadrados))|kilometros|km|cm|centimetros|m)\\b(?!\\^)|que tan lejos|cuanto lejos|cuan lejos|donde (?:se )?(?:encuentran|cruzan|esta|alcanza|encontraran|cruzaran)|en que punto|longitud|largo\\b'],
   ['reacciones', 'reaccion(?:es)?|cuanto (?:\\w+ ){0,2}?(?:carga|cargan|soporta|soportan|aguanta|sostiene|sostienen|lleva)\\b(?: cada| el| la| uno)?|(?:que |cuanta )?(?:fuerza|carga|peso) (?:\\w+ ){0,3}?cada (?:un[oa]|apoyo|extremo|persona|hombre|chico|soporte|pilar|cuerda|hombro|lado)|cuanto hace cada'],
   ['fuerza-rozamiento', '(?:fuerza (?:de |del )?)?(?:rozamiento|friccion|roce)'], ['fuerza-normal', '(?:fuerza |reaccion )?normal|(?:cuanto |que )?(?:marca|indica|senala|muestra)\\w*(?: \\w+){0,2} (?:la |una |esa )?balanza|(?:que |cuanto )?(?:la |una )?balanza (?:marca|indica|senala|muestra)\\w*|peso aparente'], ['fuerza-centripeta', 'fuerza centripeta'],
-  ['fuerza-neta', '(?:fuerza )?(?:neta|resultante)'], ['tension', '(?:fuerza de (?:la )?)?tension'], ['empuje', 'empuje'],
+  ['fuerza-neta', '(?:fuerza )?(?:neta|resultante)'], ['tension', '(?:fuerza de (?:la )?)?tension|(?:cuanto |que )?(?:marca|indica|senala|muestra)\\w*(?: \\w+){0,2} (?:el |un |ese )?dinamometro'], ['empuje', 'empuje'],
+  ['momento-lineal', 'cantidad de movimiento|momento lineal|impulso|momentum'], ['torque', 'momento(?: de (?:la |una )?fuerza| neto| total)?|torque|torca'],
   ['fuerza', '(?:que |cuanta |con que |con cuanta )?fuerza(?:s)?|cuantos newtons?|cuanto (?:hay que|tiene que|debe|se debe|tengo que) (?:\\w+ )?(?:empujar|tirar|hacer)'],
   ['peso', '\\bpeso\\b|cuanto (?:\\w+ )?pesa\\w*|cuanto (?:seria|es) su peso'], ['masa', '\\bmasa\\b|cuantos (?:kilos|kg|kilogramos)'],
   ['trabajo', 'trabajo'], ['potencia', 'potencia(?: util| total)?|cuantos (?:watts?|vatios|kw|kilowatts|hp|cv)'], ['rendimiento', 'rendimiento|eficiencia'],
-  ['presion', 'presion(?:es)?'], ['torque', 'momento(?: de (?:la )?fuerza| neto| total)?|torque|torca'],
+  ['presion', 'presion(?:es)?'],
   ['angulo', '(?:que |con que |cual es el |a que )?(?:angulo|inclinacion)|a cuantos grados'],
-  ['radio', 'radio'], ['diametro', 'diametro'], ['area', 'area|superficie|seccion'], ['densidad', 'densidad'], ['volumen', 'volumen'],
+  ['radio', 'radio'], ['diametro', 'diametro'], ['area', 'area|superficie|seccion|cuantos (?:m\\^2|metros cuadrados)'], ['densidad', 'densidad'], ['volumen', 'volumen|cuantos (?:litros|m\\^3|metros cubicos|cm\\^3)'],
   ['razon', 'cuantas veces|(?:que |cual es la )?relacion entre|que porcentaje|que (?:parte|fraccion)'], ['resorte', 'constante(?: elastica| del resorte)?'], ['estiramiento', '(?:cuanto (?:\\w+ )?(?:se )?)?(?:estir\\w+|alarg\\w+|comprim\\w+|deform\\w+)'],
   ['resistencia', 'resistencia(?: equivalente| total)?'], ['corriente', '(?:intensidad(?: de (?:la )?corriente)?|corriente)'], ['voltaje', 'voltaje|tension electrica|diferencia de potencial|cuantos voltios'],
-  ['longitud-onda', 'longitud de onda'], ['momento-lineal', 'cantidad de movimiento|momento lineal|impulso|momentum'], ['temperatura', 'temperatura'], ['caudal', 'caudal'],
+  ['temperatura', 'temperatura'], ['caudal', 'caudal'],
 ].map(([que, re], orden) => ({ que, orden, re: new RegExp(`(?<![a-z])(?:${re})`, 'g') }));
 
 const SIMBOLO = { v0: 'velocidad-inicial', vo: 'velocidad-inicial', vi: 'velocidad-inicial', vf: 'velocidad-final', v: 'velocidad', a: 'aceleracion', t: 'tiempo', d: 'distancia', x: 'distancia', h: 'altura', f: 'fuerza', m: 'masa', w: 'trabajo', r: 'radio', fr: 'fuerza-rozamiento', ec: 'energia-cinetica', ep: 'energia-potencial', em: 'energia-mecanica', q: 'calor', i: 'corriente' };
 
-const NOMBRE = 'velocidad(?:es)?|rapidez|aceleracion(?:es)?|desaceleracion|tiempo|distancia|altura|profundidad|fuerza|masa|peso|potencia|trabajo|energia(?: cinetica| potencial)?|presion|radio|diametro|longitud|largo|angulo|inclinacion|area|superficie|seccion|frecuencia|periodo|momento|torque|coeficiente|rozamiento|friccion|gravedad|resistencia|tension|voltaje|corriente|intensidad|carga|volumen|densidad|constante|rendimiento|temperatura|brazo';
+const NOMBRE = 'velocidad(?:es)?|rapidez|aceleracion(?:es)?|desaceleracion|tiempo|distancia|desplazamiento|recorrido|altura|profundidad|fuerza|masa|peso|potencia|trabajo|energia(?: cinetica| potencial)?|presion|radio|diametro|longitud|largo|angulo|inclinacion|area|superficie|seccion|frecuencia|periodo|momento|torque|coeficiente|rozamiento|friccion|gravedad|resistencia|tension|voltaje|corriente|intensidad|carga|volumen|densidad|constante|rendimiento|temperatura|brazo';
 const ADJETIVO = 'inicial|final|constante|total|maxima|minima|horizontal|vertical|media|angular|lineal|tangencial|neta|resultante|aplicada|normal|util|de (?:rozamiento|friccion|roce|frenado|lanzamiento|salida|inclinacion)|del? (?:auto|bloque|cuerpo|movil|objeto|tren|edificio|puente|piston|embolo|plano|la rampa|resorte|motor|mismo)|electrica|menor|mayor|chico|chica|grande';
 // «una fuerza de F1», «la masa es M2»: dato, no pregunta.
 const DADO = new RegExp(`\\b(?:${NOMBRE})(?: (?:${ADJETIVO}))* ?(?:,? ?(?:que )?(?:es|fue|era|sea|vale|mide|igual a|constante)(?: de)?|de|=|:)? ?(?:solo |unos |unas |apenas |aproximadamente |casi )?${MARCA}`, 'g');
-const FIJAS = /\b(?:a|con|de|su|la|una) (?:velocidad|rapidez|aceleracion|fuerza) (?:es |sea |se mantiene )?(?:constante|uniforme)|velocidad del? (?:sonido|luz)|sin (?:rozamiento|friccion|roce)|(?:despreci\w+|ignor\w+|no hay|sin considerar|sin tener en cuenta) (?:el |la |todo )?(?:rozamiento|friccion|roce|resistencia)(?: del aire)?|resistencia del aire|punto de apoyo|al mismo tiempo|en todo momento|en (?:ese|este|ningun|algun) momento|(?:en el|al) momento de|un momento|centro de (?:masa|gravedad)|energia (?:electrica )?(?:de|del) (?:la )?(?:ande|red)|caida libre|plano inclinado|tiempo despues/g;
+const FIJAS = /\b(?:a|con|de|su|la|una) (?:velocidad|rapidez|aceleracion|fuerza) (?:es |sea |se mantiene )?(?:constante|uniforme)|velocidad del? (?:sonido|luz)|sin (?:rozamiento|friccion|roce)|(?:despreci\w+|ignor\w+|no hay|sin considerar|sin tener en cuenta) (?:el |la |todo )?(?:rozamiento|friccion|roce|resistencia)(?: del aire)?|resistencia del aire|punto de apoyo|al mismo tiempo|en todo momento|en (?:ese|este|ningun|algun) momento|(?:en el|al) momento de|un momento|centro de (?:masa|gravedad)|energia (?:electrica )?(?:de|del) (?:la )?(?:ande|red)|caida libre|plano inclinado|(?<!cuanto )tiempo despues|por (?:la )?(?:conservacion de la )?energias?|usando (?:la )?(?:conservacion de la )?energias?|con (?:la )?conservacion de la energia/g;
+// «¿Cuál es el peso de 5 kg?»: 5 kg es la masa, y el peso es lo que se pide.
+const PIDE_PESO = /(?:\bcual (?:es|seria|sera)|\bcalcul\w*|\bhall\w*|\bdetermin\w*|\bcuanto (?:es|vale|seria)|\bdame|\bdecime|\baverigu\w*|\bencontr\w*|\bobten\w*) (?:el )?$/;
 
 // «a L2 de altura», «V1, la velocidad de un choque»: también son datos.
 const DADO_ATRAS = new RegExp(`${MARCA} de (?:altura|alto|largo|longitud|profundidad|distancia|ancho|radio|diametro|area|superficie|masa|peso|fuerza)\\b|(?<=V\\d+, )la velocidad (?:de|del|a)\\b|(?<=L\\d+, )la (?:distancia|altura) (?:de|del|entre|a)\\b|(?<=F\\d+, )la fuerza (?:de|del)\\b|(?<=M\\d+, )la masa (?:de|del)\\b`, 'g');
 // «energía cinética de M0 a V1»: una masa no es el valor de la energía, así que se pregunta.
-const DE_QUE = [[/^(?:velocidad|rapidez)/, 'VW'], [/^(?:des)?aceleracion|^gravedad/, 'A'], [/^tiempo|^periodo/, 'T'], [/^(?:distancia|altura|profundidad|radio|diametro|longitud|largo|brazo)/, 'L'], [/^(?:fuerza|rozamiento|friccion)/, 'FX'], [/^(?:trabajo|energia)/, 'E'], [/^potencia/, 'P'], [/^presion/, 'Q'], [/^(?:momento|torque)/, 'BT']];
+const DE_QUE = [[/^(?:velocidad|rapidez)/, 'VW'], [/^(?:des)?aceleracion|^gravedad/, 'A'], [/^tiempo|^periodo/, 'T'], [/^(?:distancia|desplazamiento|recorrido|altura|profundidad|radio|diametro|longitud|largo|brazo)/, 'L'], [/^(?:fuerza|rozamiento|friccion)/, 'FX'], [/^(?:trabajo|energia)/, 'E'], [/^potencia/, 'P'], [/^presion/, 'Q'], [/^(?:momento|torque)/, 'BT']];
 const compatible = m => { const letra = /([A-ZÑ])\d+$/.exec(m)?.[1], cual = DE_QUE.find(([re]) => re.test(m))?.[1]; return !letra || !cual || letra === 'X' || cual.includes(letra); };
-const sinDatos = frase => [DADO, DADO_ATRAS, FIJAS].reduce((t, re) => t.replace(re, m => (re !== DADO || compatible(m) ? ' '.repeat(m.length) : m)), frase);
+const sinDatos = frase => [DADO, DADO_ATRAS, FIJAS].reduce((t, re) => t.replace(re, (m, ...resto) => (re !== DADO || (compatible(m) && !(/^peso de M\d/.test(m) && PIDE_PESO.test(t.slice(0, resto.find(Number.isInteger))))) ? ' '.repeat(m.length) : m)), frase);
 
 const ORDEN = /\b(?:calcul\w*|hall\w*|determin\w*|encontr\w*|averigu\w*|obten\w*|indic\w*|resolv\w*|resuelv\w*|decime|dime|dame|digan|quiero saber|quisiera saber|necesito (?:saber|calcular|hallar)|me piden?|se pide|piden|pide|busc\w*|cual(?:es)? (?:es|son|sera|seria|fue|era))\b/;
 const INTERROGA = /\b(?:cual|cuanto|cuanta|cuantos|cuantas)\b|(?:^|[,.;] ?)(?:y )?(?:a |en |de )?donde\b|\bque (?:tan |tanta |tanto )?(?:velocidad|rapidez|aceleracion|tiempo|distancia|altura|fuerza|masa|peso|trabajo|potencia|energia|presion|momento|torque|frecuencia|periodo|angulo|alcance|rapido|alto|lejos|radio|tension|profundidad|calor|resistencia|corriente|voltaje|rendimiento|coeficiente|reaccion|espacio)/;
@@ -277,7 +284,7 @@ export function pedidos(s) {
   // «¿Qué presión hay en el fondo? La densidad del agua es 1000 kg/m³»: lo último es un dato.
   const DECLARA = /^\W*(?:[a-zñ]+ ){0,6}(?:es|son|vale|valen|sera|seria) (?:de |igual a )?[A-ZÑ]\d+\b/;
   if (lista.length > 1) lista = lista.filter((x, _, todas) => /¿/.test(x.bruto) || !DECLARA.test(x.bruto.slice(x.ref.fin, x.ref.hasta).trim()) || todas.every(y => DECLARA.test(y.bruto.slice(y.ref.fin, y.ref.hasta).trim())));
-  return lista.map(({ que, ref, bruto }) => ({ que, cola: bruto.slice(ref.fin, ref.hasta).trim(), antes: bruto.slice(0, ref.ini).trim(), frase: bruto }))
+  return lista.map(({ que, ref, bruto }) => ({ que, nombre: bruto.slice(ref.ini, ref.fin), cola: bruto.slice(ref.fin, ref.hasta).trim(), antes: bruto.slice(0, ref.ini).trim(), frase: bruto }))
     .filter(p => { const clave = `${p.que}|${p.cola}`; if (vistos.has(clave)) return false; vistos.add(clave); return true; });
 }
 
@@ -376,6 +383,8 @@ export function leer(texto) {
     if (otra?.dim && /^\s*(?:a|y|e|o|u|hasta|,|-)\s*$/.test(t.slice(q.hasta, otra.desde))) { Object.assign(q, { dim: otra.dim, unidad: otra.unidad, si: q.valor * (otra.valor ? otra.si / otra.valor : 1), heredada: true }); return; }
     // «va a 90»: esa «a» no es la aceleración.
     const esPreposicion = /[a-z]{2,} a(?: (?:unos|casi))?\s*$/.test(a) && !/\b(?:datos|con|kg|km|seg|min|metros|segundos) a\s*$/.test(a);
+    // «acelera a 2», «frena a 5 hasta parar»: en la escuela eso siempre son m/s² (y se avisa).
+    if (/\b(?:des)?(?:aceler(?:a|o|aba|ando)|fren(?:a|o|aba|ando)) (?:a|con)\s*$/.test(a) && !/^\s*(?:en|a los|al cabo)\b/.test(d) && !/^\s*[a-z]{1,3}\b(?<!\b(?:y|e|si|en|de|por|du|has|se|su))/.test(d)) { poner(q, 'aceleracion', 'm/s²'); return; }
     const rotulo = ROTULOS.find(r => r.re.test(a) && !(esPreposicion && r.dim === 'aceleracion')) ?? (/\b(?:lanz|tir[aoe]|arroj|dispar|pate)\w*(?: \w+){0,4} (?:con|a)\s*$/.test(a) && !/^\s*[a-z]/.test(d) ? { dim: 'velocidad', unidad: 'm/s' } : null);
     if (rotulo) { poner(q, rotulo.dim, rotulo.unidad); return; }
     if (/(?:coeficiente(?: \w+){0,5}|\bu|\bmu)\s*(?:=|:|de|es|es de)?\s*$/.test(a) && q.valor >= 0 && q.valor < 3) { q.dim = 'coeficiente'; }
@@ -413,13 +422,16 @@ export function leer(texto) {
     if (/^(?:tiempos|instantes|momentos|respuestas|soluciones|veces|mas|menos|segundos|metros|kilos|minutos|horas|dias|es|pasos|casos|preguntas|lados|sentidos|ejes|formas|maneras)$/.test(m[2])) { if (/^(?:veces)$/.test(m[2])) contadores.push({ n: nEn(m[1]), que: 'veces', marca: m[1] }); continue; }
     contadores.push({ n: nEn(m[1]), que: m[2], marca: m[1], pos: m.index, inofensivo: INOFENSIVO.test(m[2]) && !/^ (?:(?:\w+ )?de (?:masa )?M\d|que pesan|iguales|identic\w+|empuj\w+|tir\w+|juntas|levant\w+|carg\w+|sostien\w+)|\bcada (?:un[oa]|persona)/.test(s.slice(m.index + m[0].length)) });
   }
+  // «¿Hasta dónde llega?» de un tiro con ángulo es el alcance, no la altura.
+  const pide = pedidos(s), conAngulo = (datos.some(q => q.letra === 'G') || /\bhorizontal\b/.test(s)) && !/\bplano\b|\brampa\b|\bpendulo\b/.test(s);
+  for (const p of pide) if (conAngulo && p.que === 'altura-maxima' && /^hasta donde (?:\w+ )?(?:llega|alcanza)/.test(p.nombre)) p.que = 'alcance';
   const lectura = {
     t, s, datos: null, contadores, guarani,
     sueltos: datos.filter(q => q.dim === null),
     planeta: PLANETAS.find(p => p.re.test(t)) ?? null,
     trig: extra.trig, pi: extra.pi, raro: extra.raro, equivale: extra.equivale, sinRoz: LISO.test(s),
     relacion: /\b(?:doble|triple|mitad|cuadruple|tercera parte|cuarta parte|(?:X\d+|dos|tres|cuatro|cinco|seis|ocho|diez|varias|muchas) veces|tercio|(?:se )?(?:duplic|triplic|cuadruplic)\w*)\b/.test(s),
-    pide: pedidos(s),
+    pide,
     /** Datos de una magnitud, en orden de aparición. */
     de: letra => datos.filter(q => q.letra === letra && !q.ruido),
     /** Texto alrededor de un dato (con marcas). */

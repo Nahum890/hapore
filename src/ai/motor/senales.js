@@ -5,6 +5,13 @@
 // contestar otro problema parecido.
 const EXCEPTO = [
   [/\bT\d+ (?:despues|mas tarde)\b/g, ' '], [/\bdespues de (?:[a-z]+[aei]r(?:se|l[oa])? |T\d+|L\d+|recorrer L\d+|haber \w+(?: \w+){0,3}|que (?:pas\w+|transcurr\w+) T\d+)/g, ' '], [/\bhasta (?:que |)(?:se )?(?:para\w*|deten\w*|detien\w*|fren\w*|lleg\w*|toc\w*|ca[ei]\w*|quedar?)\b/g, ' '],
+  // «Va a 20 m/s. Entonces acelera…»: es el único movimiento del problema, no otra parte.
+  [/^((?:(?!\b[TLA]\d)[^.?])*(?:V\d+|\b(?:detenid|parad|quiet)\w+|\breposo\b)(?:(?!\b[VTLA]\d)[^.?])*[.,;] ?(?:y )?)(?:entonces|luego|despues|recien)\b/, '$1'],
+  [/\b(?:luego|despues) de (?:recorrer|avanzar|andar) [LT]\d+/g, ' '], [/\b(?:luego|despues|finalmente|entonces)\W*$/, ' '], [/\b(?:luego|despues) (?=(?:decime|dime|calcul\w*|hall\w*|determin\w*|indic\w*)\b)/g, ' '], [/\bcuanto tiempo despues\b/g, ' '],
+  // «Una persona parada» no es una parada en el camino; la cima de un plano no es una loma.
+  [/(?<=\b(?:esta|estaba|persona|mujer|senora|chica|nina|alumna) )paradas?\b/g, ' '], [/\bcima (?=de(?:l| un| una| la) (?:plano|rampa|tobogan|cuesta|pendiente|edificio|torre|arbol)\b)/g, ' '],
+  // «La velocidad del sonido es V0. ¿Cuánto tarda en recorrer L1?»: es un MRU común.
+  [/^(?!.*\b(?:eco|trueno|relampago|rayo|escuch\w+|oye|oyen|oir|oyo|ruido|grit\w+|golpe)\b)(.*)\bvelocidad del sonido\b/, '$1velocidad'],
   [/\b(?:por |al |del |de )?otro lado\b|\botra vez\b|\bde otra (?:forma|manera)\b/g, ' '], [/\b(?:altura|alcance) maxim[oa]\b|\bmaxim[oa] (?:altura|alcance)\b/g, ' '],
 ];
 

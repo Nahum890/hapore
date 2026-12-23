@@ -14,6 +14,8 @@ const MAGNITUD = '(?:energia|trabajo|velocidad|rapidez|aceleracion|fuerza|peso|m
 const DE_ENTRADA = new RegExp(`^(?:profe,? |hola,? )?(?:calculo (?:de|del) |hallar )?(?:la |el |mi )?${MAGNITUD}\\b`);
 
 const unidadDe = u => (u ? unidadPorNombre(u) ?? leerUnidad(limpiar(u)) : null);
+/** Un resultado, en la unidad base. Las temperaturas ya están en °C: no se multiplican. */
+const enBase = (valor, u) => (typeof u?.factor === 'number' ? valor * u.factor : valor);
 /** ¿Trae al menos una magnitud y pide algo? */
 export const esProblema = l => l.pide.length > 0 && (l.datos.some(q => q.dim && !q.ruido) || RELOJ.test(l.s));
 
@@ -212,7 +214,7 @@ const POR_LETRA = {
 const relativo = (a, b) => Math.abs(a - b) / Math.max(1e-12, Math.abs(b));
 /** ¿Lo que escribió es ese valor, redondeado como corresponde? */
 function coincide(q, valor, x) {
-  const base = x.unidad ? unidadDe(x.unidad) : null, real = q.dim && base ? valor * base.factor : valor, suyo = q.dim ? q.si : q.valor;
+  const base = x.unidad ? unidadDe(x.unidad) : null, real = q.dim ? enBase(valor, base) : valor, suyo = q.dim ? q.si : q.valor;
   const decimales = /,(\d+)/.exec(q.texto ?? '')?.[1].length ?? 0, medio = 0.5 * 10 ** -decimales * (q.dim && q.valor ? Math.abs(q.si / q.valor) : 1);
   const tol = Math.max(0.012 * Math.abs(real), Math.min(medio * 1.01, 0.05 * Math.abs(real)));
   return Math.abs(Math.abs(suyo) - Math.abs(real)) <= tol ? { signo: suyo * real >= 0 || real === 0, exacto: relativo(Math.abs(suyo), Math.abs(real)) <= 0.004 } : null;
@@ -220,7 +222,7 @@ function coincide(q, valor, x) {
 
 /** Pista: qué cuenta equivocada da justo ese número. [es, gn] o null. */
 function tropiezo(q, x, c) {
-  const base = x.unidad ? unidadDe(x.unidad) : null, real = Math.abs(q.dim && base ? x.valor * base.factor : x.valor), suyo = Math.abs(q.dim ? q.si : q.valor), k = suyo / real, es = (a, b) => relativo(a, b) < 0.012;
+  const base = x.unidad ? unidadDe(x.unidad) : null, real = Math.abs(q.dim ? enBase(x.valor, base) : x.valor), suyo = Math.abs(q.dim ? q.si : q.valor), k = suyo / real, es = (a, b) => relativo(a, b) < 0.012;
   if (es(k, 3.6) || es(k, 1 / 3.6)) return ['parece que quedó un pasaje de km/h a m/s sin hacer (o hecho al revés): se divide por 3,6', 'ha’ete opytáva km/h guive m/s peve ñemoambue: oñemboja’o 3,6 rehe'];
   if (es(k, 9.8) || es(k, 10)) return ['te quedó multiplicado por g una vez de más', 'reipuru g peteĩ jey hetave'];
   if (es(k, 1 / 9.8) || es(k, 0.1)) return ['parece que faltó multiplicar por g (9,8 m/s²): el peso no es lo mismo que la masa', 'ha’ete ofaltáva multiplica g rehe (9,8 m/s²): peso ndaha’éi masa'];
@@ -232,7 +234,7 @@ function tropiezo(q, x, c) {
   // Probar la misma cuenta con un signo cambiado, con seno por coseno o dividiendo al revés.
   const ult = c.pasos.find(y => y.sim === x.sim), rhs = ult?.formula.split(' = ').slice(1).join(' = ');
   if (!rhs) return null;
-  const probar = otro => { const n = evaluar(otro, c.v); return Number.isFinite(n) && relativo(Math.abs(n) * (q.dim && base ? base.factor : 1), suyo) < 0.012; };
+  const probar = otro => { const n = evaluar(otro, c.v); return Number.isFinite(n) && relativo(q.dim ? enBase(Math.abs(n), base) : Math.abs(n), suyo) < 0.012; };
   if (/[+−]/.test(rhs) && probar(rhs.replace(/[+−]/g, s => (s === '+' ? '−' : '+')))) return ['parece un signo cambiado: fijate si eso suma o resta', 'ha’ete signo oñemoambuéva: ehecha ojoapýpa térã ojeipe’a'];
   if (/sen|cos/.test(rhs) && probar(rhs.replace(/sen|cos/g, s => (s === 'sen' ? 'cos' : 'sen')))) return ['parece que usaste seno donde va coseno (o al revés)', 'ha’ete reipurúva seno oĩháme coseno (térã al revés)'];
   if (/f_\{r\}|− /.test(rhs)) for (const s of Object.keys(c.v)) if (s !== '$trig' && rhs.includes(s) && probar(rhs.split(` − ${s}`).join(''))) return [`parece que no tuviste en cuenta ${s}`, `ha’ete nderereguerahái cuenta-pe ${s}`];
@@ -328,6 +330,11 @@ function otraUnidad(m, previo, lang) {
   if (!x) return null;
   const resto = m.t.replace(RELLENO, ' ').replace(/[^a-z/]+/g, ' ').trim().split(' ').filter(w => w && leerUnidad(w)?.dim !== u.dim && w.length > 2);
   if (resto.length > 1) return null;
+  // «¿Y en kelvin?»: las temperaturas no cambian multiplicando.
+  if (u.dim === 'temperatura') {
+    const cuentas = { K: `${conUnidad(x.valor, '°C')} + 273,15 = ${conUnidad(x.valor + 273.15, 'K')}`, F: `${conUnidad(x.valor, '°C')} × 1,8 + 32 = ${conUnidad(x.valor * 1.8 + 32, '°F')}` };
+    return cuentas[u.factor] && x.unidad === '°C' ? { estado: 'unidad', r, message: `${lang === 'es' ? 'Es la misma temperatura, en otra escala' : 'Ha’e temperatura peteĩchaite, ambue escala-pe'}: ${x.sim} = ${cuentas[u.factor]}.` } : null;
+  }
   const eq = m.equivale.find(e => e.de.ver === u.ver), base = unidadDe(x.unidad), factor = (eq?.factor ?? u.factor) / base.factor, valor = x.valor / factor, es = lang === 'es', L = par => (es ? par[0] : par[1]);
   const cuenta = factor >= 1 ? `${conUnidad(x.valor, x.unidad)} ÷ ${ver(factor, 4)}` : `${conUnidad(x.valor, x.unidad)} × ${ver(1 / factor, 4)}`;
   return { estado: 'unidad', r, message: `${es ? 'Es lo mismo, en otra unidad' : 'Ha’e peteĩcha, ambue unidad-pe'}: ${L(x.que)}.\n\n${factor >= 1 ? `1 ${u.ver} = ${conUnidad(factor, x.unidad, 4)}` : `1 ${x.unidad} = ${conUnidad(1 / factor, u.ver, 4)}`}\n${x.sim} = ${cuenta} = ${conUnidad(valor, u.ver, 3)}` };

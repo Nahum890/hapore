@@ -156,6 +156,7 @@ export function presion(l) {
   if (/prensa|hidraul|pistones|embolos|profundidad|sumerg|\bbuzo\b|liquido|\bagua\b|gas\b|globo/.test(l.s) && !/chorro|manguera/.test(l.s)) return null;
   if (S.length > 1 || Fs.length + Ms.length > 1 || Qs.length > 1) return duda('hidrostatica', 'hay dos situaciones en el enunciado: preguntame una por vez', 'oĩ mokõi situación: eporandu peteĩ teĩ');
   const c = new Cuaderno(l, 'pascal', ['presión', 'presión']);
+  c.maneja.add('cada');
   const patas = l.contadores.find(x => /^(?:patas|pies|ruedas|apoyos|neumaticos|cubiertas|tacos|tacones|zapatos|piernas|esquis)$/.test(x.que)), otro = l.contadores.find(x => x !== patas);
   if (otro) return null;
   const ANG = /angulo|grados|inclin/.test(l.s); if (ANG) return null;
@@ -182,6 +183,9 @@ const DENSIDADES = [
   { re: /agua (?:de|del) mar|agua salada|\boceano\b/, v: 1030, es: 'densidad del agua de mar', gn: 'y mar-pegua densidad' }, { re: /\bmercurio\b/, v: 13600, es: 'densidad del mercurio', gn: 'mercurio densidad' },
   { re: /\bagua\b|pileta|piscina|\blago\b|\brio\b|tanque|aljibe|\bpozo\b|laguna|arroyo|represa/, v: 1000, es: 'densidad del agua', gn: 'y densidad' },
 ];
+
+/** El líquido que nombra el enunciado: { v, es, gn } o null. */
+export const liquido = l => (/aceite|alcohol|nafta|leche|\bmiel\b/.test(l.s) ? null : DENSIDADES.find(x => x.re.test(l.s) && !(x.v === 13600 && l.planeta)) ?? null);
 
 export function hidrostatica(l) {
   const Ds = l.de('D'), Ls = l.de('L'), Qs = l.de('Q'), Ss = l.de('S');
@@ -216,6 +220,7 @@ export function empuje(l) {
   if (!/empuje/.test(l.s) && !pide(l, /^empuje$/)) return null;
   if (m) c.sobraDato(m, 'Para el empuje no importa la masa: cuenta el volumen sumergido.', 'Empuje-pe g̃uarã masa ndojepapái: ojepapa volumen sumergido.'); if (F) return null;
   if (/mitad|parte|tercio|cuarta/.test(l.s)) return duda('arquimedes', 'está sumergido solo en parte: decime el volumen que queda bajo el agua', 'oñapymi peteĩ pehẽngue año: ere volumen opytáva y guýpe');
+  c.maneja.add('nave'); // un globo quieto también flota
   if (D) { if (/densidad (?:del? )?(?:cuerpo|objeto|bloque|madera|hierro|metal|corcho)/.test(l.antes(D, 60))) return duda('arquimedes', 'esa densidad es la del cuerpo; para el empuje hace falta la del líquido', 'upe densidad ha’e cuerpo mba’e; empuje-pe g̃uarã oñekotevẽ líquido mba’e'); c.dato('ρ', D, 'kg/m³'); } else { const d = DENSIDADES.find(x => x.re.test(l.s)); if (!d) return falta('arquimedes', ['la densidad del líquido', 'líquido densidad']); c.fija('ρ', d.v, 'kg/m³', [d.es, d.gn]); }
   c.dato('V', U, 'm³'); ponerG(c, l);
   c.paso('E', 'ρ · g · V', 'N', { porque: ['El empuje es el peso del líquido que desaloja.', 'Empuje ha’e líquido ombotapykuéva peso.'] }); c.resultado('E', ['el empuje', 'empuje'], 'N');

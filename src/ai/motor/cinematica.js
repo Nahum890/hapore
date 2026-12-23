@@ -8,7 +8,7 @@ import { Cuaderno, G, duda, falta, imposible, simular, ver } from './nucleo.js';
 export const REPOSO_FINAL = /(?:hasta|queda\w*|llega\w*|volver|vuelve) (?:a |al |en |quedar en |estar en |llegar al |el )*reposo/;
 export const REPOSO = /\breposo\b|(?:parte|arranca|sale|empieza|comienza|estaba|esta|estando|desde) (?:de |del |desde )?(?:estar )?(?:parad[oa]|detenid[oa]|quiet[oa]|cero)\b|(?:inicialmente|que esta|estaba) (?:parad[oa]|detenid[oa]|quiet[oa])|velocidad inicial (?:es |de )?(?:cero|nula)|\b(?:arranca|arranco|parte|sale|despega) con (?:una )?aceleracion\b|semaforo (?:se pone|da|cambia|esta)(?: \w+){0,2} verde|se encuentra (?:parad|detenid|quiet)[oa]|\b(?:detenid|parad|quiet)[oa]s?\b(?=[^.;?]{0,60}?\b(?:acelera|arranca|arranco|sale|salio|parte|avanza|empieza a|comienza a|se pone en)\b)/;
 export const FRENA = /\bfren\w*|\bdesaceler\w*|\bdetien\w*|\bdeten(?!id)\w*|\b(?:qued\w+|termin\w+|acab\w+|hasta estar) (?:\w+ )?detenid[oa]|disminuy\w* (?:su |la )?velocidad|reduc\w* (?:su |la )?velocidad|pierde velocidad|\bparar\w*\b|hasta que para\b|\bse para\b/;
-export const HASTA_PARAR = /(?:hasta|para|en|al|antes de|y|que) (?:que )?(?:\w+ )?(?:se )?(?:deten\w+|detien\w+|parar(?:se)?\b|para\b(?=\s*(?:$|[.,;:?!)]|en\b|a los\b|despues\b|por completo\b|del todo\b|sol[oa]\b|y\b))|frenar? (?:por completo|del todo|totalmente)|quedar(?:se)? (?:quiet|parad)\w+)|se (?:detiene|detuvo|para)\b|(?:queda|quedo|termina|termino|acaba|acabo) (?:quiet|parad|detenid|muert|clavad)\w+|\b(?:lo|la|los|las) (?:detiene|detuvo|para|paro|frena|freno) en\b|\b(?:a|hasta) (?:cero|0)\b(?! ?°)|detenerse|detenerlo|pararse|\bpara (?:por completo|del todo)|distancia de frenado|tiempo de frenado/;
+export const HASTA_PARAR = /(?:hasta|para|en|al|antes de|y|que) (?:que )?(?:\w+ )?(?:se )?(?:deten\w+|detien\w+|parar(?:se)?\b|para\b(?=\s*(?:$|[.,;:?!)]|en\b|a los\b|despues\b|por completo\b|del todo\b|sol[oa]\b|y\b))|frenar? (?:por completo|del todo|totalmente)|quedar(?:se)? (?:quiet|parad)\w+)|se (?:detiene|detuvo|para)\b|\b(?:tard\w+|demor\w+) en (?:fren|par|deten)ar?(?:se)?\b|(?:queda|quedo|termina|termino|acaba|acabo) (?:quiet|parad|detenid|muert|clavad)\w+|\b(?:lo|la|los|las) (?:detiene|detuvo|para|paro|frena|freno) en\b|\b(?:a|hasta) (?:cero|0)\b(?! ?°)|detenerse|detenerlo|pararse|\bpara (?:por completo|del todo)|distancia de frenado|tiempo de frenado/;
 // «Frena en 4 s», «frena en 50 m»: lo que tarda o recorre hasta detenerse.
 export const FRENA_EN = /\bfren(?:a|an|o|ó|aron|ando|ar|as)\b(?: \w+){0,3}? en(?: (?:solo|solamente|apenas|unos|un|una distancia de|un tiempo de|total|menos de|casi)){0,2} [TL]\d/;
 const ACELERA = /\bacelera(?!cion)\w*|\bpasa de V\d+ a V\d+|\baumenta\w* (?:su |la )?velocidad|velocidad (?:aumenta|crece)|gana velocidad/;
@@ -152,11 +152,15 @@ export function encuentro(l) {
     if (d && demora) {
       // Uno sale más tarde: mientras tanto el otro ya avanzó.
       const D = c.dato('d', d, 'm'), tv = c.dato('t_{v}', t, 's', { nota: ['lo que demora en salir el otro', 'ambue odemoráva osẽ hag̃ua'] });
-      const p = /\bprimer[oa]\b(?! \w+ a V)(?!.*\b(?:segund|otr)[oa]\b)/.test(l.antes(t, 60)) ? 2 : 1;
+      // «El primero sale 1 h después»: ahí el que esperó es el primero. («Sale de la primera a V1 y, 1 h después…», no.)
+      const p = /\bel primero\b(?!.*V\d)(?!.*\b(?:segund|otr)[oa]\b)/.test(l.antes(t, 60)) || /^\W*(?:despues|mas tarde|luego) (?:sale|parte|arranca) el primero\b/.test(l.despues(t, 45)) ? 2 : 1;
       c.paso('x_{0}', `v_{${p}} · t_{v}`, 'm', { porque: ['Lo que ya recorrió el que salió antes.', 'Oguatámava osẽ ypýva.'] });
       if (c.v['x_{0}'] >= D) return null;
       const T = c.paso('t', '(d − x_{0}) / (v_{1} + v_{2})', 's', { porque: ['Van uno hacia el otro: las velocidades se suman.', 'Oho ojovái: velocidad-kuéra ojejoapy.'] });
-      if (pideT || !pideD) c.resultado('t', ['el tiempo desde que sale el segundo', 'tiempo osẽ guive mokõiha'], 's');
+      // «¿Cuánto después de que salió el primero?»: se cuenta también lo que esperó el otro.
+      const desdePrimero = /(?:salida|sali\w+|sal\w+|parti\w+|arranc\w+)(?: \w+){0,2} primer[oa]?\b/.test(l.pide.map(q => q.cola).join(' '));
+      if ((pideT || !pideD) && desdePrimero) { c.paso('t_{1}', 't + t_{v}', 's', { porque: ['El primero ya llevaba ese tiempo andando.', 'Peteĩha oguatáma kuri upe tiempo.'] }); c.resultado('t_{1}', ['el tiempo desde que salió el primero', 'tiempo osẽ guive peteĩha'], 's'); }
+      else if (pideT || !pideD) c.resultado('t', ['el tiempo desde que sale el segundo', 'tiempo osẽ guive mokõiha'], 's');
       if (pideD) { c.paso(`x_{${p}}`, `v_{${p}} · (t + t_{v})`, 'm'); c.resultado(`x_{${p}}`, ['la distancia desde donde salió el primero', 'distancia osẽ haguégui peteĩha'], 'm'); }
       c.prueba('lo que recorre cada uno suma la distancia total', 'oguatáva káda peteĩ ombojoapýramo ome’ẽ distancia', (p === 1 ? v1 : v2) * (T + tv) + (p === 1 ? v2 : v1) * T, D);
       return c;
@@ -334,7 +338,7 @@ export function mruv(l) {
   if (vs.length > 2 || ts.length > 1 || ls.length > 1 || as.length > 1) return duda('mruv', 'hay varios datos de la misma clase y no estoy seguro de cuál va en cada parte', 'oĩ heta dato peteĩchagua ha ndaikuaaporãi mava oho káda hendápe');
   if (frena && acelera && ACELERA.test(l.s) && !/desaceler/.test(l.s)) return duda('mruv', 'el enunciado tiene una parte en que acelera y otra en que frena: pasame una por vez', 'enunciado oguereko oacelera ha ofrena: eme’ẽ chéve peteĩ teĩ');
   if (/(?:tiempo|distancia) de reaccion|reacciona/.test(l.s)) return duda('mruv', 'hay un tiempo de reacción antes de frenar: calculá por separado ese tramo a velocidad constante', 'oĩ tiempo de reacción ofrena mboyve: ekalkula aparte upe tramo');
-  if (l.contadores.length || /\b(?:dos|ambos) (?:autos|moviles|trenes|ciclistas|motos)/.test(l.s)) return null;
+  if (l.contadores.length || /\b(?:dos|ambos) (?:autos|moviles|trenes|ciclistas|motos)/.test(l.s) || persecucion(l)?.resultados) return null;
   const rol = velocidades(l, vs);
   if (!rol) return duda('mruv', 'no distingo cuál es la velocidad inicial y cuál la final', 'ndaikuaái máva velocidad inicial ha máva final');
   const c = new Cuaderno(l, 'mruv', null);
@@ -364,7 +368,7 @@ export function mruv(l) {
   else if (reposo) c.fija('v_{0}', 0, 'm/s', ['parte del reposo', 'osẽ reposo-gui']);
   const parte = !rol.final && rol.inicial ? FRACCION.exec(l.s) : null;
   if (rol.final) c.dato('v', rol.final, 'm/s');
-  else if (parte) { const [k, es, gn] = CUANTO_QUEDA[parte.slice(1).find(Boolean)]; c.fija('v', rol.inicial.si * k, 'm/s', [`${es} de la inicial`, `velocidad inicial ${gn}`]); c.maneja.add('parte'); c.maneja.add('comparar'); }
+  else if (parte) { const [k, es, gn] = CUANTO_QUEDA[parte.slice(1).find(Boolean)]; c.fija('v', rol.inicial.si * k, 'm/s', [`${es} de la inicial`, `velocidad inicial ${gn}`]); c.maneja.add('parte'); c.maneja.add('comparar'); c.relacion = true; }
   else if (parar && frena) c.fija('v', 0, 'm/s', ['se detiene', 'opyta']);
   else if (FRENA_EN.test(l.s) && rol.inicial && !as[0] && !pideAlgo(l, /^velocidad/)) {
     c.fija('v', 0, 'm/s', ['se detiene', 'opyta']);

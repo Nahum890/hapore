@@ -4,6 +4,7 @@
 // cada carga. Si no queda claro, se pregunta.
 import { Cuaderno, duda, falta, imposible, ver } from './nucleo.js';
 import { gravedadDe, ponerG } from './cinematica.js';
+import { pesoDeLaBarra } from './mas.js';
 
 const pide = (l, re) => l.pide.some(p => re.test(p.que));
 const TABLON = 'palo|vara|tacuara|cana|viga|barra|barrilla|tabla|tablon|palanca|subibaja|balancin|regla|puente|puentecito|tirante|varilla|escalera|andamio|estante|barreta|pasarela|remo|listón|liston';
@@ -93,6 +94,7 @@ export function momento(l) {
 const CONTEXTO_PALANCA = /subibaja|sube y baja|balancin|\bpalanca\b|barreta|carretilla|\bequilibr\w+|punto de apoyo|\bbalanza\b|\bpivote\b|\bfulcro\b|apoyad[oa] en (?:el|su) (?:centro|medio)/;
 
 export function palanca(l) {
+  if (pesoDeLaBarra(l)) return null; // el único peso es el de la barra: lo ve barraConPeso
   const cargas0 = l.datos.filter(q => 'MF'.includes(q.letra)), ls = l.de('L');
   if (!CONTEXTO_PALANCA.test(l.s) || !l.datos.every(q => 'MFL'.includes(q.letra)) || !cargas0.length || !ls.length) return null;
   if (/\bdos apoyos\b|apoyos\b|cada apoyo|entre dos|en sus extremos|fuerzas? paralelas|resultante/.test(l.s)) return null;
