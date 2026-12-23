@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CONCEPT_OPTIONS, SCENARIOS, buildDefaultHints, computeAnswer, createCustomExercise, deleteCustomExercise } from '../utils/customExercises.js';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
+import { revisarEnunciado } from '../teacher/revisarEnunciado.js';
+import { Notice } from '../ui/kit.jsx';
 
 const DIFFICULTIES = [
   { value: 'básico', key: 'custom.basic' },
@@ -26,6 +28,7 @@ export default function CustomExerciseForm({ exercises, onChange }) {
   const [hints, setHints] = useState(['', '', '', '']);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(false);
+  const [ojo, setOjo] = useState(null);
 
   const option = CONCEPT_OPTIONS.find(item => item.value === form.conceptValue);
 
@@ -43,6 +46,7 @@ export default function CustomExerciseForm({ exercises, onChange }) {
 
   const update = (field) => (event) => {
     setCreated(false);
+    setOjo(null);
     setForm((prev) => ({ ...prev, [field]: event.target.value }));
   };
 
@@ -50,12 +54,16 @@ export default function CustomExerciseForm({ exercises, onChange }) {
     setHints((prev) => prev.map((text, position) => (position === index ? event.target.value : text)));
   };
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     setError('');
     setCreated(false);
     if (!form.question.trim()) { setError(t('custom.errQuestion')); return; }
     if (!Number.isFinite(previewAnswer)) { setError(t('custom.errCalc')); return; }
+    // La primera vez avisa si el enunciado no da esa respuesta; si la docente insiste, se guarda.
+    const problema = ojo ? null : await revisarEnunciado({ question: form.question, conceptValue: form.conceptValue, values: form, respuesta: previewAnswer, unidad: option?.unit });
+    if (problema) { setOjo(problema); return; }
+    setOjo(null);
     const exercise = createCustomExercise({ ...form, conceptValue: form.conceptValue, hints });
     if (!exercise) { setError(t('custom.errCreate')); return; }
     setCreated(true);
@@ -119,8 +127,9 @@ export default function CustomExerciseForm({ exercises, onChange }) {
           ))}
         </details>
         {error && <p className="field-error" role="alert">{error}</p>}
+        {ojo && <Notice tone="casi" live><p>{t(ojo.clave, ojo.datos)}</p></Notice>}
         {created && <p className="field-help" role="status">{t('custom.saved')}</p>}
-        <button type="submit" className="btn btn-primary">{t('custom.save')}</button>
+        <button type="submit" className="btn btn-primary">{t(ojo ? 'custom.guardarIgual' : 'custom.save')}</button>
       </form>
       {exercises.length > 0 && (
         <div className="teacher-block">

@@ -44,8 +44,10 @@ export function computeAnswer(conceptValue, { v0, angle, gravity, targetDistance
     const speed = Number(v0);
     const target = Number(targetDistance);
     if (!(speed > 0) || !(target > 0)) return null;
-    const ratio = Math.max(-1, Math.min(1, (target * g) / (speed * speed)));
-    return round2((Math.asin(ratio) / 2) * (180 / Math.PI));
+    const ratio = (target * g) / (speed * speed);
+    // Más lejos de lo que llega a 45°: no hay ningún ángulo que sirva.
+    if (ratio > 1 + 1e-9) return null;
+    return round2((Math.asin(Math.min(1, ratio)) / 2) * (180 / Math.PI));
   }
   const speed = Number(v0);
   const ang = Number(angle);

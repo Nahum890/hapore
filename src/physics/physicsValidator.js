@@ -33,6 +33,13 @@ export function validateAnswer(expected, studentAnswer, options = {}) {
   };
 }
 
+// Dos ángulos que suman 90° llegan a la misma distancia: los dos están bien, salvo que se pida uno.
+const PIDE_UNO = /\b(?:menor|mayor|m[aá]s (?:chico|grande|bajo|alto)|michĩ|tuichav)/i;
+
 export function validateExercise(exercise, studentAnswer) {
-  return validateAnswer(exercise.correctAnswer, studentAnswer, { unit: exercise.unit, tolerance: exercise.tolerance ?? DEFAULT_TOLERANCE });
+  const opciones = { unit: exercise.unit, tolerance: exercise.tolerance ?? DEFAULT_TOLERANCE };
+  const resultado = validateAnswer(exercise.correctAnswer, studentAnswer, opciones);
+  if (resultado.correct || exercise.unit !== '°' || !(exercise.values?.targetDistance > 0) || PIDE_UNO.test(exercise.question ?? '')) return resultado;
+  const elOtro = validateAnswer(90 - toNumber(exercise.correctAnswer), studentAnswer, opciones);
+  return elOtro.correct ? elOtro : resultado;
 }
