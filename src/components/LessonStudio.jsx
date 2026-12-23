@@ -11,11 +11,12 @@ import {
 } from '../utils/lessons.js';
 import { SlideView, slideSummary } from './LessonSlides.jsx';
 import './Aula.css';
+import '../teacher/diapositivas.css';
 
 const typeLabel = (type, t) => t(`lesson.type.${type}`);
 const formatDate = iso => { try { return new Date(iso).toLocaleDateString('es-PY', { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
 
-function LessonList({ lessons, syncPending = 0, exercises, onCreate, onCreateGuided, onEdit, onPresent, onDuplicate, onDelete, onCreateGroup }) {
+function LessonList({ lessons, syncPending = 0, conCuenta = true, exercises, onCreate, onCreateGuided, onEdit, onPresent, onDuplicate, onDelete, onCreateGroup }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [confirmId, setConfirmId] = useState(null);
@@ -76,9 +77,8 @@ function LessonList({ lessons, syncPending = 0, exercises, onCreate, onCreateGui
   };
 
   return <section className="card teacher-tool-panel lesson-list-panel" aria-labelledby="lesson-list-title">
-    <span className="panel-eyebrow">{t('lesson.eyebrow')}</span>
     <h2 id="lesson-list-title">{t('lesson.myLessons')}</h2>
-    {isCloudConfigured() && <span className={'chip teacher-sync-chip' + (syncPending ? ' is-pending' : '')} role="status">{syncPending ? '⏳ ' : '☁️ '}{t(syncPending ? 'teacherSync.pending' : 'teacherSync.saved')}</span>}
+    {conCuenta && lessons.length > 0 && isCloudConfigured() && <span className={'chip teacher-sync-chip' + (syncPending ? ' is-pending' : '')} role="status">{t(syncPending ? 'teacherSync.pending' : 'teacherSync.saved')}</span>}
     <p className="teacher-note">{t('lesson.intro')}</p>
     <div className="aula-guided-template">
       <div><strong>{t('lesson.guidedQ')}</strong><p>{t('lesson.guidedText')}</p></div>
@@ -88,7 +88,7 @@ function LessonList({ lessons, syncPending = 0, exercises, onCreate, onCreateGui
       <label className="teacher-field">{t('lesson.newName')}
         <input className="quiz-input" value={title} onChange={event => setTitle(event.target.value)} maxLength={80} />
       </label>
-      <button type="submit" className="btn btn-primary">{t('lesson.create')}</button>
+      <button type="submit" className="btn btn-secondary">{t('lesson.create')}</button>
     </form>
     {lessons.length === 0
       ? <p className="field-help">{t('lesson.empty')}</p>
@@ -100,7 +100,7 @@ function LessonList({ lessons, syncPending = 0, exercises, onCreate, onCreateGui
             {lesson.description && <p className="lesson-item-description">{lesson.description}</p>}
           </div>
           <div className="lesson-item-actions">
-            <button type="button" className="btn btn-primary" onClick={() => onPresent(lesson.id, 0)} disabled={!lesson.slides.length}>{t('lesson.present')}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => onPresent(lesson.id, 0)} disabled={!lesson.slides.length}>{t('lesson.present')}</button>
             <button type="button" className="btn btn-secondary" onClick={() => onEdit(lesson.id)}>{t('lesson.edit')}</button>
             <button type="button" className="btn btn-secondary" onClick={() => onDuplicate(lesson.id)}>{t('lesson.duplicate')}</button>
             <button type="button" className="btn btn-secondary" aria-expanded={shareLessonId === lesson.id} onClick={() => openShare(lesson)} disabled={!lesson.slides.length}>{t('teacher.lessonShare')}</button>
@@ -117,14 +117,14 @@ function LessonList({ lessons, syncPending = 0, exercises, onCreate, onCreateGui
                   {shareGroups.map(group => <option key={group.id} value={group.id}>{group.title} · {group.code}</option>)}
                 </select>
               </label>
-              <button type="button" className="btn btn-primary" onClick={() => sendToGroup(lesson)} disabled={!shareGroupId || shareBusy}>
+              <button type="button" className="btn btn-secondary" onClick={() => sendToGroup(lesson)} disabled={!shareGroupId || shareBusy}>
                 {t(shareBusy ? 'teacher.lessonShareSending' : 'teacher.lessonShareSend')}
               </button>
               <button type="button" className="btn btn-secondary" onClick={loadGroups} disabled={shareBusy}>{t('teacher.lessonShareRefresh')}</button>
             </div>}
             {!shareLoading && shareGroups.length === 0 && <div className="lesson-share-empty">
               <p className="field-help">{isCloudConfigured() ? t('teacher.lessonShareNoGroups') : t('teacher.lessonShareNeedsCloud')}</p>
-              <button type="button" className="btn btn-primary" onClick={onCreateGroup}>{t('teacher.goCreateGroup')}</button>
+              <button type="button" className="btn btn-secondary" onClick={onCreateGroup}>{t('teacher.goCreateGroup')}</button>
               {isCloudConfigured() && <button type="button" className="btn btn-secondary" onClick={loadGroups}>{t('teacher.lessonShareRefresh')}</button>}
             </div>}
             {shareError && <p className="field-error" role="alert">{shareError}</p>}
@@ -260,7 +260,7 @@ function LessonEditor({ lesson, exercises, concepts, onChange, onBack, onPresent
             <button type="button" className="btn btn-secondary" onClick={() => onPresent(selectedIndex)}>{t('lesson.presentFrom')}</button>
           </div>
           <SlideEditor slide={current} exercises={exercises} concepts={concepts} onChange={updateCurrent} />
-          <div className="projector-preview" aria-live="polite">
+          <div className="projector-preview te-oscuro" aria-live="polite">
             <span className="projector-preview-label">{t('lesson.preview')}</span>
             <SlideView slide={current} exercises={exercises} concepts={concepts} showAnswer={false} />
           </div>
@@ -306,7 +306,7 @@ export function Presenter({ lesson, startAt = 0, exercises, concepts, onExit }) 
     } catch { /* El navegador puede no permitir pantalla completa. */ }
   };
 
-  return <div ref={stageRef} className="projector-stage lesson-stage" role="dialog" aria-modal="true" aria-label={t('lesson.projection', { title: lesson.title })}>
+  return <div ref={stageRef} className="projector-stage lesson-stage te-oscuro" role="dialog" aria-modal="true" aria-label={t('lesson.projection', { title: lesson.title })}>
     <div className="projector-stage-toolbar">
       <span>{lesson.title} · {index + 1} / {total}</span>
       <span className="lesson-stage-actions">
@@ -325,7 +325,7 @@ export function Presenter({ lesson, startAt = 0, exercises, concepts, onExit }) 
   </div>;
 }
 
-export default function LessonStudio({ exercises: exercisesProp, onCreateGroup }) {
+export default function LessonStudio({ exercises: exercisesProp, conCuenta = true, onCreateGroup }) {
   const { language } = useTranslation();
   const exercises = useMemo(() => (exercisesProp ?? exerciseCatalog).map(item => localizeCatalogItem(item, language)), [exercisesProp, language]);
   const concepts = useMemo(() => conceptCatalog.map(item => localizeCatalogItem(item, language)), [language]);
@@ -360,7 +360,7 @@ export default function LessonStudio({ exercises: exercisesProp, onCreateGroup }
   };
   const createGuided = () => {
     const practice = exercises.find(item => item.id === 'ew-02') ?? exercises[0];
-    const lesson = saveLesson(createGuidedLesson('Movimiento parabólico · clase guiada', { practiceExerciseId: practice?.id ?? '' }));
+    const lesson = saveLesson(createGuidedLesson('Movimiento parabólico: clase guiada', { practiceExerciseId: practice?.id ?? '' }));
     refresh();
     setEditingId(lesson.id);
   };
@@ -376,6 +376,7 @@ export default function LessonStudio({ exercises: exercisesProp, onCreateGroup }
         : <LessonList
           lessons={lessons}
           syncPending={syncPending}
+          conCuenta={conCuenta}
           exercises={exercises}
           onCreateGroup={onCreateGroup}
           onCreate={create}

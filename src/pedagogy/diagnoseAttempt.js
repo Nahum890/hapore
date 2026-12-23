@@ -29,8 +29,8 @@ const MESSAGES = {
     jopara: 'Remoĩ velocidad inicial completa. Emultiplica seno del ángulo reheve reguereko hag̃ua parte vertical añoite.',
   },
   impulso_no_altura: {
-    es: 'Ese es el impulso vertical inicial, no la altura. Falta elevarlo al cuadrado y dividir entre 2 veces la gravedad.',
-    jopara: 'Upéva ha\'e impulso vertical inicial, ndaha\'éi altura. Ofalta: ejapo cuadrado ha edividi 2 · g-pe.',
+    es: 'Esa es la velocidad vertical inicial, no la altura. Falta elevarlo al cuadrado y dividir entre 2 veces la gravedad.',
+    jopara: 'Upéva ha\'e velocidad vertical ñepyrũgua, ndaha\'éi altura. Ofalta: ejapo cuadrado ha edividi 2 · g-pe.',
   },
   alcance_no_altura: {
     es: 'Ese resultado es el alcance horizontal, no la altura máxima. Son dos fórmulas distintas.',

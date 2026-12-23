@@ -97,7 +97,7 @@ export default function CustomExerciseForm({ exercises, onChange }) {
             <input className="quiz-input" type="number" step="0.1" min="1" value={form.gravity} onChange={update('gravity')} required />
           </label>
         </div></div></div>
-        <p className="custom-exercise-preview" aria-live="polite">{t('custom.previewAnswer')} <strong>{Number.isFinite(previewAnswer) ? previewAnswer : '—'} {option?.unit}</strong><small>{t('custom.onlyTeacher')}</small></p>
+        <p className="custom-exercise-preview" aria-live="polite">{t('custom.previewAnswer')} <strong>{Number.isFinite(previewAnswer) ? String(previewAnswer).replace('.', ',') : '—'} {option?.unit}</strong><small>{t('custom.onlyTeacher')}</small></p>
         <details className="custom-exercise-context"><summary>{t('custom.moreOptions')}</summary>
           <label className="teacher-field">{t('custom.scenario')}
             <select value={form.scenario} onChange={update('scenario')}>
@@ -130,7 +130,7 @@ export default function CustomExerciseForm({ exercises, onChange }) {
               <li key={item.id} className="aula-item custom-exercise-item">
                 <div><span className="chip chip-topic">{scenarioLabel(item.scenario)}</span> <span className="chip chip-difficulty">{item.difficulty}</span></div>
                 <p>{item.question}</p>
-                <small>{t('custom.previewAnswer')} {item.correctAnswer} {item.unit}</small>
+                <small>{t('custom.previewAnswer')} {String(item.correctAnswer).replace('.', ',')} {item.unit}</small>
                 <button type="button" className="btn btn-secondary" onClick={() => remove(item.id)}>{t('lesson.delete')}</button>
               </li>
             ))}

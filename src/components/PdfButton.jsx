@@ -52,7 +52,7 @@ export default function PdfButton() {
     {open && <section id="pdf-options-panel" className="pdf-panel" aria-label={t('pdfo.title')} style={{ '--pdf-main': rgb(PDF_THEMES[options.theme].main), '--pdf-soft': rgb(PDF_THEMES[options.theme].soft), '--pdf-dark': rgb(PDF_THEMES[options.theme].dark) }}>
       <header className="pdf-panel-head">
         <div className="pdf-preview" aria-hidden="true">
-          <div className="pdf-preview-band"><strong>{options.title.trim() || t('pdf.title')}</strong><small>{[options.teacher, options.course].filter(Boolean).join(' · ') || 'PyFis IA'}</small><svg viewBox="0 0 60 24"><path d="M2 22 Q30 -8 58 22" fill="none" stroke="currentColor" strokeWidth="2" /></svg></div>
+          <div className="pdf-preview-band"><strong>{options.title.trim() || t('pdf.title')}</strong><small>{[options.teacher, options.course].filter(Boolean).join(' · ') || 'PyFis'}</small><svg viewBox="0 0 60 24"><path d="M2 22 Q30 -8 58 22" fill="none" stroke="currentColor" strokeWidth="2" /></svg></div>
           <div className="pdf-preview-card"><i>1</i><span /><span /><em className={`is-${options.workArea}`} /></div>
           <div className="pdf-preview-card"><i>2</i><span /><span /><em className={`is-${options.workArea}`} /></div>
         </div>

@@ -1,158 +1,283 @@
-// Simulador de movimiento rectilíneo: MRU, MRUV y encuentro de dos móviles.
-// Marca la posición cada segundo (estroboscopio): en MRU las marcas quedan a
-// igual distancia; en MRUV se separan (o se juntan si frena).
-import { useEffect, useMemo, useState } from 'react';
-import { Sim, Stage, Slider, Choice, PlayBar, Readouts, Graph, Verdict, useSimClock, useTx, num, INK, COLORS } from './SimKit.jsx';
+// MRU (el colectivo hasta la parada) y MRUV (la moto que acelera o frena).
+// El móvil se ve de cerca y con su tamaño real; abajo está el recorrido entero,
+// con una marca por segundo: iguales en MRU, cada vez más juntas al frenar.
+import { useState } from 'react';
+import { Choice, Toggle, niceStep, num, useTx } from './SimKit.jsx';
+import { LineChart, RunButtons, Scene, SimShell, StepSlider, Tag, TrackStrip, Vector, useReport, useRun } from './RouteKit.jsx';
+import { BusStop, C, Fence, House, Moto, Palm, Person, RoundTree, Sign } from './art.jsx';
+import { ColectivoFigura } from '../ui/Colectivo.jsx';
+import { mru, mruReading, mruv, mruvReading } from './physics/motion.js';
+import MotionCompare from './MotionCompare.jsx';
 
-const ROAD_M = 200;
-const X0 = 40, X1 = 600;
-const S = (X1 - X0) / ROAD_M;
-const px = meters => X0 + Math.max(-10, Math.min(ROAD_M + 10, meters)) * S;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const sceneHeight = w => clamp(Math.round(w * 0.66), 232, 320);
+const DEG = 180 / Math.PI;
 
-function kinematics({ x0 = 0, v0, a }, t) {
-  if (a < 0 && v0 > 0) {
-    const stop = v0 / -a;
-    const tt = Math.min(t, stop);
-    return { x: x0 + v0 * tt + 0.5 * a * tt * tt, v: t >= stop ? 0 : v0 + a * t };
+/** Instantes de las marcas: cada segundo (o cada más, si el viaje es largo). */
+function markTimes(t, total) {
+  const step = total > 12 ? niceStep(total, 10) : 1;
+  const out = [];
+  for (let s = step; s <= t + 1e-9; s += step) out.push(Number(s.toFixed(6)));
+  return out;
+}
+
+/** Un rótulo solo se escribe si entra entero en la escena (o detrás del colectivo, que lo taparía). */
+const fits = (left, right, w) => left >= 2 && right <= w - 2;
+
+/** Chip «se muestra más rápido» cuando la corrida dura más que la animación. */
+function Faster({ factor, tx }) {
+  if (!(factor > 1.05)) return null;
+  const text = tx(`×${num(factor, 1)} más rápido`, `×${num(factor, 1)} pya’eve`);
+  return <g><rect x="8" y="8" width={text.length * 8.4 + 16} height="26" rx="6" fill={C.arena} /><Tag x={16} y={26} anchor="start" small plain>{text}</Tag></g>;
+}
+
+/* ---------- MRU ---------- */
+
+function MruWorld({ w, h, x, x0, v, d, t, total, marks, tx }) {
+  const s = clamp((w * 0.52) / 11, 12, 22); // px por metro
+  const front = w * 0.64; // el frente del colectivo queda fijo en la pantalla
+  const X = m => front + (m - x) * s;
+  const ground = h - 72;
+  const k = s / 10;
+  const rear = front - 111 * k;
+  const from = x - front / s - 6, to = x + (w - front) / s + 6;
+  const scenery = [];
+  for (let i = Math.floor((from + 8) / 10); i <= Math.ceil((to + 8) / 10); i += 1) {
+    const m = -8 + i * 10;
+    if (m > d - 3 && m < d + 8) continue; // que no tape la parada
+    scenery.push({ m, kind: ((i % 5) + 5) % 5 });
   }
-  return { x: x0 + v0 * t + 0.5 * a * t * t, v: v0 + a * t };
-}
-
-function Bus({ x, y }) {
-  return <g transform={`translate(${x - 30} ${y - 30})`}>
-    <rect x="0" y="4" width="60" height="22" rx="5" fill="#f8fafc" stroke={INK} strokeWidth="2" />
-    <rect x="2" y="16" width="56" height="5" fill={COLORS.red} />
-    {[6, 18, 30, 42].map(wx => <rect key={wx} x={wx} y="8" width="9" height="6" rx="1.5" fill="#bfe3f2" stroke={INK} strokeWidth="1" />)}
-    <rect x="52" y="8" width="6" height="8" rx="1.5" fill="#bfe3f2" stroke={INK} strokeWidth="1" />
-    {[13, 47].map(cx => <g key={cx}><circle cx={cx} cy="27" r="5.5" fill={INK} /><circle cx={cx} cy="27" r="2" fill="#cbd5e1" /></g>)}
+  const posts = [];
+  for (let m = Math.ceil(from / 10) * 10; m <= to; m += 10) if (m >= 0) posts.push(m);
+  const spacing = v * (total > 12 ? niceStep(total, 10) : 1) * s;
+  const every = Math.max(1, Math.ceil(36 / Math.max(spacing, 1)));
+  const offset = (x * s * 0.2) % 250;
+  const vector = v > 0 ? 24 + v * 1.8 : 0;
+  const vy = ground - 36 * k - 34;
+  return <g>
+    {[-1, 0, 1, 2, 3].map(i => <path key={i} d={`M${i * 250 - offset - 30} ${ground - 6}q95 -62 190 0z`} fill={C.celeste} />)}
+    {scenery.map(({ m, kind }) => kind === 1 ? <Palm key={m} x={X(m)} y={ground - 7} s={s * 0.8} />
+      : kind === 4 ? <House key={m} x={X(m)} y={ground - 7} s={s * 0.75} />
+        : <RoundTree key={m} x={X(m)} y={ground - 7} s={s * 0.72} color={kind === 3 ? C.ambar : C.verde} />)}
+    {X(d) < w + 80 && <g>
+      <BusStop x={X(d + 2.4)} y={ground - 6} s={s} />
+      <Person x={X(d + 2.8)} y={ground - 6} s={s} shirt={C.violeta} />
+      <Sign x={X(d + 0.5)} y={ground - 5} height={36 * k + 10} lines={[tx('PARADA', 'PARADA'), `${num(x0 + d)} m`]} />
+    </g>}
+    <rect x="0" y={ground - 7} width={w} height="18" fill={C.noche2} />
+    <path d={`M0 ${ground + 5}H${w}`} stroke={C.crema} strokeWidth="2.5" strokeDasharray={`${3 * s} ${3 * s}`} strokeDashoffset={(x * s) % (6 * s)} />
+    <rect x="0" y={ground + 11} width={w} height={h - 46 - ground - 11} fill={C.tierra} />
+    {posts.map(m => <g key={m}>
+      <rect x={X(m) - 1.5} y={ground + 11} width="3" height="6" fill={C.crema} />
+      {fits(X(m) + 5, X(m) + 5 + `${num(x0 + m)} m`.length * 8.4, w) && <Tag x={X(m) + 5} y={ground + 23} anchor="start" small color={C.noche}>{num(x0 + m)} m</Tag>}
+    </g>)}
+    {marks && markTimes(t, total).map((s2, index) => <g key={s2}>
+      <circle cx={X(v * s2)} cy={ground + 4} r="4.5" fill={C.naranja} stroke={C.noche} strokeWidth="1.2" />
+      {(index + 1) % every === 0 && fits(X(v * s2) - 17, X(v * s2) + 17, rear) && <Tag x={X(v * s2)} y={ground - 11} small>{num(s2)} s</Tag>}
+    </g>)}
+    <ColectivoFigura x={rear} y={ground} escala={k} giro={((x / 0.66) * DEG) % 360} />
+    {vector > 0 && <Vector x1={X(x) - 5.5 * s - vector / 2} y1={vy} x2={X(x) - 5.5 * s + vector / 2} y2={vy} color={C.verdeTexto} />}
+    <Tag x={X(x) - 5.5 * s} y={vy - 9} color={C.verdeTexto}>v = {num(v)} m/s</Tag>
   </g>;
 }
 
-function Moto({ x, y }) {
-  return <g transform={`translate(${x - 20} ${y - 30})`}>
-    {[6, 32].map(cx => <g key={cx}><circle cx={cx} cy="24" r="6.5" fill="none" stroke={INK} strokeWidth="2.5" /><circle cx={cx} cy="24" r="1.6" fill={INK} /></g>)}
-    <path d="M6 24 L16 14 L28 14 L32 24" fill="none" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-    <path d="M14 13 h12 l3 -3 h-14 z" fill={COLORS.amber} stroke={INK} strokeWidth="1.6" />
-    <path d="M28 14 l3 -6" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
-    <circle cx="20" cy="3" r="4.2" fill={COLORS.blue} stroke={INK} strokeWidth="1.5" />
-    <path d="M20 7 L18 13" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-  </g>;
-}
-
-export default function MotionSim({ mode: initialMode = 'mru' }) {
+function Mru({ onReading, simple }) {
   const tx = useTx();
-  const [mode, setMode] = useState(initialMode === 'compare' ? 'compare' : initialMode);
-  const [v, setV] = useState(initialMode === 'compare' ? 10 : 15);
-  const [x0, setX0] = useState(0);
-  const [v0, setV0] = useState(4);
-  const [a, setA] = useState(2);
-  const [aB, setAB] = useState(2);
-  const maxTime = 20;
-  const clock = useSimClock({ maxTime });
-  const t = clock.time;
+  const [v, setV] = useState(10);
+  const [d, setD] = useState(75);
+  const [x0, setX0] = useState(0); // de dónde se empieza a medir: x = x₀ + v·t
+  const [marks, setMarks] = useState(true);
+  const model = mru({ velocidad: v, distancia: d });
+  const report = useReport(onReading);
+  const duration = model.llega ? model.tiempo : 0;
+  const playback = Math.min(duration, 10);
+  const run = useRun({ duration, playback, onFinish: () => report(mruReading(model)), onReset: report.clear });
+  const t = run.time;
+  const x = model.x(t);
+  const change = setter => value => { setter(value); run.reset(); };
+  const arrived = run.done && model.llega;
+  const T = model.llega ? model.tiempo : 10;
 
-  const movers = useMemo(() => {
-    if (mode === 'mru') return [{ id: 'A', kind: 'bus', p: { x0, v0: v, a: 0 }, color: COLORS.red }];
-    if (mode === 'mruv') return [{ id: 'A', kind: 'moto', p: { x0, v0, a }, color: COLORS.amber }];
-    return [
-      { id: 'A', kind: 'bus', p: { x0: 0, v0: v, a: 0 }, color: COLORS.red },
-      { id: 'B', kind: 'moto', p: { x0: 0, v0: 0, a: aB }, color: COLORS.amber },
-    ];
-  }, [mode, x0, v, v0, a, aB]);
+  const sentence = !model.llega
+    ? tx('Con 0 m/s el colectivo no avanza: no llega nunca a la parada.', '0 m/s reheve colectivo opyta: araka’eve ndog̃uahẽmo’ãi parada-pe.')
+    : arrived
+      ? tx(`El colectivo recorrió ${num(d)} m en ${num(model.tiempo)} s.`, `Colectivo oguata ${num(d)} m ${num(model.tiempo)} s-pe.`)
+      : run.phase === 'idle'
+        ? tx('Elegí la velocidad y poné en marcha el colectivo.', 'Eiporavo velocidad ha emomýi colectivo.')
+        : tx(`El colectivo va siempre a ${num(v)} m/s.`, `Colectivo oho akóinte ${num(v)} m/s-pe.`);
 
-  // Termina cuando el primero sale del camino.
-  const states = movers.map(mover => ({ ...mover, ...kinematics(mover.p, t) }));
-  const finished = states.every(state => state.x >= ROAD_M + 8 || (state.v === 0 && t > 0.5));
-  useEffect(() => { if (clock.running && finished) clock.setRunning(false); }, [clock, finished]);
-
-  const samples = useMemo(() => {
-    const out = movers.map(() => []);
-    for (let s = 0; s <= maxTime; s += 0.1) movers.forEach((mover, index) => { const k = kinematics(mover.p, s); out[index].push([s, k.x, k.v]); });
-    return out;
-  }, [movers]);
-  const upTo = list => list.filter(point => point[0] <= t + 1e-9);
-  const meet = mode === 'compare' && aB > 0 ? { t: (2 * v) / aB, x: v * (2 * v) / aB } : null;
-
-  const change = setter => value => { setter(value); clock.reset(); };
-  const changeMode = next => { setMode(next); if (next === 'compare') { setV(10); setAB(2); } clock.reset(); };
-  const roadY = 168;
-
-  return <Sim
-    title={tx('Movimiento rectilíneo', 'Movimiento rectilíneo')}
-    subtitle={mode === 'compare' ? tx('El colectivo va a velocidad constante; la moto arranca del reposo y acelera. ¿Dónde se encuentran?', 'Colectivo oho velocidad constante-pe; moto osẽ reposo-gui ha oacelera. ¿Moõpa ojotopa?') : tx('Mirá las marcas de cada segundo: iguales en MRU, cada vez más separadas en MRUV.', 'Ehecha káda segundo marca: peteĩcha MRU-pe, ojoavyvéva MRUV-pe.')}
-    actions={<Choice options={[{ id: 'mru', label: 'MRU' }, { id: 'mruv', label: 'MRUV' }, { id: 'compare', label: tx('Encuentro', 'Ñembojoja') }]} value={mode} onChange={changeMode} />}
+  return <SimShell
+    simple={simple}
+    label={tx('Colectivo hasta la parada', 'Colectivo parada peve')}
+    scene={<Scene height={sceneHeight} label={arrived
+      ? tx(`El colectivo llegó a la parada, a ${num(d)} m, en ${num(model.tiempo)} s.`, `Colectivo og̃uahẽ parada-pe, ${num(d)} m-pe, ${num(model.tiempo)} s-pe.`)
+      : tx(`Colectivo a ${num(x, 0)} m de la salida, a ${num(v)} m/s. La parada está a ${num(d)} m.`, `Colectivo ${num(x, 0)} m-pe, ${num(v)} m/s reheve. Parada oĩ ${num(d)} m-pe.`)}>
+      {({ w, h }) => <>
+        <MruWorld w={w} h={h} x={x} x0={x0} v={v} d={d} t={t} total={T} marks={marks} tx={tx} />
+        <TrackStrip x0={52} x1={w - 16} y={h - 22} total={d} at={x} flag startLabel={`${num(x0)} m`} endLabel={tx(`parada ${num(x0 + d)} m`, `parada ${num(x0 + d)} m`)}
+          marks={marks ? markTimes(t, T).map(s => v * s) : []}>
+          {px => <ColectivoFigura x={px - 40} y={h - 25} escala={0.36} />}
+        </TrackStrip>
+        {run.running && <Faster factor={duration / playback} tx={tx} />}
+      </>}
+    </Scene>}
+    sentence={sentence}
+    facts={[
+      { label: tx('Tiempo', 'Tiempo'), value: num(t, run.done ? 2 : 1), unit: 's' },
+      { label: tx('Posición', 'Posición'), value: num(x0 + x, 1), unit: 'm' },
+    ]}
+    actions={<RunButtons run={run} />}
     controls={<>
-      <PlayBar running={clock.running} onToggle={clock.toggle} onReset={clock.reset} time={t} />
-      {mode === 'mru' && <>
-        <Slider label={tx('Velocidad', 'Velocidad')} value={v} min={2} max={30} step={1} unit="m/s" onChange={change(setV)} />
-        <Slider label={tx('Posición inicial', 'Posición inicial')} value={x0} min={0} max={60} step={5} unit="m" onChange={change(setX0)} />
-      </>}
-      {mode === 'mruv' && <>
-        <Slider label={tx('Velocidad inicial', 'Velocidad inicial')} value={v0} min={0} max={25} step={1} unit="m/s" onChange={change(setV0)} />
-        <Slider label={tx('Aceleración', 'Aceleración')} value={a} min={-4} max={4} step={0.5} unit="m/s²" onChange={change(setA)} />
-      </>}
-      {mode === 'compare' && <>
-        <Slider label={tx('Velocidad del colectivo', 'Colectivo velocidad')} value={v} min={4} max={20} step={1} unit="m/s" onChange={change(setV)} />
-        <Slider label={tx('Aceleración de la moto', 'Moto aceleración')} value={aB} min={0.5} max={5} step={0.5} unit="m/s²" onChange={change(setAB)} />
-      </>}
+      <StepSlider label={tx('Velocidad', 'Velocidad')} value={v} min={0} max={30} step={1} unit="m/s" hint={tx(`Son ${num(v * 3.6, 0)} km/h.`, `Ha’e ${num(v * 3.6, 0)} km/h.`)} onChange={change(setV)} />
+      <StepSlider label={tx('Distancia a la parada', 'Parada peve distancia')} value={d} min={25} max={200} step={5} unit="m" onChange={change(setD)} />
     </>}
-    readouts={<>
-      <Readouts items={states.flatMap(state => [
-        { label: `x${states.length > 1 ? ` ${state.id}` : ''}`, value: state.x, unit: 'm', tone: state.id === 'A' ? 'red' : 'amber' },
-        { label: `v${states.length > 1 ? ` ${state.id}` : ''}`, value: state.v, unit: 'm/s', tone: 'green' },
-      ])} />
-      {mode === 'mruv' && a < 0 && v0 > 0 && <Verdict tone="warn">{tx(`Frena (MUR): se detiene a los ${num(v0 / -a)} s, después de ${num(v0 * v0 / (-2 * a))} m.`, `Ofrena (MUR): opyta ${num(v0 / -a)} s-pe, ${num(v0 * v0 / (-2 * a))} m rire.`)}</Verdict>}
-      {meet && <Verdict tone={t >= meet.t ? 'good' : 'info'}>{meet.x <= ROAD_M
-        ? tx(`Se encuentran a los ${num(meet.t)} s, a ${num(meet.x)} m de la salida.`, `Ojotopa ${num(meet.t)} s-pe, ${num(meet.x)} m osẽhágui.`)
-        : tx(`Se encontrarían a ${num(meet.x)} m: fuera de este camino de ${ROAD_M} m.`, `Ojotopáta ${num(meet.x)} m-pe: ko tape ${ROAD_M} m okápe.`)}</Verdict>}
+    advanced={<>
+      <StepSlider label={tx('Posición inicial (x₀)', 'Posición iñepyrũ (x₀)')} value={x0} min={0} max={60} step={5} unit="m" onChange={change(setX0)} />
+      <Toggle label={tx('Marca cada segundo', 'Marca káda segundo')} checked={marks} onChange={setMarks} />
     </>}
+    sums={model.llega
+      ? <><p><b>t = d ÷ v</b></p><p>t = {num(d)} m ÷ {num(v)} m/s = {num(model.tiempo)} s</p>{x0 > 0 && <p><b>x = x₀ + v · t</b> = {num(x0)} + {num(v)} · {num(model.tiempo)} = {num(x0 + d)} m</p>}</>
+      : <p>{tx('t = d ÷ v: con v = 0 no se puede dividir; el colectivo no llega.', 't = d ÷ v: v = 0 reheve ndaikatúi ñamboja’o; colectivo ndog̃uahẽi.')}</p>}
     graphs={<>
-      <Graph title={tx('Posición en el tiempo (x–t)', 'Posición tiempo-pe (x–t)')} xLabel="t (s)" yLabel="x (m)" xMax={maxTime} yMin={0}
-        series={samples.map((list, index) => ({ points: upTo(list).map(p => [p[0], p[1]]), color: movers[index].color, label: movers.length > 1 ? (movers[index].kind === 'bus' ? tx('Colectivo', 'Colectivo') : 'Moto') : undefined }))}
-        marker={[t, states[0].x]} />
-      <Graph title={tx('Velocidad en el tiempo (v–t)', 'Velocidad tiempo-pe (v–t)')} xLabel="t (s)" yLabel="v (m/s)" xMax={maxTime} area={mode !== 'compare'}
-        series={samples.map((list, index) => ({ points: upTo(list).map(p => [p[0], p[2]]), color: movers[index].color }))}
-        marker={[t, states[0].v]} markerColor={COLORS.green} />
+      <LineChart title={tx('Posición y tiempo', 'Posición ha tiempo')} xLabel="t (s)" yLabel="x (m)" xMax={T} yMax={(x0 + d) * 1.12}
+        series={[{ points: [[0, x0], [T, x0 + model.x(T)]], color: C.azul }]} upTo={t} marker={[[t, x0 + x, C.azul]]} />
+      <LineChart title={tx('Velocidad y tiempo', 'Velocidad ha tiempo')} xLabel="t (s)" yLabel="v (m/s)" xMax={T} yMax={Math.max(v, 5) * 1.3}
+        series={[{ points: [[0, v], [T, v]], color: C.verde }]} upTo={t} marker={[[t, v, C.verde]]} area />
     </>}
-    footer={tx('En el gráfico v–t, el área bajo la línea es la distancia recorrida.', 'Gráfico v–t-pe, área línea iguýpe ha’e distancia oguatáva.')}
-  >
-    <Stage width={640} height={256} label={tx('Camino con vehículos', 'Tape vehículo reheve')}>
-      <rect x="0" y="0" width="640" height="130" fill="#e6f3fa" />
-      <path d="M0 108 C 120 84 220 118 330 100 S 540 80 640 104 V140 H0Z" fill="#cfe7d4" />
-      {[[70, 112], [190, 106], [300, 110], [470, 100], [560, 104]].map(([tx0, ty0], index) => <g key={index} transform={`translate(${tx0} ${ty0})`}>
-        <rect x="-2" y="0" width="4" height="22" fill="#7c4a2d" />
-        <circle cx="0" cy="-4" r={index % 2 ? 11 : 14} fill={index % 2 ? '#6aa66f' : '#5b9a63'} stroke={INK} strokeWidth="1.2" />
-      </g>)}
-      <g transform="translate(408 98)">
-        <rect x="-1.5" y="0" width="3" height="32" fill={INK} />
-        <rect x="-11" y="-4" width="22" height="13" rx="3" fill={COLORS.blue} stroke={INK} strokeWidth="1.2" />
-        <text x="0" y="6" textAnchor="middle" style={{ font: '800 8px system-ui', fill: '#fff' }}>BUS</text>
-      </g>
-      <rect x="0" y="130" width="640" height="10" fill={COLORS.grass} />
-      <rect x="0" y={roadY - 28} width="640" height="56" fill="#4b5563" />
-      <line x1="0" y1={roadY} x2="640" y2={roadY} stroke="#f8fafc" strokeWidth="3" strokeDasharray="18 14" />
-      <rect x="0" y={roadY + 28} width="640" height="58" fill="#c8552f" />
-      <rect x="0" y={roadY + 28} width="640" height="6" fill="#a94424" />
-      {Array.from({ length: ROAD_M / 20 + 1 }, (_, index) => index * 20).map(m => <g key={m}>
-        <line x1={px(m)} y1={roadY + 34} x2={px(m)} y2={roadY + 46} stroke="#fff" strokeWidth="2" />
-        <text x={px(m)} y={roadY + 60} textAnchor="middle" className="sim-tick" fill="#fff" style={{ fill: '#fff7ed' }}>{m} m</text>
-      </g>)}
-      {/* Estroboscopio: una marca por segundo */}
-      {states.map((state, index) => Array.from({ length: Math.floor(t) + 1 }, (_, second) => {
-        const k = kinematics(movers[index].p, second);
-        if (k.x > ROAD_M + 5) return null;
-        return <g key={`${state.id}-${second}`}>
-          <circle cx={px(k.x)} cy={roadY - 36 - index * 12} r="4" fill={state.color} stroke="#fff" strokeWidth="1.5" />
-          {second > 0 && second % 2 === 0 && index === 0 && <text x={px(k.x)} y={roadY - 44 - (states.length - 1) * 12} textAnchor="middle" className="sim-label sim-label-small" fill={INK}>{second} s</text>}
-        </g>;
-      }))}
-      {meet && meet.x <= ROAD_M && <g>
-        <line x1={px(meet.x)} y1={roadY - 30} x2={px(meet.x)} y2={roadY + 28} stroke={COLORS.green} strokeWidth="2" strokeDasharray="5 4" />
-        <text x={px(meet.x)} y={roadY - 70} textAnchor="middle" className="sim-label" fill={COLORS.green}>{tx('encuentro', 'ñembojoja')}</text>
-      </g>}
-      {states.map((state, index) => (state.kind === 'bus'
-        ? <Bus key={state.id} x={px(state.x)} y={roadY - 2 + (index ? 14 : 0)} />
-        : <Moto key={state.id} x={px(state.x)} y={roadY + (states.length > 1 ? 22 : 8)} />))}
-    </Stage>
-  </Sim>;
+    note={tx('Camino recto y velocidad constante: la distancia es velocidad por tiempo.', 'Tape derecho ha velocidad constante: distancia ha’e velocidad por tiempo.')}
+  />;
+}
+
+/* ---------- MRUV ---------- */
+
+const RANGES = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 900];
+const niceRange = distance => RANGES.find(value => value >= distance * 1.08) ?? Math.ceil(distance / 100) * 100;
+
+function MruvWorld({ w, h, model, x, vel, acc, t, marks, braking, tx }) {
+  // La cámara sigue a la moto; el alambrado y las piedras muestran cuánto avanza.
+  const s = clamp(w * 0.11, 28, 40);
+  const at = w * 0.34; // la moto queda a la izquierda, con camino adelante
+  const X = m => at + (m - x) * s;
+  const ground = h - 66;
+  const from = x - at / s - 8, to = x + (w - at) / s + 8;
+  const scenery = [];
+  for (let i = Math.floor(from / 17); i <= Math.ceil(to / 17); i += 1) scenery.push({ m: i * 17 + 9, kind: ((i % 3) + 3) % 3 });
+  const stones = [];
+  for (let i = Math.floor(from / 3); i <= Math.ceil(to / 3); i += 1) stones.push(i);
+  const hills = (x * s * 0.12) % 300;
+  const step = model.tiempo > 12 ? niceStep(model.tiempo, 10) : 1;
+  const vLength = Math.min(vel > 0 ? 16 + vel * 2.4 : 0, w - at - s * 1.3 - 8);
+  const aLength = acc ? 14 + Math.abs(acc) * 8 : 0;
+  const vy = ground - s * 1.4, ay = ground - s * 2.55;
+  let previous = -Infinity;
+  return <g>
+    <circle cx={w - 34} cy="34" r="17" fill={C.amarillo} />
+    {[-1, 0, 1, 2].map(i => <path key={i} d={`M${i * 300 - hills - 40} ${ground - 14}q70 -48 150 -12q60 -40 130 12z`} fill={C.verde} />)}
+    {scenery.map(({ m, kind }) => kind === 0 ? <Palm key={m} x={X(m)} y={ground - 8} s={s * 0.45} />
+      : kind === 1 ? <House key={m} x={X(m)} y={ground - 8} s={s * 0.42} />
+        : <RoundTree key={m} x={X(m)} y={ground - 8} s={s * 0.45} />)}
+    <rect x="0" y={ground - 10} width={w} height={h - 46 - ground + 10} fill={C.tierra} />
+    <Fence x1={0} x2={w} y={ground - 9} s={s * 0.7} offset={x * (s / (s * 0.7))} />
+    {stones.map(i => <ellipse key={i} cx={X(i * 3 + (i % 2 ? 1.2 : 0))} cy={ground + 8 + (((i % 3) + 3) % 3) * 3} rx="4" ry="2" fill={C.durazno} opacity=".7" />)}
+    {marks && markTimes(t, model.tiempo).map(time => {
+      const px = X(model.x(time));
+      const label = px - previous >= 38 && fits(px - 17, px + 17, w);
+      if (label) previous = px;
+      return <g key={time}>
+        <circle cx={px} cy={ground + 5} r="4.5" fill={C.crema} stroke={C.noche} strokeWidth="1.4" />
+        {label && <Tag x={px} y={ground + 24} small>{num(time)} s</Tag>}
+      </g>;
+    })}
+    {braking && <g fill={C.durazno}>{[1, 2, 3].map(i => <circle key={i} cx={X(x) - s * (0.9 + i * 0.35)} cy={ground - 3 - i * 2.5} r={2 + i} />)}</g>}
+    <Moto x={X(x)} y={ground} s={s} giro={((x / 0.3) * DEG) % 360} />
+    {vLength > 0 && <Vector x1={at + s * 1.15} y1={vy} x2={at + s * 1.15 + vLength} y2={vy} color={C.verdeTexto} />}
+    <Tag x={at + s * 1.15} y={vy - 9} anchor="start" color={C.verdeTexto}>v = {num(vel, 1)} m/s</Tag>
+    {aLength > 0 && <Vector x1={at} y1={ay} x2={at + (acc > 0 ? aLength : -aLength)} y2={ay} color={C.violeta} />}
+    {aLength > 0 && <Tag x={at + (acc > 0 ? 0 : -aLength)} y={ay - 9} anchor="start" color={C.violetaTexto}>a = {num(Math.abs(acc), 1)} m/s²</Tag>}
+    {step > 1 && <Tag x={w - 8} y={h - 50} anchor="end" small plain color={C.crema}>{tx(`una marca cada ${num(step)} s`, `marca káda ${num(step)} s`)}</Tag>}
+  </g>;
+}
+
+function Mruv({ onReading, simple }) {
+  const tx = useTx();
+  const [accion, setAccion] = useState('frena');
+  const [v0, setV0] = useState(20);
+  const [a, setA] = useState(4);
+  const [duracion, setDuracion] = useState(5);
+  const [marks, setMarks] = useState(true);
+  const model = mruv({ velocidadInicial: v0, aceleracion: a, accion, duracion });
+  const report = useReport(onReading);
+  const playback = Math.min(model.tiempo, 8);
+  const run = useRun({ duration: model.tiempo, playback, onFinish: () => report(mruvReading(model)), onReset: report.clear });
+  const t = run.time;
+  const x = model.x(t);
+  const vel = model.v(t);
+  const stopped = model.frena && (v0 === 0 || run.done);
+  const acc = stopped ? 0 : model.a;
+  const range = niceRange(model.distancia);
+  const change = setter => value => { setter(value); run.reset(); };
+
+  const sentence = model.frena && v0 === 0
+    ? tx('La moto está quieta: no hay nada que frenar.', 'Moto opyta: ndaipóri mba’e ofrena hag̃ua.')
+    : run.done
+      ? model.frena
+        ? tx(`La moto frenó y se detuvo en ${num(model.tiempo)} s, después de ${num(model.distancia)} m.`, `Moto ofrena ha opyta ${num(model.tiempo)} s-pe, ${num(model.distancia)} m rire.`)
+        : tx(`En ${num(model.tiempo)} s la moto pasó de ${num(v0)} a ${num(model.velocidadFinal)} m/s y recorrió ${num(model.distancia)} m.`, `${num(model.tiempo)} s-pe moto ohasa ${num(v0)} m/s-gui ${num(model.velocidadFinal)} m/s-pe ha oguata ${num(model.distancia)} m.`)
+      : run.phase === 'idle'
+        ? accion === 'frena'
+          ? tx('Elegí la velocidad y cuánto frena, y poné en marcha la moto.', 'Eiporavo velocidad ha mba’éichapa ofrena, ha emomýi moto.')
+          : tx('Elegí la velocidad y cuánto acelera, y poné en marcha la moto.', 'Eiporavo velocidad ha mba’éichapa oacelera, ha emomýi moto.')
+        : accion === 'frena'
+          ? tx(`Cada segundo la velocidad baja ${num(a)} m/s.`, `Káda segundo velocidad oguejy ${num(a)} m/s.`)
+          : tx(`Cada segundo la velocidad sube ${num(a)} m/s.`, `Káda segundo velocidad ojupi ${num(a)} m/s.`);
+
+  const samples = Array.from({ length: 41 }, (_, index) => { const time = (index / 40) * model.tiempo; return [time, model.x(time), model.v(time)]; });
+  const T = Math.max(model.tiempo, 1);
+
+  return <SimShell
+    simple={simple}
+    label={tx('Moto que acelera o frena', 'Moto oacelera térã ofrena')}
+    scene={<Scene height={sceneHeight} label={tx(`Moto a ${num(vel, 1)} m/s${acc ? ` con aceleración ${acc > 0 ? 'hacia adelante' : 'hacia atrás'} de ${num(Math.abs(acc))} m/s²` : ''}; recorrió ${num(x, 0)} m.`, `Moto ${num(vel, 1)} m/s reheve${acc ? `, aceleración ${num(Math.abs(acc))} m/s² ${acc > 0 ? 'tenonde gotyo' : 'tapykue gotyo'}` : ''}; oguata ${num(x, 0)} m.`)}>
+      {({ w, h }) => <>
+        <MruvWorld w={w} h={h} model={model} x={x} vel={vel} acc={acc} t={t} marks={marks} braking={model.frena && run.running} tx={tx} />
+        <TrackStrip x0={32} x1={w - 24} y={h - 22} total={range} at={x} marks={marks ? markTimes(t, model.tiempo).map(s => model.x(s)) : []}>
+          {px => <Moto x={px} y={h - 24} s={12} />}
+        </TrackStrip>
+        {run.running && <Faster factor={model.tiempo / playback} tx={tx} />}
+      </>}
+    </Scene>}
+    sentence={sentence}
+    facts={[
+      { label: tx('Tiempo', 'Tiempo'), value: num(t, run.done ? 2 : 1), unit: 's' },
+      { label: tx('Velocidad', 'Velocidad'), value: num(vel, 1), unit: 'm/s' },
+      { label: tx('Recorrido', 'Oguatáva'), value: num(x, run.done ? 2 : 0), unit: 'm' },
+    ]}
+    actions={<RunButtons run={run} />}
+    controls={<>
+      <Choice label={tx('¿Qué hace la moto?', '¿Mba’épa ojapo moto?')} value={accion} onChange={change(setAccion)}
+        options={[{ id: 'frena', label: tx('Frena', 'Ofrena') }, { id: 'acelera', label: tx('Acelera', 'Oacelera') }]} />
+      <StepSlider label={tx('Velocidad al empezar', 'Velocidad ñepyrũme')} value={v0} min={0} max={25} step={1} unit="m/s" hint={tx(`Son ${num(v0 * 3.6, 0)} km/h.`, `Ha’e ${num(v0 * 3.6, 0)} km/h.`)} onChange={change(setV0)} />
+      <StepSlider label={accion === 'frena' ? tx('Cuánto frena', 'Mboy ofrena') : tx('Cuánto acelera', 'Mboy oacelera')} value={a} min={1} max={6} step={0.5} unit="m/s²" onChange={change(setA)} />
+    </>}
+    advanced={<>
+      {accion === 'acelera' && <StepSlider label={tx('Cuánto tiempo acelera', 'Mboy tiempo oacelera')} value={duracion} min={2} max={10} step={1} unit="s" onChange={change(setDuracion)} />}
+      <Toggle label={tx('Marca cada segundo', 'Marca káda segundo')} checked={marks} onChange={setMarks} />
+    </>}
+    sums={model.frena
+      ? <><p><b>t = v₀ ÷ a</b> · <b>d = v₀² ÷ (2·a)</b></p><p>t = {num(v0)} ÷ {num(a)} = {num(model.tiempo)} s</p><p>d = {num(v0)}² ÷ (2 · {num(a)}) = {num(model.distancia)} m</p></>
+      : <><p><b>v = v₀ + a·t</b> · <b>d = v₀·t + ½·a·t²</b></p><p>v = {num(v0)} + {num(a)} · {num(duracion)} = {num(model.velocidadFinal)} m/s</p><p>d = {num(v0)} · {num(duracion)} + ½ · {num(a)} · {num(duracion)}² = {num(model.distancia)} m</p></>}
+    graphs={<>
+      <LineChart title={tx('Posición y tiempo', 'Posición ha tiempo')} xLabel="t (s)" yLabel="x (m)" xMax={T} yMax={Math.max(model.distancia, 5) * 1.12}
+        series={[{ points: samples.map(p => [p[0], p[1]]), color: C.azul }]} upTo={t} marker={[[t, x, C.azul]]} />
+      <LineChart title={tx('Velocidad y tiempo', 'Velocidad ha tiempo')} xLabel="t (s)" yLabel="v (m/s)" xMax={T} yMax={Math.max(v0, model.velocidadFinal, 5) * 1.2}
+        series={[{ points: samples.map(p => [p[0], p[2]]), color: C.verde }]} upTo={t} marker={[[t, vel, C.verde]]} area />
+    </>}
+    note={tx('Aceleración constante. Al frenar, la moto se detiene en v = 0: no retrocede.', 'Aceleración constante. Ofrena vove, moto opyta v = 0-pe: ndojevýi.')}
+  />;
+}
+
+export default function MotionSim({ mode, onReading, simple = true }) {
+  if (mode === 'compare') return <MotionCompare />;
+  if (mode === 'mruv') return <Mruv onReading={onReading} simple={simple} />;
+  return <Mru onReading={onReading} simple={simple} />;
 }

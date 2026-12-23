@@ -13,7 +13,10 @@ export default function useClassNotifications(user, classPackage) {
   const [upcomingMeetings, setUpcomingMeetings] = useState([]);
 
   const refresh = useCallback(async () => {
-    if (!isCloudConfigured()) {
+    // Sin clase no hay avisos que buscar. Consultar igual abría una sesión
+    // anónima en la nube, incluso a quien estaba probando sin cuenta.
+    const nothingToRead = user?.guest || (user?.role !== 'maestro' && !classPackage?.classId);
+    if (nothingToRead || !isCloudConfigured()) {
       setMessageNotifications([]); setUpcomingMeetings([]); return;
     }
     try {
@@ -55,7 +58,7 @@ export default function useClassNotifications(user, classPackage) {
     } catch {
       // El centro de avisos sigue mostrando el último estado guardado localmente.
     }
-  }, [classPackage?.classId, classPackage?.code, classPackage?.title, user?.role]);
+  }, [classPackage?.classId, classPackage?.code, classPackage?.title, user?.role, user?.guest]);
 
   useEffect(() => {
     refresh();

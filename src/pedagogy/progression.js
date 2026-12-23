@@ -1,3 +1,4 @@
+import { resolveContentId } from '../curriculum/route.js';
 import { getRepeatedErrorFocus } from './errorSummary.js';
 
 const RANK = { básico: 0, intermedio: 1, avanzado: 2 };
@@ -112,7 +113,9 @@ export function topicForExercise(exercise, concept) {
   if (typeof exercise?.flag === 'string' && exercise.flag) return exercise.flag;
   if (exercise?.values && ('angleA' in exercise.values || 'angleB' in exercise.values)) return 'angulos';
   if (exercise?.unit === '°') return 'angulos';
-  return CONCEPT_TOPIC[exercise?.expectedConcept ?? concept] ?? null;
+  const clave = exercise?.expectedConcept ?? concept;
+  // Los contenidos del recorrido viajan con su propio id (mru, caida-libre…).
+  return CONCEPT_TOPIC[clave] ?? resolveContentId(clave);
 }
 
 /** Intentos y aciertos por tema a partir del historial de un alumno. Los

@@ -24,10 +24,15 @@ export function getFlagState() {
   };
 }
 
+/** Anota las banderas para subirlas a la cuenta del docente. */
+export function queueFlagState(state = getFlagState()) {
+  queueTeacherSync('flags', { id: 'exercise-flags', ...state, updatedAt: new Date().toISOString() });
+}
+
 function save(state) {
   const clean = { defs: state.defs.slice(0, 30), byExercise: state.byExercise };
   writeJSON(FLAGS_KEY, clean);
-  queueTeacherSync('flags', { id: 'exercise-flags', ...clean, updatedAt: new Date().toISOString() });
+  queueFlagState(clean);
   try { window.dispatchEvent(new Event('exercise-flags-changed')); } catch { /* SSR/tests */ }
   return clean;
 }

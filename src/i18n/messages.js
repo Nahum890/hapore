@@ -1,4 +1,8 @@
 import { TOPICS_MESSAGES } from './topicsMessages.js';
+import { ENTRY_MESSAGES } from './entryMessages.js';
+import { STUDENT_MESSAGES } from './studentMessages.js';
+import { TEACHER_MESSAGES } from './teacherMessages.js';
+import { UI_MESSAGES } from './uiMessages.js';
 
 export const DEFAULT_LANGUAGE = 'gn-jopara';
 export const SUPPORTED_LANGUAGES = ['gn-jopara', 'es'];
@@ -40,7 +44,7 @@ const messages = {
     'pdf.assumptions': 'Modelo ideal: ndaipóri resistencia del aire ha g ndokambiái. 45° ome’ẽ alcance máximo, salida ha llegada oĩ jave peteĩ altura-pe añoite.',
     'pdf.source': 'Fuente ojehechava’ekue', 'pdf.accessed': 'Ojehecha ára', 'pdf.license': 'Licencia',
     'pdf.supports': 'Mba’épa oipytyvõ', 'pdf.modelAssumptions': 'Supuestos del modelo',
-    'pdf.attribution': 'PyFis IA ohai ko contenido educativo; umi fuente omombarete umi relación física. Ndaipóri ta’anga ojegueraháva umi fuente-gui.',
+    'pdf.attribution': 'PyFis ohai ko contenido educativo; umi fuente omombarete umi relación física. Ndaipóri ta’anga ojegueraháva umi fuente-gui.',
     'pdf.scenario.dron': 'Entrega dron reheve', 'pdf.scenario.basketball': 'Lanzamiento básquetbol-pe', 'pdf.scenario.wall': 'Pelota paredón ári',
     'pdf.difficulty.basico': 'Básico', 'pdf.difficulty.intermedio': 'Intermedio', 'pdf.difficulty.avanzado': 'Avanzado',
     'pdf.footer': 'Ko PDF ojejapo ko dispositivo-pe; ikatu ojepuru internet’ỹre.',
@@ -110,7 +114,7 @@ const messages = {
     'repaso.tabsLabel': 'Mba’éichapa rehecha jeyse', 'repaso.cards': 'Tarjeta de repaso', 'repaso.theory': 'Teoría: movimiento parabólico', 'repaso.quiz': 'Cuestionario', 'repaso.cardsIntro': 'Eiporavo peteĩ cantidad cuestionario-pe. Upéi rehecháta umi tarjeta reñepyrũ mboyve.', 'repaso.goToQuiz': 'Eiporavo cuestionario',
     'repaso.chooseTitle': 'Eiporavo nde repaso', 'repaso.chooseText': 'Oĩ {n} tarjeta. Eñepyrũ 5-gui ndereguerekóiramo heta tiempo.',
     'repaso.optQuick': 'Pya’e', 'repaso.optNormal': 'Normal', 'repaso.optFull': 'Opavave tarjeta', 'repaso.optMore': 'Hetave práctica',
-    'repaso.cardsLeft': 'Opyta {left} tarjeta {total}-gui', 'repaso.startQuiz': '¡Ñañepyrũ cuestionario!', 'repaso.startQuizLocked': 'Ñañepyrũ cuestionario ({seen}/{total} rehecháma)',
+    'repaso.cardsLeft': 'Opyta {left} tarjeta {total}-gui', 'repaso.startQuiz': 'Eñepyrũ cuestionario', 'repaso.vistas': 'Rehecháma {seen} de {total}. Upéi, reipotáramo, ejapo cuestionario.',
     'repaso.emptyTitle': 'Ndaipóri tarjeta ko’ãga', 'repaso.emptyText': 'Ndaipóri tarjeta ko clase-pe g̃uarã. Nde mbo’ehára ombojoapýramo tarjeta, ojehecháta ko’ápe.',
     'repaso.fewTitle': 'Oĩ {n} tarjeta añoite', 'repaso.fewText': 'Ikatu rehecha jey opavave peteĩ jeýpe.', 'repaso.fewCta': 'Ehecha jey {n} tarjeta',
     'repaso.inQuizTitle': 'Reime hína peteĩ cuestionario-pe', 'repaso.inQuizText': 'Rehechapáma ko repaso tarjeta. Ikatu esegi cuestionario térã eñepyrũ peteĩ repaso pyahu.',
@@ -123,9 +127,9 @@ const messages = {
 
     'tutor.name': 'PyFis', 'tutor.nameSub': 'Pytyvõhára', 'tutor.label': 'Tutor PyFis', 'tutor.default': '¡Mba’éichapa! Ñaaprende Física paso a paso.',
     'tutor.preparing': 'PyFis ombosako’i hína peteĩ respuesta', 'tutor.typing': 'PyFis ombohovái hína', 'tutor.previous': 'Mensaje ymaguare ({n})',
-    'tutor.src.gemini': 'Gemini conexión reheve', 'tutor.src.localModel': 'Modelo dispositivo-pe', 'tutor.src.offline': 'Tutor local · ndaipóri conexión',
-    'tutor.src.noConsent': 'Tutor local · Gemini ndojepuruséi', 'tutor.src.rateLimit': 'Tutor local · Gemini og̃uahẽ límite-pe', 'tutor.src.timeout': 'Tutor local · Gemini ipukueterei',
-    'tutor.src.fallback': 'Tutor local · Gemini rendaguépe', 'tutor.src.local': 'Tutor local', 'tutor.src.unavailable': 'Tutor ndaipóri ko’ãga', 'tutor.src.ready': 'Tutor oĩma',
+    'tutor.src.motor': 'PyFis ohechajeýma', 'tutor.src.leida': 'IA omoñe’ẽ · PyFis ojapo cuenta', 'tutor.src.encontrada': 'IA oheka · PyFis ohaijeýma', 'tutor.src.offline': 'Tutor local · ndaipóri conexión',
+    'tutor.src.noConsent': 'Tutor local · IA ogue', 'tutor.src.account': 'Tutor local · IA ojerure nde cuenta', 'tutor.src.dailyLimit': 'Tutor local · reipurupáma umi 15 consulta IA-pe', 'tutor.src.rateLimit': 'Tutor local · IA og̃uahẽ límite-pe', 'tutor.src.timeout': 'Tutor local · IA ipukueterei',
+    'tutor.src.unverified': 'Tutor local · IA ndojuhúi ñembohovái segúro', 'tutor.src.fallback': 'Tutor local · ndaipóri IA ko’ág̃a', 'tutor.src.local': 'Tutor local', 'tutor.src.unavailable': 'Tutor ndaipóri ko’ãga', 'tutor.src.ready': 'Tutor oĩma',
 
     'xp.title': 'Mbarete XP', 'xp.label': 'Mbarete XP ha nivel', 'xp.level': 'Nivel {n}', 'xp.missing': ' · Ofalta {xp} XP nivel {n}-pe g̃uarã',
     'xp.max': ' · ¡Reg̃uahẽma nivel máximo-pe!', 'xp.progressLabel': 'Progreso nivel oúva gotyo',
@@ -158,9 +162,9 @@ const messages = {
     'free.quota': 'Consultas libres ko árape: {n}/15', 'free.new': 'Conversación pyahu', 'free.welcome': '¡Mba’éichapa! Che ha’e PyFis. Ehai tu pregunta, eñe’ẽ por voz térã eiporavo una foto de tu cuaderno.',
     'free.photoSent': 'Ta’anga ejercicio-gua oñemondova’ekue PyFis-pe', 'free.photoReady': 'Ta’anga oĩma oñemondo hag̃ua', 'free.removePhoto': 'Enohẽ ta’anga',
     'free.attach': 'Eiporavo imagen de tu galería', 'free.camera': 'Ejagarra una foto', 'free.voice': 'Eporandu por voz (español)', 'free.listening': 'Ohendu hína…',
-    'free.placeholder': 'Ehai tu pregunta…', 'free.limitReached': 'Reg̃uahẽma al límite diario', 'free.inputLabel': 'Porandu PyFis-pe g̃uarã',
+    'free.placeholder': 'Ehai tu pregunta…', 'free.inputLabel': 'Porandu PyFis-pe g̃uarã',
     'free.voiceNote': 'Ñe’ẽ ohendu español (beta); Jopara-pe ikatu ojavy. Eñeha’ã raẽ peteĩ porandu mbykýpe.',
-    'free.limitNote': 'Reipuru 15 consultas libres ko árape. Empezar una conversación nueva ndojapói jeýta nde límite.',
+    'free.limitNote': 'Reipurupáma umi 15 consulta IA-pe ko árape. PyFis ombohovái gueteri umi mba’e ojehechajeýva reheve.',
     'free.history': 'Conversación ymaguare ({n})', 'free.historyOpen': 'Conversaciones', 'free.historyClose': 'Emboty historial', 'free.historyEmpty': 'Umi ñe’ẽ ymaguare ojehechaukáta ko’ápe.', 'free.listen': 'Ehendu ko respuesta', 'free.stopListen': 'Anive ehendu',
     'free.loading': 'Ojehupi hína mensaje…', 'free.micPermission': 'Tekotevẽ remoneĩ micrófono ojepuru hag̃ua.', 'free.micFailed': 'Ndaikatúi ojehendu porã. Eñeha’ã jey.',
     'free.workbenchTitle': 'Laboratorio PyFis', 'free.workbenchLead': 'Eipuru gráfico, fórmulas ha práctica.', 'free.workbenchOffline': 'Funciona sin internet', 'free.workbenchOpen': 'Ehecha pizarra',
@@ -210,10 +214,10 @@ const messages = {
     'pdfo.content': 'Contenido', 'pdfo.all': 'Opavave', 'pdfo.max': 'Mboy ejercicio', 'pdfo.language': 'Ficha ñe’ẽ', 'pdfo.shuffle': 'Embojeheréi ejercicio orden (versión A / B)',
     'pdfo.sections': 'Sección-kuéra', 'pdfo.includeInstructions': 'Instrucción', 'pdfo.includeAssumptions': 'Modelo supuesto', 'pdfo.includeFormulas': 'Fórmula tarjeta', 'pdfo.includeGraphs': 'Trayectoria gráfico michĩ', 'pdfo.includeAnswers': 'Respuesta hoja', 'pdfo.includeReferences': 'Referencia',
     'pdfo.count': '{n} ejercicio oĩta ficha-pe', 'pdfo.none': 'Ndaipóri ejercicio ko filtro reheve', 'pdfo.reset': 'Ejevy ñepyrũme', 'pdfo.download': 'Emboguejy PDF',
-    'teacherSync.saved': 'Oñeñongatu Supabase-pe', 'teacherSync.pending': 'Oñeñongatúta Supabase-pe oĩ jave internet',
+    'teacherSync.saved': 'Oñeñongatu nde cuenta-pe', 'teacherSync.pending': 'Oñeñongatúta nde cuenta-pe oĩ jave internet',
     'lesson.eyebrow': 'PRESENTACIÓN-KUÉRA', 'lesson.myLessons': 'Che clase-kuéra', 'lesson.intro': 'Embosako’i nde clase peteĩ presentación ramo: emoĩ diapositiva portada, texto, concepto, ejercicio ha simulación reheve, valor reipotaháicha. Upéi eproyecta ko’á guive.',
     'lesson.guidedQ': '¿Reñepyrũsépa peteĩ guía reheve?', 'lesson.guidedText': 'Gancho → demostración → práctica → ticket de salida. Ikatu reeditá opavave reproyecta mboyve.', 'lesson.createGuided': 'Ejapo clase guiada',
-    'lesson.newName': 'Clase pyahu réra', 'lesson.create': 'Ejapo clase', 'lesson.empty': 'Nderejapói gueteri mba’eve clase. Umi clase oñeñongatu nde cuenta-pe, ko dispositivo-pe ha, oĩ ramo, Supabase-pe.',
+    'lesson.newName': 'Clase pyahu réra', 'lesson.create': 'Ejapo clase', 'lesson.empty': 'Nderejapói gueteri mba’eve clase. Oñeñongatúta ko aparato-pe ha, reike ramo nde cuenta-pe, avei nde cuenta-pe.',
     'lesson.count': '{n} diapositiva · oñeeditá {date}', 'lesson.countOne': '1 diapositiva · oñeeditá {date}', 'lesson.present': 'Eproyecta', 'lesson.edit': 'Eeditá', 'lesson.duplicate': 'Emokõi', 'lesson.confirmDelete': 'Heẽ, embogue', 'lesson.delete': 'Embogue',
     'lesson.fTitle': 'Título', 'lesson.fSubtitle': 'Subtítulo (opcional)', 'lesson.fTitleOpt': 'Título (opcional)', 'lesson.fContent': 'Contenido', 'lesson.pickConcept': 'Eiporavo peteĩ concepto…', 'lesson.pickExercise': 'Eiporavo peteĩ ejercicio…', 'lesson.own': 'Nde mba’e · ',
     'lesson.answerHidden': 'Respuesta oñeñomi reproyecta jave; rehechauka peteĩ botón reheve clase oresolve rire.', 'lesson.anyValue': 'Ehai oimeraẽ valor: ndaipóri tope, oguerekovaerã sentido físico año.',
@@ -314,7 +318,7 @@ const messages = {
     'class.cloudLead': 'Ehai código 6 letra-gua ha epoko “Emboguejy clase”. Upéi ikatu eresolve internet’ỹre; nde avance oñemondo oĩ jey vove internet.',
     'class.localLead': 'Ehai código de práctica ome’ẽva ndéve nde mbo’ehára. Oñeipuru ko dispositivo-pe ha ikatu eresolve internet’ỹre.',
     'class.cloudCode': 'Código de clase', 'class.localCode': 'Código de práctica', 'class.download': 'Emboguejy clase', 'class.apply': 'Eipuru práctica',
-    'class.localOnly': 'Código de práctica nomboguapýi peteĩ clase ni nomondói nde progreso. Remoherakuã hag̃ua dispositivo-kuéra pa’ũme, tekotevẽ Supabase.',
+    'class.localOnly': 'Código de práctica nomboguapýi peteĩ clase ni nomondói nde progreso. Nde mbo’ehára ohecha hag̃ua nde progreso, eike nde cuenta-pe ha eipuru icódigo.',
     'class.errInvalid': 'Ko código ndoikói. Ejerure jey nde mbo’ehára-pe.', 'class.errOffline': 'Emboguejy hag̃ua clase peteĩha jey tekotevẽ internet. Upéi ikatu eresolve internet’ỹre.',
     'class.errMissing': 'Ndaipóri clase ko código reheve. Ehecha jey nde mbo’ehára ndive.', 'class.errDownload': 'Ndaikatúi oñemboguejy clase: {msg}', 'class.errKeepVersion': 'Ndaipóri conexión: esegi versión remboguejyva’ekue reheve.',
     'class.synced': '✓ Nde avance og̃uahẽma nde mbo’ehára-pe{when}.', 'class.pending': 'Nde avance oñeñongatu ko dispositivo-pe ha oñemondóta nde mbo’ehára-pe oĩ vove internet.', 'class.syncError': 'Ndaikatúi oñemondo gueteri nde avance; oñeha’ã jeýta ijehegui.',
@@ -322,12 +326,12 @@ const messages = {
     'auth.kicker': 'Física 3.º curso · Jopara ha castellano', 'auth.title': 'Eaprende Física paso a paso.', 'auth.lead': 'Eñeha’ã ejercicio ha simulación reheve, ehecha jey tarjeta reheve ha eporandu PyFis-pe reikotevẽ jave. Rejavývo avei reaprende.',
     'auth.previewTag': 'Ñaha’ã', 'auth.previewTitle': 'Ehai nde respuesta', 'auth.previewSub': 'Upéi ehecha simulación-pe.', 'auth.panel': 'Eike aplicación-pe', 'auth.tabs': 'Eike',
     'auth.login': 'Eike', 'auth.register': 'Ejapo nde cuenta', 'auth.welcomeBack': '¡Iporã rehecha jey!', 'auth.welcomeNew': 'Ñañepyrũ oñondive',
-    'auth.loginLead': 'Eike nde espacio de aprendizaje-pe.', 'auth.registerLead': 'Eiporavo mba’éichapa reipurúta PyFis IA.', 'auth.roleLegend': 'Aipurúta ko app',
+    'auth.loginLead': 'Eike nde espacio de aprendizaje-pe.', 'auth.registerLead': 'Eiporavo mba’éichapa reipurúta PyFis.', 'auth.roleLegend': 'Aipurúta ko app',
     'auth.student': 'Temimbo’e', 'auth.studentSub': 'Añeha’ã ha aike peteĩ clase-pe', 'auth.teacher': 'Mbo’ehára', 'auth.teacherSub': 'Ambosako’i clase ha aipuru proyector',
     'auth.name': 'Nde réra', 'auth.namePh': 'Téra ha apellido', 'auth.phone': 'Número de teléfono', 'auth.phonePh': 'Techapyrã: 0981 123 456', 'auth.email': 'Correo electrónico', 'auth.emailPh': 'Techapyrã: nombre@ejemplo.com',
     'auth.contactNote': 'Ndaha’éi tekotevẽ. Remoĩ ramo, ohecha nde mbo’ehára añoite (nde irũnguéra ndohechái).', 'auth.contactNoteTeacher': 'Ohecha nde temimbo’ekuéra, ikatu hag̃uáicha ojokuaa nendive.', 'auth.optional': '(opcional)', 'auth.username': 'Nombre de usuario', 'auth.usernamePh': 'Nde usuario',
     'auth.password': 'Contraseña', 'auth.passwordNew': 'Mínimo 8 caracteres', 'auth.passwordPh': 'Nde contraseña', 'auth.show': 'Ehechauka', 'auth.hide': 'Eñomi',
-    'auth.showLabel': 'Ehechauka contraseña', 'auth.hideLabel': 'Eñomi contraseña', 'auth.busy': 'Eha’arõmína…', 'auth.submitRegister': 'Ejapo che cuenta', 'auth.submitLogin': 'Eike PyFis IA-pe',
+    'auth.showLabel': 'Ehechauka contraseña', 'auth.hideLabel': 'Eñomi contraseña', 'auth.busy': 'Eha’arõmína…', 'auth.submitRegister': 'Ejapo che cuenta', 'auth.submitLogin': 'Eike PyFis-pe',
     'auth.errDefault': 'Ndaikatúi eike. Eñeha’ã jey.', 'auth.noteCloud': 'Nde cuenta oñeñongatu nube-pe: ikatu reike oimeraẽ teléfono térã computadora-gui nde usuario ha contraseña reheve. Pe progreso oñeñongatu ko dispositivo-pe; reikéramo peteĩ clase-pe, nde avance oñemondo nde mbo’ehára-pe oĩ jave internet.',
     'auth.noteLocal': 'Umi cuenta ha progreso oñeñongatu ko dispositivo-pe añoite. Ndaipóri sincronización dispositivo-kuéra pa’ũme.',
 
@@ -335,8 +339,7 @@ const messages = {
     'settings.requiredNote': 'Mbo’ehára ramo, nde teléfono ha correo tekotevẽ: ohecha nde temimbo’ekuéra, ikatu hag̃uáicha ojokuaa nendive.',
     'settings.note': 'Temimbo’e contacto ohecha imbo’ehára añoite; mbo’ehára mba’e katu ohecha itemimbo’ekuéra.', 'settings.photo': 'Nde ta’anga', 'settings.upload': 'Emoĩ peteĩ ta’anga',
     'settings.uploading': 'Ombosako’i hína ta’anga…', 'settings.phone': 'Teléfono', 'settings.email': 'Correo', 'settings.errSave': 'Ndaikatúi oñeñongatu. Eñeha’ã jey.',
-    'settings.geminiTitle': 'Gemini', 'settings.geminiOnline': 'Gemini ikatu oipuru internet ha ombohovái porãve. Umi consulta oñemondo servicio-pe.', 'settings.geminiLocal': 'Tutor local añoite. Gemini oñembogue ko sesión-pe.', 'settings.geminiToggle': 'Emyandy térã embogue Gemini', 'settings.geminiError': 'Ndaikatúi oñeñongatu ko preferencia. Eñeha’ã jey.',
-    'settings.passwordTitle': 'Embohasa contraseña pyahu', 'settings.passwordScope': 'Ko contraseña oñemoambue ko cuenta PyFis rehe ko dispositivo-pe.', 'settings.passwordCurrent': 'Contraseña ko’ág̃agua', 'settings.passwordNew': 'Contraseña pyahu (8 letra michĩvéva)', 'settings.passwordConfirm': 'Ehai jey contraseña pyahu',
+        'settings.passwordTitle': 'Embohasa contraseña pyahu', 'settings.passwordScope': 'Ko contraseña oñemoambue ko cuenta PyFis rehe ko dispositivo-pe.', 'settings.passwordCurrent': 'Contraseña ko’ág̃agua', 'settings.passwordNew': 'Contraseña pyahu (8 letra michĩvéva)', 'settings.passwordConfirm': 'Ehai jey contraseña pyahu',
     'settings.passwordNeedsInternet': 'Nde cuenta oĩ nube-pe: emoambue hag̃ua contraseña reikotevẽ internet.', 'settings.passwordSessionExpired': 'Nde sesión nube-pe opáma. Esẽ ha eike jey internet reheve, upéi emoambue contraseña.', 'settings.passwordSave': 'Eñongatu contraseña', 'settings.passwordSaved': 'Contraseña oñemoambue porã.', 'settings.passwordWrong': 'Pe contraseña ko’ág̃agua ndoikói.',
     'settings.passwordShort': 'Pe contraseña pyahu oguereko va’erã por lo menos 8 letra.', 'settings.passwordMismatch': 'Umi contraseña pyahu ndojojái.', 'settings.passwordUnavailable': 'Ndaikatúi oñemoambue ko contraseña ko cuenta-pe.', 'settings.passwordError': 'Ndaikatúi oñemoambue contraseña. Eñeha’ã jey.',
 
@@ -351,7 +354,7 @@ const messages = {
     'dash.topic.componentes': 'Componente de velocidad', 'dash.topic.tiempo': 'Tiempo de vuelo', 'dash.topic.altura': 'Altura máxima', 'dash.topic.alcance': 'Alcance horizontal', 'dash.topic.angulos': 'Ángulo ha ángulo complementario',
     'dash.xp': '{n} XP · Nivel {l}', 'dash.confidence': 'Confianza {n}/100',
 
-    'onb.brand': 'PyFis IA · Movimiento parabólico · Guía', 'onb.close': 'Emboty guía', 'onb.progress': 'Paso {n} {total}-gui · {label}', 'onb.progressLabel': 'Guía progreso',
+    'onb.brand': 'PyFis · Movimiento parabólico · Guía', 'onb.close': 'Emboty guía', 'onb.progress': 'Paso {n} {total}-gui · {label}', 'onb.progressLabel': 'Guía progreso',
     'onb.tip': 'Consejo', 'onb.skip': 'Ehejánte guía', 'onb.start': 'Ñañepyrũ reñeha’ã',
     'onb.s1.label': 'Eike', 'onb.s1.title': 'Ehecha umi situación tiro parabólico rehegua',
     'onb.s1.text': 'Eiporavo situación añetegua: dron Alto Paraná-pe, lanzamiento básquetbol-pe térã tiro paredón ári. Ehecha umi dato: velocidad inicial (v0), ángulo (θ) ha gravedad.',
@@ -375,9 +378,9 @@ const messages = {
     'onb.v.tutorMsg': '¿Mba’éichapa? Vertical-pe eipuru sen θ.', 'onb.v.hints': 'Pista 1|Pista 2|Pista 3|Pista 4', 'onb.v.symmetry': '60° (simetría)', 'onb.v.maxRange': '45° alcance máx.',
     'onb.v.cardTeacher': 'AULA DOCENTE', 'onb.v.cardStudent': 'TARJETA HA AULA', 'onb.v.cardTeacherSub': 'Proyector', 'onb.v.cardStudentSub': 'Repaso', 'onb.v.cardTeacherBtn': 'Código de clase', 'onb.v.cardStudentBtn': '¡Oñeñongatúma!',
 
-    'privacy.label': 'Gemini ha nde dato', 'privacy.online': 'Gemini online oĩ ko pestaña-pe', 'privacy.local': 'Reipuru hína tutor local', 'privacy.unset': 'Eiporavo mba’éichapa reipuruse PyFis',
-    'privacy.text': 'Gemini reheve, nde porandu ha 4 mensaje ipahaitéva oho Google-pe oñembohovái hag̃ua. Reipuru ramo ta’anga, ta’anga avei oñemondo oñe’ẽ hag̃ua ejercicio rehe. Ani emoĩ nde réra, nde escuela ni ambue dato nde mba’éva. Nde jeporavo opyta remboty peve ko pestaña.',
-    'privacy.allow': 'Emoneĩ Gemini online', 'privacy.localOnly': 'Esegi tutor local añoite',
+    'privacy.label': 'IA ha nde dato', 'privacy.online': 'Ayuda en línea hendy ko pestaña-pe', 'privacy.local': 'Reipuru hína tutor local', 'privacy.unset': 'Eiporavo mba’éichapa reipuruse PyFis',
+    'privacy.text': 'Ayuda en línea reheve, nde porandu ha 4 mensaje ipahaitéva oho peteĩ servicio IA-pe (NVIDIA térã Google) ikatu hag̃uáicha oñentende. Reipuru ramo ta’anga, ta’anga avei oñemondo oñemoñe’ẽ hag̃ua ejercicio. Ani emoĩ nde réra, nde escuela ni ambue dato nde mba’éva. Nde jeporavo opyta remboty peve ko pestaña.',
+    'privacy.allow': 'Emoneĩ ayuda en línea', 'privacy.localOnly': 'Esegi tutor local añoite',
 
     'chat.activityEyebrow': 'NDE MBO’EHÁRA ACTIVIDAD', 'chat.activityTitle': 'Eresolve ha ehecha simulación-pe', 'chat.activityLabel': 'Clase actividad',
     'chat.imageAlt': 'Ta’anga mbo’ehára omondova’ekue', 'chat.imageOffline': 'Ta’anga (ojehecha oĩ jave conexión)', 'chat.lesson': 'CLASE', 'chat.slides': '{n} diapositiva',
@@ -388,7 +391,7 @@ const messages = {
     'chat.noLessons': 'Ndereguerekói gueteri clase diapositiva reheve. Ejapo peteĩ Aula → Mis clases-pe.', 'chat.exercise': 'Ejercicio', 'chat.exercisePh': 'Eiporavo peteĩ ejercicio…',
     'chat.loadError': 'Ndaikatúi ojehupi mensaje: {msg}', 'chat.offlineRead': 'Ndaipóri conexión: rehecha umi mensaje ipahaitéva oñeñongatúva.',
     'chat.teacher': 'Mbo’ehára', 'chat.student': 'Temimbo’e', 'chat.classmate': 'Nde irũ clase-pe', 'chat.sendOffline': 'Ndaipóri conexión: mensaje noñemondói. Eñeha’ã jey oĩ jave internet.',
-    'chat.title': 'Clase mensaje', 'chat.noCloud': 'Chat oikotevẽ Supabase oñembosako’íva ko instalación-pe. Upe’ỹre, peteĩteĩ dispositivo oñongatu imba’e añoite.',
+    'chat.title': 'Clase mensaje', 'chat.noCloud': 'Umi mensaje oikotevẽ cuenta-kuéra nube-pe, ha ko instalación ndorekói gueteri.',
     'chat.noClassTeacher': 'Ejapo peteĩ grupo Aula-pe ha emoherakuã código. Nde temimbo’ekuéra oike vove, ikatu ehai chupekuéra ko’ápe.',
     'chat.noClassStudent': 'Eike peteĩ clase-pe “Mi clase”-pe nde mbo’ehára código reheve reñomongeta hag̃ua nde mbo’ehára ha nde irũnguéra ndive.',
     'chat.class': 'Grupo', 'chat.code': 'Código {code}', 'chat.group': 'Chat grupal', 'chat.groupSub': 'Opavave clase-pe', 'chat.unread': '{n} nomoñe’ẽi gueteri',
@@ -403,7 +406,7 @@ const messages = {
     'teacher.hub': 'Mbo’ehára tembiporu', 'teacher.pickTool': 'Eiporavo peteĩ tembiporu',
     'teacher.tool.grupo': 'Ejapo grupo', 'teacher.tool.grupoText': 'Ejapo peteĩ código ikatu hag̃ua temimbo’ekuéra oike ha oñomongeta grupo-pe.',
     'teacher.tool.actividad': 'Ejapo actividad', 'teacher.tool.actividadText': 'Eiporavo tarjeta ha ejercicio, ha emondo grupo-pe.',
-    'meetings.eyebrow': 'GRUPO NDIVE', 'meetings.title': 'Reunión Google Meet', 'meetings.lead': 'Emoĩ fecha ha link; umi temimbo’e oĩva grupo-pe ohecháta aviso-pe.', 'meetings.cloudRequired': 'Reikotevẽ Supabase ñembojoaju ha peteĩ grupo de nube rehegua.',
+    'meetings.eyebrow': 'GRUPO NDIVE', 'meetings.title': 'Reunión Google Meet', 'meetings.lead': 'Emoĩ fecha ha link; umi temimbo’e oĩva grupo-pe ohecháta aviso-pe.', 'meetings.cloudRequired': 'Umi reunión oikotevẽ cuenta-kuéra nube-pe ha peteĩ grupo.',
     'meetings.group': 'Eiporavo nde grupo', 'meetings.name': 'Reunión réra', 'meetings.date': 'Ára ha hora', 'meetings.link': 'Google Meet joajuha', 'meetings.description': 'Mba’érepa oñe’ẽta (ikatu ehejarei)',
     'meetings.schedule': 'Emohenda ha emondo grupo-pe', 'meetings.sending': 'Oñemondo hína…', 'meetings.linkHelp': 'Ejapo pe enlace Google Meet-pe ha emoĩ ko’ápe. Pe reunión ojehecháta grupo avisokuérape.',
     'meetings.created': 'Reunión oñemoherakuãma grupo-pe; temimbo’ekuéra ohecháta Avisos-pe.', 'meetings.cancelled': 'Reunión oñecanceláma.', 'meetings.upcoming': 'Reunión oútava', 'meetings.open': 'Eike Meet-pe', 'meetings.cancel': 'Eipe’a', 'meetings.empty': 'Ndaipóri reunión oñemoherakuãva gueteri.', 'meetings.createGroupFirst': 'Raẽ, ejapo peteĩ grupo.',
@@ -421,13 +424,13 @@ const messages = {
     'teacher.activitySelectionHint': 'Eiporavo peteĩ tarjeta ha peteĩ ejercicio michĩvéramo rejapo hag̃ua actividad.', 'teacher.activitySave': 'Eñongatu actividad', 'teacher.activitySaved': 'Oñongatúma “{title}”.',
     'teacher.activitySavedList': 'Umi actividad oñeñongatúva', 'teacher.activityEmpty': 'Nerejapói gueteri actividad.', 'teacher.activityCounts': '{cards} tarjeta · {exercises} ejercicio',
     'teacher.activitySendToGroup': 'Emondo grupo-pe', 'teacher.activityChooseGroup': 'Grupo og̃uahẽtaha', 'teacher.activitySend': 'Emondo actividad', 'teacher.activityNoGroups': 'Nerejapói gueteri grupo. Ejapo peteĩ ha upéi ikatúta emondo actividad.',
-    'teacher.activityNeedsCloud': 'Emondo hag̃ua actividad, Supabase oñembosako’iva’erã.', 'teacher.activitySendError': 'Ndaikatúi oñemondo actividad: {msg}', 'teacher.activitySent': '“{title}” oñemondóma {group}-pe.',
+    'teacher.activityNeedsCloud': 'Emondo hag̃ua actividad, tekotevẽ umi cuenta nube-pe. Upéicharõ jepe oñeñongatu ko aparato-pe.', 'teacher.activitySendError': 'Ndaikatúi oñemondo actividad: {msg}', 'teacher.activitySent': '“{title}” oñemondóma {group}-pe.',
     'teacher.activityNewCard': 'Ejapo peteĩ tarjeta personalizada', 'teacher.activityDelete': 'Eipe’a actividad', 'teacher.activityConfirmDelete': 'Heẽ, eipe’a',
     'teacher.analysisEyebrow': 'PROGRESO DEL GRUPO', 'teacher.analysisTitle': 'Análisis del grupo', 'teacher.analysisLead': 'Eiporavo peteĩ grupo rehecha hag̃ua mbo’ehára resumen ha temimbo’e-kuéra detalle.',
-    'teacher.analysisGroup': 'Grupo', 'teacher.analysisNeedsCloud': 'Análisis grupal oikotevẽ Supabase oñembosako’íva.',
+    'teacher.analysisGroup': 'Grupo', 'teacher.analysisNeedsCloud': 'Rehecha hag̃ua nde grupo, tekotevẽ umi cuenta nube-pe.',
     'teacher.challengeSummary': 'Umi dificultad ojehecháva jey grupo-pe', 'teacher.challengeTitle': 'Umi dificultad ojehecháva jey',
     'teacher.challengePrivacy': 'Resumen anónimo oñemopyendáva categoría ojehecháva jey rehe; ndoordena ni nombojojái temimbo’e-kuéra.',
-    'teacher.challengeMigration': 'Emoĩ Supabase migración ikatu hag̃ua ojehecha ko resumen.',
+    'teacher.challengeMigration': 'Ko resumen ndaikatúi gueteri ojehecha.',
     'teacher.challengeMoreData': 'Ko resumen ojehechauka mbohapy temimbo’e térã hetave oguereko rire intento.',
     'teacher.challengeNoPatterns': 'Ndaipóri gueteri dificultad ojehecháva jey temimbo’e hetápe.',
     'teacher.challengeCount': 'Ojehecha {n} temimbo’épe',
@@ -440,7 +443,7 @@ const messages = {
     'teacher.shareCloudText': 'Emoĩ peteĩ réra ha ejapo pe código. Upe rire, embosako’i peteĩ clase diapositiva reheve ha emondo grupo-pe.',
     'teacher.groupOptions': 'Oipota vove, emohenda umi tarjeta ha ejercicio grupo-pe g̃uarã', 'teacher.groupOptionsHint': 'Rehejáramo ko’ã opción ojeporavopyréva, pe grupo oguerekóta umi tarjeta ha práctica básica.',
     'teacher.shareLocalText': 'Eiporavo umi situación ha emoherakuã peteĩ código de práctica. Ojeipuru peteĩchagua selección ambue dispositivo-pe; nombosako’íri clase sincronizada ni nomondói progreso.',
-    'teacher.cloudMissing': 'Supabase noñembosako’íri. Código de práctica omoherakuã cantidad ha situación, ha katu nomboguapýi clase ni nosincronizái temimbo’e ni progreso. Seguimiento dispositivo-kuéra pa’ũme g̃uarã, embosako’i Supabase (ehecha supabase/README.md).',
+    'teacher.cloudMissing': 'Ko instalación ndorekói gueteri cuenta nube-pe. Código de práctica omoherakuã mba’épa ojepracticáta, ha katu nombyatýi temimbo’e ni progreso.',
     'teacher.savedPractice': 'Ko cuenta oguereko peteĩ selección de práctica oñeñongatúva.', 'teacher.practiceCode': 'Código de práctica', 'teacher.removeConfig': 'Enohẽ configuración', 'teacher.localStudents': 'Temimbo’e ko computadora-pe',
     'teacher.classesTitle': 'Nde grupo ha temimbo’ekuéra', 'teacher.refresh': 'Embohekopyahu', 'teacher.refreshing': 'Ombohekopyahu hína…', 'teacher.noClasses': 'Nderejapói gueteri grupo nube-pe.',
     'teacher.code': 'Código', 'teacher.confirmDelete': 'Heẽ, embogue', 'teacher.deleteClass': 'Embogue grupo', 'teacher.noStudentsYet': 'Ndaipóri gueteri temimbo’e oikéva.',
@@ -453,14 +456,14 @@ const messages = {
     'teacher.cloudHelp': 'Emondo ko código temimbo’ekuérape oike hag̃ua grupo-pe. Upe rire ikatúta emondo chupekuéra umi clase reembosako’íva.', 'teacher.another': 'Ejapo ambue grupo',
     'teacher.goCreateGroup': 'Tereho ejapo grupo', 'teacher.lessonShare': 'Emondo grupo-pe', 'teacher.lessonShareHint': 'Eiporavo grupo og̃uahẽ hag̃ua ko clase.', 'teacher.lessonShareGroup': 'Grupo',
     'teacher.lessonShareSend': 'Emondo clase', 'teacher.lessonShareSending': 'Oñemondo hína…', 'teacher.lessonShareRefresh': 'Embohekopyahu umi grupo',
-    'teacher.lessonShareNoGroups': 'Nderejapói gueteri grupo. Ejapo peteĩ ha emondo jey ko clase.', 'teacher.lessonShareNeedsCloud': 'Oñeikotevẽ Supabase oñembosako’i hag̃ua emondo peteĩ clase grupo-pe.',
+    'teacher.lessonShareNoGroups': 'Nderejapói gueteri grupo. Ejapo peteĩ ha emondo jey ko clase.', 'teacher.lessonShareNeedsCloud': 'Emondo hag̃ua peteĩ clase grupo-pe, tekotevẽ umi cuenta nube-pe.',
     'teacher.lessonShareSent': 'Clase oñemondóma grupo {group}-pe.', 'teacher.lessonShareError': 'Ndaikatúi oñemondo clase: {msg}',
     'teacher.cardsPick': 'Tarjeta remoherakuãtava ({n} {total}-gui)', 'teacher.all': 'Opavave', 'teacher.none': 'Mba’eve', 'teacher.own': 'Nde mba’e', 'teacher.deleteCard': 'Embogue tarjeta nde mba’éva: {name}',
     'teacher.newCard': 'Tarjeta pyahu nde mba’éva', 'teacher.front': 'Porandu (tenonde)', 'teacher.frontPh': 'Techapyrã: ¿Mba’érepa vx ndokambiái vuelo pukukue-pe?', 'teacher.back': 'Mbohovái (tapykue)', 'teacher.backPh': 'Techapyrã: Ndaipóri aceleración horizontal resistencia del aire’ỹre.',
     'teacher.formula': 'Fórmula (ikatu ndaipóri)', 'teacher.formulaPh': 'Techapyrã: vx = v0 · cos(ángulo)', 'teacher.saveCard': 'Eñongatu tarjeta',
     'teacher.p1': '1. ¿Mba’épa oñeha’ãta?', 'teacher.p1note': 'Ikatu eiporavo heta situación.', 'teacher.adjust': 'Emohenda mboy tarjeta ha ejercicio', 'teacher.cards': 'Tarjeta de repaso', 'teacher.exercises': 'Ejercicio práctico',
     'teacher.keep': 'Ehejánte umi valor ojeikuaaukáva nereikotevẽiramo emoambue.', 'teacher.pickOne': 'Eiporavo peteĩ situación michĩvéramo.', 'teacher.checkCounts': 'Ehecha jey mboy tarjeta ha ejercicio oĩ.',
-    'teacher.p2': '2. Ejapo código', 'teacher.localHelp': 'Temimbo’e ohai ko código “Mi clase”-pe oipuru hag̃ua selección idispositivo-pe. Nombosako’íri clase sincronizada ni nomoherakuãi progreso; upéva oikotevẽ Supabase.', 'teacher.anotherCode': 'Ejapo ambue código',
+    'teacher.p2': '2. Ejapo código', 'teacher.localHelp': 'Temimbo’e ohai ko código “Mi clase”-pe oipuru hag̃ua selección idispositivo-pe. Ndojapói peteĩ grupo ni nomondói progreso.', 'teacher.anotherCode': 'Ejapo ambue código',
   },
   es: {
     'brand.tagline': 'Física a tu ritmo',
@@ -468,7 +471,7 @@ const messages = {
     'header.teacher': 'Maestro', 'header.student': 'Alumno', 'header.logout': 'Salir', 'header.settings': 'Tu configuración', 'header.openSettings': 'Abrir ajustes',
     'notifications.open': 'Ver avisos', 'notifications.eyebrow': 'AVISOS', 'notifications.title': 'Avisos', 'notifications.close': 'Cerrar avisos',
     'notifications.messages': 'Mensajes nuevos', 'notifications.meetings': 'Próximas reuniones', 'notifications.noMessages': 'No tenés mensajes nuevos.',
-    'notifications.unreadMessages': '{n} mensajes sin leer', 'notifications.openMessages': 'Ir a mensajes', 'notifications.noMeetings': 'No hay reuniones próximas.', 'notifications.joinMeet': 'Entrar a Meet',
+    'notifications.unreadMessages': 'Sin leer: {n}', 'notifications.openMessages': 'Ir a mensajes', 'notifications.noMeetings': 'No hay reuniones próximas.', 'notifications.joinMeet': 'Entrar a Meet',
     'language.label': 'Idioma', 'language.jopara': 'Jopara', 'language.spanish': 'Español',
 
     'common.loading': 'Cargando…', 'common.cancel': 'Cancelar', 'common.close': 'Cerrar', 'common.save': 'Guardar', 'common.saved': 'Guardado.',
@@ -486,7 +489,7 @@ const messages = {
     'pdf.assumptions': 'Modelo ideal: se desprecia la resistencia del aire y g permanece constante. El ángulo de 45° da el mayor alcance solo si la salida y la llegada están a la misma altura.',
     'pdf.source': 'Fuente consultada', 'pdf.accessed': 'Consulta', 'pdf.license': 'Licencia',
     'pdf.supports': 'Contenido que respalda', 'pdf.modelAssumptions': 'Supuestos del modelo',
-    'pdf.attribution': 'Contenido educativo redactado para PyFis IA; las referencias fundamentan las relaciones físicas indicadas. No se reproducen imágenes de las fuentes.',
+    'pdf.attribution': 'Contenido educativo redactado para PyFis; las referencias fundamentan las relaciones físicas indicadas. No se reproducen imágenes de las fuentes.',
     'pdf.scenario.dron': 'Entrega con dron', 'pdf.scenario.basketball': 'Lanzamiento de básquetbol', 'pdf.scenario.wall': 'Pelota sobre el paredón',
     'pdf.difficulty.basico': 'Básico', 'pdf.difficulty.intermedio': 'Intermedio', 'pdf.difficulty.avanzado': 'Avanzado',
     'pdf.footer': 'Generado en este dispositivo; disponible sin conexión.',
@@ -556,7 +559,7 @@ const messages = {
     'repaso.tabsLabel': 'Modos de repaso', 'repaso.cards': 'Tarjetas', 'repaso.theory': 'Teoría', 'repaso.quiz': 'Cuestionario', 'repaso.cardsIntro': 'Elegí una cantidad en Cuestionario. Después vas a revisar las tarjetas antes de responder.', 'repaso.goToQuiz': 'Configurar cuestionario',
     'repaso.chooseTitle': 'Elegí tu repaso', 'repaso.chooseText': 'Hay {n} tarjetas disponibles. Empezá con 5 si tenés poco tiempo.',
     'repaso.optQuick': 'Rápido', 'repaso.optNormal': 'Normal', 'repaso.optFull': 'Completo', 'repaso.optMore': 'Más práctica',
-    'repaso.cardsLeft': 'Quedan {left} de {total} tarjetas', 'repaso.startQuiz': '¡Empezar cuestionario!', 'repaso.startQuizLocked': 'Empezar cuestionario ({seen}/{total} vistas)',
+    'repaso.cardsLeft': 'Quedan {left} de {total} tarjetas', 'repaso.startQuiz': 'Empezar el cuestionario', 'repaso.vistas': 'Viste {seen} de {total}. Después, si querés, hacé el cuestionario.',
     'repaso.emptyTitle': 'No hay tarjetas por ahora', 'repaso.emptyText': 'No hay tarjetas disponibles para esta clase. Cuando tu docente agregue tarjetas, van a aparecer acá.',
     'repaso.fewTitle': 'Hay {n} tarjetas', 'repaso.fewText': 'Podés repasarlas todas de una vez.', 'repaso.fewCta': 'Repasar {n} tarjetas',
     'repaso.inQuizTitle': 'Tenés un cuestionario en curso', 'repaso.inQuizText': 'Ya viste las tarjetas de este repaso. Podés seguir con el cuestionario o empezar un repaso nuevo.',
@@ -569,9 +572,9 @@ const messages = {
 
     'tutor.name': 'PyFis', 'tutor.nameSub': 'Tutor', 'tutor.label': 'Tutor PyFis', 'tutor.default': '¡Hola! Vamos a aprender Física paso a paso.',
     'tutor.preparing': 'PyFis está preparando una respuesta', 'tutor.typing': 'PyFis está respondiendo', 'tutor.previous': 'Mensajes anteriores ({n})',
-    'tutor.src.gemini': 'Gemini con conexión', 'tutor.src.localModel': 'Modelo en el dispositivo', 'tutor.src.offline': 'Tutor local · sin conexión',
-    'tutor.src.noConsent': 'Tutor local · Gemini no habilitado', 'tutor.src.rateLimit': 'Tutor local · Gemini alcanzó su límite temporal', 'tutor.src.timeout': 'Tutor local · Gemini tardó demasiado',
-    'tutor.src.fallback': 'Tutor local · respaldo de Gemini', 'tutor.src.local': 'Tutor local', 'tutor.src.unavailable': 'Tutor no disponible', 'tutor.src.ready': 'Tutor listo',
+    'tutor.src.motor': 'Comprobado por PyFis', 'tutor.src.leida': 'Leído por la IA · cuenta de PyFis', 'tutor.src.encontrada': 'Buscado por la IA · texto de PyFis', 'tutor.src.offline': 'Tutor local · sin conexión',
+    'tutor.src.noConsent': 'Tutor local · IA apagada', 'tutor.src.account': 'Tutor local · la IA pide entrar con tu cuenta', 'tutor.src.dailyLimit': 'Tutor local · ya usaste las 15 consultas a la IA', 'tutor.src.rateLimit': 'Tutor local · la IA llegó a su límite', 'tutor.src.timeout': 'Tutor local · la IA tardó demasiado',
+    'tutor.src.unverified': 'Tutor local · la IA no encontró una respuesta segura', 'tutor.src.fallback': 'Tutor local · la IA no está disponible', 'tutor.src.local': 'Tutor local', 'tutor.src.unavailable': 'Tutor no disponible', 'tutor.src.ready': 'Tutor listo',
 
     'xp.title': 'Mbarete XP', 'xp.label': 'Mbarete XP y nivel', 'xp.level': 'Nivel {n}', 'xp.missing': ' · Faltan {xp} XP para el nivel {n}',
     'xp.max': ' · ¡Nivel máximo alcanzado!', 'xp.progressLabel': 'Progreso hacia el siguiente nivel',
@@ -604,9 +607,9 @@ const messages = {
     'free.quota': 'Consultas libres hoy: {n}/15', 'free.new': 'Nueva conversación', 'free.welcome': '¡Hola! Soy PyFis. Escribí tu pregunta, mandala por voz o elegí una foto del cuaderno.',
     'free.photoSent': 'Foto del ejercicio enviada a PyFis', 'free.photoReady': 'Foto lista para enviar', 'free.removePhoto': 'Quitar foto',
     'free.attach': 'Elegir de la galería', 'free.camera': 'Tomar foto', 'free.voice': 'Preguntar por voz (español)', 'free.listening': 'Escuchando…',
-    'free.placeholder': 'Escribí tu pregunta…', 'free.limitReached': 'Llegaste al límite diario de consultas', 'free.inputLabel': 'Pregunta para PyFis',
+    'free.placeholder': 'Escribí tu pregunta…', 'free.inputLabel': 'Pregunta para PyFis',
     'free.voiceNote': 'La voz reconoce español (beta); en Jopara puede fallar. Probala primero con una pregunta corta.',
-    'free.limitNote': 'Alcanzaste las 15 consultas diarias. Iniciar otra conversación no reinicia el límite.',
+    'free.limitNote': 'Ya usaste las 15 consultas de hoy a la IA. PyFis te sigue contestando con lo que tiene comprobado.',
     'free.history': 'Conversaciones anteriores ({n})', 'free.historyOpen': 'Conversaciones', 'free.historyClose': 'Cerrar historial', 'free.historyEmpty': 'Tus conversaciones anteriores van a aparecer acá.', 'free.listen': 'Escuchar esta respuesta', 'free.stopListen': 'Dejar de escuchar',
     'free.loading': 'Cargando mensajes…', 'free.micPermission': 'Se necesita permiso para usar el micrófono.', 'free.micFailed': 'No se pudo escuchar bien. Probá de nuevo.',
     'free.workbenchTitle': 'Laboratorio PyFis', 'free.workbenchLead': 'Explorá el gráfico, las fórmulas y practicá.', 'free.workbenchOffline': 'Funciona sin internet', 'free.workbenchOpen': 'Abrir pizarra',
@@ -656,10 +659,10 @@ const messages = {
     'pdfo.content': 'Contenido', 'pdfo.all': 'Todos', 'pdfo.max': 'Cantidad de ejercicios', 'pdfo.language': 'Idioma de la ficha', 'pdfo.shuffle': 'Mezclar el orden de los ejercicios (versión A / B)',
     'pdfo.sections': 'Secciones', 'pdfo.includeInstructions': 'Instrucciones', 'pdfo.includeAssumptions': 'Supuestos del modelo', 'pdfo.includeFormulas': 'Tarjetas de fórmulas', 'pdfo.includeGraphs': 'Mini gráfico de la trayectoria', 'pdfo.includeAnswers': 'Hoja de respuestas', 'pdfo.includeReferences': 'Referencias',
     'pdfo.count': '{n} ejercicios en la ficha', 'pdfo.none': 'Ningún ejercicio con estos filtros', 'pdfo.reset': 'Restablecer', 'pdfo.download': 'Descargar PDF',
-    'teacherSync.saved': 'Guardado en Supabase', 'teacherSync.pending': 'Se guardará en Supabase cuando haya internet',
+    'teacherSync.saved': 'Guardado en tu cuenta', 'teacherSync.pending': 'Se guarda en tu cuenta cuando haya internet',
     'lesson.eyebrow': 'PRESENTACIONES', 'lesson.myLessons': 'Mis clases', 'lesson.intro': 'Prepará tu clase como una presentación: agregá diapositivas de portada, texto, conceptos, ejercicios y simulaciones con los valores que quieras. Después proyectala desde acá.',
     'lesson.guidedQ': '¿Querés empezar con una guía?', 'lesson.guidedText': 'Gancho → demostración → práctica → ticket de salida. Podés editar todo antes de proyectar.', 'lesson.createGuided': 'Crear clase guiada',
-    'lesson.newName': 'Nombre de la nueva clase', 'lesson.create': 'Crear clase', 'lesson.empty': 'Todavía no creaste ninguna clase. Las clases quedan guardadas en tu cuenta, en este dispositivo y, si está configurado, en Supabase.',
+    'lesson.newName': 'Nombre de la nueva clase', 'lesson.create': 'Crear clase', 'lesson.empty': 'Todavía no creaste ninguna clase. Se guardan en este aparato y, si entraste con tu cuenta, también en tu cuenta.',
     'lesson.count': '{n} diapositivas · editada el {date}', 'lesson.countOne': '1 diapositiva · editada el {date}', 'lesson.present': 'Proyectar', 'lesson.edit': 'Editar', 'lesson.duplicate': 'Duplicar', 'lesson.confirmDelete': 'Sí, eliminar', 'lesson.delete': 'Eliminar',
     'lesson.fTitle': 'Título', 'lesson.fSubtitle': 'Subtítulo (opcional)', 'lesson.fTitleOpt': 'Título (opcional)', 'lesson.fContent': 'Contenido', 'lesson.pickConcept': 'Elegí un concepto…', 'lesson.pickExercise': 'Elegí un ejercicio…', 'lesson.own': 'Propio · ',
     'lesson.answerHidden': 'La respuesta queda oculta al proyectar; la mostrás con un botón cuando la clase terminó de resolverlo.', 'lesson.anyValue': 'Escribí cualquier valor: no hay topes, solo tienen que tener sentido físico.',
@@ -760,7 +763,7 @@ const messages = {
     'class.cloudLead': 'Escribí el código de 6 caracteres y tocá “Descargar clase”. Después podés resolverla sin conexión; tu avance se envía cuando vuelve internet.',
     'class.localLead': 'Escribí el código de práctica que te dio tu docente. La selección se aplica en este dispositivo y podés resolver sin conexión.',
     'class.cloudCode': 'Código de clase', 'class.localCode': 'Código de práctica', 'class.download': 'Descargar clase', 'class.apply': 'Aplicar práctica',
-    'class.localOnly': 'El código de práctica no identifica una clase ni envía tu progreso. Para compartirlo con seguimiento entre dispositivos, hace falta Supabase.',
+    'class.localOnly': 'El código de práctica no identifica una clase ni envía tu progreso. Para que tu docente vea tu avance, entrá con tu cuenta y usá su código.',
     'class.errInvalid': 'Ese código no es válido. Pedile a tu docente que te lo vuelva a compartir.', 'class.errOffline': 'Para descargar la clase por primera vez necesitás internet. Después podés resolverla sin conexión.',
     'class.errMissing': 'No existe una clase con ese código. Revisalo con tu docente.', 'class.errDownload': 'No se pudo descargar la clase: {msg}', 'class.errKeepVersion': 'Sin conexión: seguís con la versión ya descargada.',
     'class.synced': '✓ Tu avance llegó a tu docente{when}.', 'class.pending': 'Tu avance está guardado en este dispositivo y se enviará a tu docente cuando haya internet.', 'class.syncError': 'No se pudo enviar tu avance todavía; se vuelve a intentar solo.',
@@ -768,12 +771,12 @@ const messages = {
     'auth.kicker': 'Física 3.º curso · Jopara y castellano', 'auth.title': 'Aprendé física paso a paso.', 'auth.lead': 'Practicá con ejercicios y simulaciones, repasá con tarjetas y preguntale a PyFis cuando necesites ayuda. Equivocarse también es aprender.',
     'auth.previewTag': 'Practicá', 'auth.previewTitle': 'Escribí tu respuesta', 'auth.previewSub': 'Después comprobala con la simulación.', 'auth.panel': 'Acceso a la aplicación', 'auth.tabs': 'Acceso',
     'auth.login': 'Iniciar sesión', 'auth.register': 'Crear cuenta', 'auth.welcomeBack': '¡Qué bueno verte!', 'auth.welcomeNew': 'Empecemos juntos',
-    'auth.loginLead': 'Ingresá a tu espacio de aprendizaje.', 'auth.registerLead': 'Elegí cómo vas a usar PyFis IA.', 'auth.roleLegend': 'Voy a usar la app como',
+    'auth.loginLead': 'Ingresá a tu espacio de aprendizaje.', 'auth.registerLead': 'Elegí cómo vas a usar PyFis.', 'auth.roleLegend': 'Voy a usar la app como',
     'auth.student': 'Alumno', 'auth.studentSub': 'Practicar y unirme a una clase', 'auth.teacher': 'Maestro', 'auth.teacherSub': 'Preparar clases y usar el proyector',
     'auth.name': 'Tu nombre', 'auth.namePh': 'Nombre y apellido', 'auth.phone': 'Número de teléfono', 'auth.phonePh': 'Ej: 0981 123 456', 'auth.email': 'Correo electrónico', 'auth.emailPh': 'Ej: nombre@ejemplo.com',
     'auth.contactNote': 'Opcional. Si los completás, solo los ve tu docente (tus compañeros no).', 'auth.contactNoteTeacher': 'Los ven tus alumnos, para poder contactarte.', 'auth.optional': '(opcional)', 'auth.username': 'Nombre de usuario', 'auth.usernamePh': 'Tu usuario',
     'auth.password': 'Contraseña', 'auth.passwordNew': 'Mínimo 8 caracteres', 'auth.passwordPh': 'Tu contraseña', 'auth.show': 'Mostrar', 'auth.hide': 'Ocultar',
-    'auth.showLabel': 'Mostrar contraseña', 'auth.hideLabel': 'Ocultar contraseña', 'auth.busy': 'Un momento…', 'auth.submitRegister': 'Crear mi cuenta', 'auth.submitLogin': 'Entrar a PyFis IA',
+    'auth.showLabel': 'Mostrar contraseña', 'auth.hideLabel': 'Ocultar contraseña', 'auth.busy': 'Un momento…', 'auth.submitRegister': 'Crear mi cuenta', 'auth.submitLogin': 'Entrar a PyFis',
     'auth.errDefault': 'No se pudo acceder. Intentá de nuevo.', 'auth.noteCloud': 'Tu cuenta se guarda en la nube: podés entrar desde cualquier teléfono o computadora con tu usuario y contraseña. El progreso queda en este dispositivo; si te unís a una clase, tu avance se envía a tu docente cuando hay internet.',
     'auth.noteLocal': 'Las cuentas y el progreso se guardan únicamente en este dispositivo. Sincronización entre dispositivos no disponible.',
 
@@ -781,8 +784,7 @@ const messages = {
     'settings.requiredNote': 'Como docente, tu teléfono y correo son obligatorios: los ven tus alumnos para poder contactarte.',
     'settings.note': 'El contacto de un alumno solo lo ve su docente; el del docente, sus alumnos.', 'settings.photo': 'Foto de perfil', 'settings.upload': 'Subir una foto',
     'settings.uploading': 'Preparando foto…', 'settings.phone': 'Teléfono', 'settings.email': 'Correo', 'settings.errSave': 'No se pudo guardar. Probá de nuevo.',
-    'settings.geminiTitle': 'Gemini', 'settings.geminiOnline': 'Gemini puede usar internet para responder. Tu consulta se envía al servicio.', 'settings.geminiLocal': 'Solo se usa el tutor local; Gemini está apagado en esta pestaña.', 'settings.geminiToggle': 'Activar o desactivar Gemini', 'settings.geminiError': 'No se pudo guardar la preferencia. Probá de nuevo.',
-    'settings.passwordTitle': 'Cambiar contraseña', 'settings.passwordScope': 'Esta contraseña solo cambia el acceso de tu cuenta PyFis en este dispositivo.', 'settings.passwordCurrent': 'Contraseña actual', 'settings.passwordNew': 'Nueva contraseña (mínimo 8 caracteres)', 'settings.passwordConfirm': 'Repetí la nueva contraseña',
+        'settings.passwordTitle': 'Cambiar contraseña', 'settings.passwordScope': 'Esta contraseña solo cambia el acceso de tu cuenta PyFis en este dispositivo.', 'settings.passwordCurrent': 'Contraseña actual', 'settings.passwordNew': 'Nueva contraseña (mínimo 8 caracteres)', 'settings.passwordConfirm': 'Repetí la nueva contraseña',
     'settings.passwordNeedsInternet': 'Tu cuenta está en la nube: para cambiar la contraseña necesitás internet.', 'settings.passwordSessionExpired': 'Tu sesión en la nube venció. Cerrá sesión, volvé a entrar con internet y cambiá la contraseña.', 'settings.passwordSave': 'Guardar contraseña', 'settings.passwordSaved': 'La contraseña se cambió correctamente.', 'settings.passwordWrong': 'La contraseña actual no coincide.',
     'settings.passwordShort': 'La nueva contraseña debe tener al menos 8 caracteres.', 'settings.passwordMismatch': 'Las contraseñas nuevas no coinciden.', 'settings.passwordUnavailable': 'No se puede cambiar la contraseña de esta cuenta.', 'settings.passwordError': 'No se pudo cambiar la contraseña. Probá de nuevo.',
 
@@ -797,7 +799,7 @@ const messages = {
     'dash.topic.componentes': 'Componentes de velocidad', 'dash.topic.tiempo': 'Tiempo de vuelo', 'dash.topic.altura': 'Altura máxima', 'dash.topic.alcance': 'Alcance horizontal', 'dash.topic.angulos': 'Ángulos y ángulos complementarios',
     'dash.xp': '{n} XP · Nivel {l}', 'dash.confidence': 'Confianza {n}/100',
 
-    'onb.brand': 'PyFis IA · Movimiento parabólico · Guía rápida', 'onb.close': 'Cerrar guía rápida', 'onb.progress': 'Paso {n} de {total} · {label}', 'onb.progressLabel': 'Progreso de la guía',
+    'onb.brand': 'PyFis · Movimiento parabólico · Guía rápida', 'onb.close': 'Cerrar guía rápida', 'onb.progress': 'Paso {n} de {total} · {label}', 'onb.progressLabel': 'Progreso de la guía',
     'onb.tip': 'Consejo', 'onb.skip': 'Omitir guía', 'onb.start': 'Empezar a practicar',
     'onb.s1.label': 'Explorar', 'onb.s1.title': 'Explorá escenarios de tiro parabólico',
     'onb.s1.text': 'Elegí entre situaciones reales: dron de rescate en Alto Paraná, lanzamiento en básquetbol o tiro sobre paredón. Observá los datos iniciales de velocidad (v0), ángulo (θ) y gravedad.',
@@ -821,9 +823,9 @@ const messages = {
     'onb.v.tutorMsg': 'Para la componente vertical usá sen θ.', 'onb.v.hints': 'Pista 1|Pista 2|Pista 3|Pista 4', 'onb.v.symmetry': '60° (simetría)', 'onb.v.maxRange': '45° alcance máx.',
     'onb.v.cardTeacher': 'AULA DOCENTE', 'onb.v.cardStudent': 'TARJETAS Y AULA', 'onb.v.cardTeacherSub': 'Proyector', 'onb.v.cardStudentSub': 'Repaso', 'onb.v.cardTeacherBtn': 'Código de clase', 'onb.v.cardStudentBtn': '¡Progreso guardado!',
 
-    'privacy.label': 'Privacidad del tutor con Gemini', 'privacy.online': 'Gemini online está habilitado en esta pestaña', 'privacy.local': 'Estás usando el tutor local', 'privacy.unset': 'Elegí cómo querés usar a PyFis',
-    'privacy.text': 'Con Gemini se envía tu pregunta y hasta los últimos 4 mensajes de esta conversación a Google para generar la respuesta. Si usás fotos, también se envía la imagen para leer el ejercicio. No incluyas tu nombre, escuela ni otros datos personales. La elección dura hasta que cierres esta pestaña.',
-    'privacy.allow': 'Permitir Gemini online', 'privacy.localOnly': 'Seguir solo con tutor local',
+    'privacy.label': 'La IA y tus datos', 'privacy.online': 'La ayuda en línea está activada en esta pestaña', 'privacy.local': 'Estás usando el tutor local', 'privacy.unset': 'Elegí cómo querés usar a PyFis',
+    'privacy.text': 'Con la ayuda en línea, tu pregunta y hasta los últimos 4 mensajes de esta conversación van a un servicio de IA (de NVIDIA o de Google) para poder entenderla. Si usás fotos, también se envía la imagen para leer el ejercicio. No incluyas tu nombre, tu escuela ni otros datos personales. La elección dura hasta que cierres esta pestaña.',
+    'privacy.allow': 'Permitir la ayuda en línea', 'privacy.localOnly': 'Seguir solo con tutor local',
 
     'chat.activityEyebrow': 'ACTIVIDAD DE TU DOCENTE', 'chat.activityTitle': 'Resolvé y comprobá con la simulación', 'chat.activityLabel': 'Actividad de la clase',
     'chat.imageAlt': 'Imagen enviada por el docente', 'chat.imageOffline': 'Imagen (se ve con conexión)', 'chat.lesson': 'CLASE', 'chat.slides': '{n} diapositivas',
@@ -834,7 +836,7 @@ const messages = {
     'chat.noLessons': 'Todavía no tenés clases con diapositivas. Creá una en Aula → Mis clases.', 'chat.exercise': 'Ejercicio', 'chat.exercisePh': 'Elegí un ejercicio…',
     'chat.loadError': 'No se pudieron cargar los mensajes: {msg}', 'chat.offlineRead': 'Sin conexión: ves los últimos mensajes guardados.',
     'chat.teacher': 'Docente', 'chat.student': 'Alumno/a', 'chat.classmate': 'Compañero/a de clase', 'chat.sendOffline': 'Sin conexión: el mensaje no se envió. Probá cuando vuelva internet.',
-    'chat.title': 'Mensajes de la clase', 'chat.noCloud': 'El chat necesita Supabase configurado en esta instalación. Sin eso, cada dispositivo guarda solo sus propios datos.',
+    'chat.title': 'Mensajes de la clase', 'chat.noCloud': 'Los mensajes necesitan las cuentas en la nube, y esta instalación todavía no las tiene.',
     'chat.noClassTeacher': 'Creá un grupo en Aula → Crear grupo. Cuando tus alumnos se unan, podés escribirles acá.',
     'chat.noClassStudent': 'Uní tu cuenta a una clase en “Mi clase” con el código de tu docente para poder chatear con tu docente y tus compañeros.',
     'chat.class': 'Grupo', 'chat.code': 'Código {code}', 'chat.group': 'Chat grupal', 'chat.groupSub': 'Toda la clase', 'chat.unread': '{n} sin leer',
@@ -849,7 +851,7 @@ const messages = {
     'teacher.hub': 'Herramientas para docentes', 'teacher.pickTool': 'Elegí una herramienta',
     'teacher.tool.grupo': 'Crear grupo', 'teacher.tool.grupoText': 'Generá un código para que tus alumnos se unan y conversen en el grupo.',
     'teacher.tool.actividad': 'Crear actividad', 'teacher.tool.actividadText': 'Elegí tarjetas y ejercicios y envialos a un grupo.',
-    'meetings.eyebrow': 'PARA TU GRUPO', 'meetings.title': 'Reuniones de Google Meet', 'meetings.lead': 'Programá fecha y enlace; los alumnos del grupo van a ver el aviso.', 'meetings.cloudRequired': 'Necesitás Supabase configurado y un grupo en la nube.',
+    'meetings.eyebrow': 'PARA TU GRUPO', 'meetings.title': 'Reuniones de Google Meet', 'meetings.lead': 'Programá fecha y enlace; los alumnos del grupo van a ver el aviso.', 'meetings.cloudRequired': 'Las reuniones necesitan las cuentas en la nube y un grupo.',
     'meetings.group': 'Elegí el grupo', 'meetings.name': 'Nombre de la reunión', 'meetings.date': 'Fecha y hora', 'meetings.link': 'Enlace de Google Meet', 'meetings.description': 'Tema o indicaciones (opcional)',
     'meetings.schedule': 'Avisar al grupo', 'meetings.sending': 'Publicando…', 'meetings.linkHelp': 'Creá el enlace en Google Meet y pegalo acá. La reunión aparecerá automáticamente en los avisos del grupo.',
     'meetings.created': 'La reunión se publicó en el grupo. Los alumnos ya pueden verla en Avisos.', 'meetings.cancelled': 'Reunión cancelada.', 'meetings.upcoming': 'Próximas reuniones', 'meetings.open': 'Entrar a Meet', 'meetings.cancel': 'Cancelar', 'meetings.empty': 'Todavía no hay reuniones programadas.', 'meetings.createGroupFirst': 'Primero creá un grupo.',
@@ -860,20 +862,20 @@ const messages = {
     'teacher.tool.clase': 'Crear clase', 'teacher.tool.claseText': 'Prepará diapositivas y enviá la clase a tu grupo.',
     'teacher.tool.practice': 'Compartir práctica', 'teacher.tool.practiceText': 'Compartí una selección de materiales, sin seguimiento sincronizado.',
     'teacher.tool.ejercicios': 'Crear ejercicio', 'teacher.tool.ejerciciosText': 'Prepará un problema propio.',
-    'teacher.groupMemberCount': '{n} alumnos en este grupo.',
+    'teacher.groupMemberCount': 'Estudiantes en este grupo: {n}.',
     'teacher.activityEyebrow': 'MATERIAL PARA EL GRUPO', 'teacher.activityTitle': 'Crear una actividad', 'teacher.activityLead': 'Elegí las tarjetas y los ejercicios que vas a enviar a un grupo. Podés enviarla a varios grupos, de a uno.',
     'teacher.activityName': 'Nombre de la actividad', 'teacher.activityDescription': 'Descripción breve (opcional)', 'teacher.activityCards': 'Tarjetas elegidas: {n}', 'teacher.activityExercises': 'Ejercicios elegidos: {n}',
     'teacher.activityCatalogCards': 'Tarjetas de repaso', 'teacher.activityCatalogExercises': 'Ejercicios', 'teacher.activitySearchCards': 'Buscar una tarjeta', 'teacher.activitySearchExercises': 'Buscar un ejercicio',
     'teacher.activitySelectionHint': 'Elegí al menos una tarjeta y un ejercicio para crear la actividad.', 'teacher.activitySave': 'Guardar actividad', 'teacher.activitySaved': '“{title}” quedó guardada.',
     'teacher.activitySavedList': 'Actividades guardadas', 'teacher.activityEmpty': 'Todavía no creaste actividades.', 'teacher.activityCounts': '{cards} tarjetas · {exercises} ejercicios',
     'teacher.activitySendToGroup': 'Enviar a un grupo', 'teacher.activityChooseGroup': 'Grupo destinatario', 'teacher.activitySend': 'Enviar actividad', 'teacher.activityNoGroups': 'Todavía no creaste grupos. Creá uno y después vas a poder enviar la actividad.',
-    'teacher.activityNeedsCloud': 'Para enviar una actividad, primero hay que configurar Supabase.', 'teacher.activitySendError': 'No se pudo enviar la actividad: {msg}', 'teacher.activitySent': '“{title}” se envió a {group}.',
+    'teacher.activityNeedsCloud': 'Para enviar una actividad hacen falta las cuentas en la nube. Igual queda guardada en este aparato.', 'teacher.activitySendError': 'No se pudo enviar la actividad: {msg}', 'teacher.activitySent': '“{title}” se envió a {group}.',
     'teacher.activityNewCard': 'Crear una tarjeta personalizada', 'teacher.activityDelete': 'Eliminar actividad', 'teacher.activityConfirmDelete': 'Sí, eliminar',
     'teacher.analysisEyebrow': 'AVANCE DEL GRUPO', 'teacher.analysisTitle': 'Análisis del grupo', 'teacher.analysisLead': 'Elegí un grupo para ver el resumen general y el detalle de cada alumno.',
-    'teacher.analysisGroup': 'Grupo', 'teacher.analysisNeedsCloud': 'El análisis de grupos necesita Supabase configurado.',
+    'teacher.analysisGroup': 'Grupo', 'teacher.analysisNeedsCloud': 'Para ver a tu grupo hacen falta las cuentas en la nube.',
     'teacher.challengeSummary': 'Dificultades que se repiten en el grupo', 'teacher.challengeTitle': 'Dificultades que se repiten',
     'teacher.challengePrivacy': 'Resumen anónimo basado en categorías repetidas; no ordena ni puntúa a estudiantes.',
-    'teacher.challengeMigration': 'Aplicá la migración de Supabase para habilitar este resumen.',
+    'teacher.challengeMigration': 'Este resumen todavía no está disponible.',
     'teacher.challengeMoreData': 'El resumen aparece cuando al menos 3 estudiantes tienen intentos registrados.',
     'teacher.challengeNoPatterns': 'Todavía no hay dificultades repetidas en suficientes estudiantes.',
     'teacher.challengeCount': 'Se repite en {n} estudiantes',
@@ -886,7 +888,7 @@ const messages = {
     'teacher.shareCloudText': 'Poné un nombre y generá el código. Después, prepará una clase con diapositivas y enviala al grupo.',
     'teacher.groupOptions': 'Ajustar tarjetas y ejercicios del grupo (opcional)', 'teacher.groupOptionsHint': 'Si dejás estas opciones como están, el grupo tendrá las tarjetas y actividades sugeridas.',
     'teacher.shareLocalText': 'Elegí las situaciones y compartí un código de práctica. Sirve para aplicar la misma selección en otro dispositivo; no crea una clase sincronizada ni envía el progreso.',
-    'teacher.cloudMissing': 'Supabase no está configurado. El código de práctica comparte cantidades y situaciones, pero no identifica una clase ni sincroniza alumnos o progreso. Para el seguimiento entre dispositivos, configurá Supabase (ver supabase/README.md).',
+    'teacher.cloudMissing': 'Esta instalación todavía no tiene cuentas en la nube. El código de práctica comparte qué practicar, pero no junta a tus estudiantes ni su avance.',
     'teacher.savedPractice': 'Esta cuenta tiene una selección de práctica guardada.', 'teacher.practiceCode': 'Código de práctica', 'teacher.removeConfig': 'Quitar configuración', 'teacher.localStudents': 'Alumnos en esta computadora',
     'teacher.classesTitle': 'Tus grupos y alumnos', 'teacher.refresh': 'Actualizar', 'teacher.refreshing': 'Actualizando…', 'teacher.noClasses': 'Todavía no creaste grupos en la nube.',
     'teacher.code': 'Código', 'teacher.confirmDelete': 'Sí, eliminar', 'teacher.deleteClass': 'Eliminar grupo', 'teacher.noStudentsYet': 'Todavía no se unió ningún alumno.',
@@ -899,33 +901,41 @@ const messages = {
     'teacher.cloudHelp': 'Compartí este código para que tus alumnos se unan al grupo. Después podés enviarles las clases que prepares.', 'teacher.another': 'Crear otro grupo',
     'teacher.goCreateGroup': 'Ir a crear grupo', 'teacher.lessonShare': 'Enviar al grupo', 'teacher.lessonShareHint': 'Elegí el grupo que recibirá esta clase.', 'teacher.lessonShareGroup': 'Grupo',
     'teacher.lessonShareSend': 'Enviar clase', 'teacher.lessonShareSending': 'Enviando…', 'teacher.lessonShareRefresh': 'Actualizar grupos',
-    'teacher.lessonShareNoGroups': 'Todavía no creaste un grupo. Creá uno y volvé a enviar esta clase.', 'teacher.lessonShareNeedsCloud': 'Para enviar una clase a un grupo, primero hay que configurar Supabase.',
+    'teacher.lessonShareNoGroups': 'Todavía no creaste un grupo. Creá uno y volvé a enviar esta clase.', 'teacher.lessonShareNeedsCloud': 'Para enviar una clase a un grupo hacen falta las cuentas en la nube.',
     'teacher.lessonShareSent': 'Clase enviada al grupo {group}.', 'teacher.lessonShareError': 'No se pudo enviar la clase: {msg}',
     'teacher.cardsPick': 'Tarjetas para compartir ({n} de {total})', 'teacher.all': 'Elegir todas', 'teacher.none': 'Ninguna', 'teacher.own': 'Propia', 'teacher.deleteCard': 'Eliminar tarjeta propia: {name}',
     'teacher.newCard': 'Nueva tarjeta propia', 'teacher.front': 'Pregunta (frente)', 'teacher.frontPh': 'Ej.: ¿Por qué vx no cambia durante el vuelo?', 'teacher.back': 'Respuesta (dorso)', 'teacher.backPh': 'Ej.: Porque no hay aceleración horizontal si despreciamos el aire.',
     'teacher.formula': 'Fórmula (opcional)', 'teacher.formulaPh': 'Ej.: vx = v0 · cos(ángulo)', 'teacher.saveCard': 'Guardar tarjeta',
     'teacher.p1': '1. ¿Qué van a practicar?', 'teacher.p1note': 'Podés elegir más de una situación.', 'teacher.adjust': 'Ajustar cantidad de tarjetas y ejercicios', 'teacher.cards': 'Tarjetas de repaso', 'teacher.exercises': 'Ejercicios prácticos',
     'teacher.keep': 'Dejá los valores sugeridos si no necesitás cambiarlos.', 'teacher.pickOne': 'Elegí al menos una situación.', 'teacher.checkCounts': 'Revisá la cantidad de tarjetas y ejercicios disponibles.',
-    'teacher.p2': '2. Crear código', 'teacher.localHelp': 'El alumno ingresa este código en “Mi clase” para aplicar la selección en su dispositivo. No crea una clase sincronizada ni comparte el progreso; eso requiere Supabase.', 'teacher.anotherCode': 'Crear otro código',
+    'teacher.p2': '2. Crear código', 'teacher.localHelp': 'El alumno ingresa este código en “Mi clase” para aplicar la selección en su dispositivo. No crea un grupo ni comparte el avance.', 'teacher.anotherCode': 'Crear otro código',
   },
 };
 
 // Textos de los temas del currículo MEC (archivo aparte; pisa claves repetidas).
-Object.assign(messages['gn-jopara'], TOPICS_MESSAGES['gn-jopara']);
-Object.assign(messages.es, TOPICS_MESSAGES.es);
+for (const group of [TOPICS_MESSAGES, UI_MESSAGES, ENTRY_MESSAGES, STUDENT_MESSAGES, TEACHER_MESSAGES]) {
+  Object.assign(messages['gn-jopara'], group['gn-jopara']);
+  Object.assign(messages.es, group.es);
+}
 
 // Mensajes de error que llegan en castellano desde módulos sin acceso al
 // idioma (cuentas locales). Se traducen acá para no duplicar la lógica.
+// Las pantallas dicen «clave»; el texto original se usa como identificador.
+const ERROR_MESSAGES_ES = {
+  'La contraseña debe tener al menos 8 caracteres.': 'La clave necesita 8 caracteres o más.',
+  'Usuario o contraseña incorrectos.': 'El usuario y la clave no coinciden.',
+};
+
 const ERROR_MESSAGES_GN = {
   'Escribí un número de teléfono válido (al menos 7 dígitos).': 'Ehai peteĩ número de teléfono oĩ porãva (7 dígito michĩvéramo).',
   'Escribí un correo válido, por ejemplo nombre@ejemplo.com.': 'Ehai peteĩ correo oĩ porãva, techapyrã nombre@ejemplo.com.',
   'La foto no es válida o es demasiado grande.': 'Ko ta’anga ndoikói térã tuichaiterei.',
   'Escribí tu nombre.': 'Ehai nde réra.',
   'El usuario debe tener entre 3 y 24 letras, números, puntos, guiones o guiones bajos.': 'Nde usuario oguerekova’erã 3 guive 24 peve letra, número, punto térã guion.',
-  'La contraseña debe tener al menos 8 caracteres.': 'Contraseña oguerekova’erã 8 caracter michĩvéramo.',
+  'La contraseña debe tener al menos 8 caracteres.': 'Pe clave oguereko va’erã 8 letra térã hetave.',
   'Elegí Alumno o Maestro.': 'Eiporavo Temimbo’e térã Mbo’ehára.',
   'Ese nombre de usuario ya existe en este dispositivo.': 'Ko nombre de usuario oĩma ko dispositivo-pe.',
-  'Usuario o contraseña incorrectos.': 'Usuario térã contraseña ndoikói.',
+  'Usuario o contraseña incorrectos.': 'Código térã usuario ha clave ndojojái.',
   'Ese nombre de usuario ya existe. Elegí otro.': 'Ko nombre de usuario oĩma. Eiporavo ambue.',
   'Demasiados intentos seguidos. Esperá unos minutos y volvé a probar.': 'Heta jey reñeha’ã. Eha’arõmi michĩmi ha eñeha’ã jey.',
   'Sin conexión: para entrar por primera vez en este dispositivo necesitás internet.': 'Ndaipóri internet: reike hag̃ua peteĩha jey ko dispositivo-pe reikotevẽ internet.',
@@ -939,8 +949,8 @@ const ERROR_MESSAGES_GN = {
 };
 
 export function localizeError(language, message) {
-  if (language === 'es' || !message) return message;
-  return ERROR_MESSAGES_GN[message] ?? message;
+  if (!message) return message;
+  return (language === 'es' ? ERROR_MESSAGES_ES : ERROR_MESSAGES_GN)[message] ?? message;
 }
 
 /** Traduce una clave; `vars` reemplaza los marcadores {nombre}. Si falta en

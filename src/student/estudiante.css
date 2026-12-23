@@ -1,0 +1,286 @@
+/* Pantallas del estudiante. Prefijo st-; colores y medidas salen de ui/pyfis.css.
+   Filas, bandas y la línea: nada de tarjetas iguales ni sombras. */
+
+/* ---------- La línea en chico (momentos y pasos) ---------- */
+.st-tramo > ol { display: flex; gap: 2px; }
+.st-tramo li { flex: 1 1 auto; min-width: 0; }
+.st-tramo li > * { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 8px 4px 5px; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--pf-texto-2); font: 600 17px/1.1 var(--pf-fuente-angosta); text-align: center; text-decoration: none; }
+.pf-app .st-tramo li > a { color: var(--pf-texto-2); }
+.st-tramo li > button { cursor: pointer; }
+.pf-app .st-tramo li[data-actual] > * { color: var(--pf-tinta); border-bottom-color: var(--tono, var(--pf-azul)); }
+.st-tramo-hecho { display: inline-grid; flex: none; color: var(--pf-verde-texto, #1F6B3F); }
+/* Avance dentro de un momento: 1 2 3, chico y a la izquierda. */
+.st-tramo.is-chico { width: fit-content; }
+.st-tramo.is-chico li > * { min-width: 48px; min-height: 44px; font-size: 18px; font-weight: 700; }
+@media (hover: hover) { .st-tramo li > :is(a, button):hover { border-bottom-color: var(--pf-borde-fuerte); } }
+
+/* ---------- Contenido: encabezado y pestañas ---------- */
+.st-contenido-cabeza { display: grid; gap: 8px; margin-top: -12px; }
+.st-cabeza-arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.st-pregunta-chica { max-width: 66ch; color: var(--pf-texto-2); }
+.st-pestanas { margin-top: 10px; background: var(--pf-fondo); border-bottom: 1px solid var(--pf-borde); }
+@media (min-width: 960px) { .st-pestanas { position: sticky; top: calc(var(--pf-alto-encabezado) + env(safe-area-inset-top, 0px)); z-index: 30; } }
+.st-pestanas .st-tramo { max-width: 560px; }
+.st-vista { padding-top: 24px; }
+/* En el celular, el simulador y su botón tienen que verse sin desplazar. */
+@media (max-width: 959px) { .st-nombre-chico { font-size: 25px; line-height: 1.15; } .st-contenido-cabeza:has(.st-nombre-chico) { gap: 4px; } .st-vista:has(.st-explora, .st-ejercicio, .st-opciones) { padding-top: 14px; } }
+.st-columna { display: grid; gap: 18px; max-width: 720px; }
+.st-columna > * { min-width: 0; }
+.st-guia { max-width: 62ch; color: var(--pf-texto-2); }
+.st-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+
+/* ---------- Elegir por dónde empezar ---------- */
+.st-inicio { display: grid; gap: 28px; }
+.st-inicio-texto { display: grid; gap: 14px; align-content: start; justify-items: start; }
+.st-inicio-texto > .pf-filas { justify-self: stretch; }
+.st-inicio > .pf-suelo { margin-inline: calc(-1 * var(--pf-margen)); align-self: end; }
+@media (min-width: 900px) {
+  .st-inicio { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .st-inicio > .pf-suelo { margin-inline: 0; align-self: start; }
+}
+
+/* ---------- Terminar un momento ---------- */
+.st-hecho { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; padding: 18px 16px; border-radius: var(--pf-radio-grande); background: var(--pf-verde-fondo); }
+.st-hecho > .pf-icono { color: var(--pf-verde-texto); }
+.st-hecho-cuerpo { display: grid; gap: 12px; justify-items: start; min-width: 0; }
+.st-hecho-logro { font-size: 19px; font-weight: 800; line-height: 1.3; }
+.st-hecho-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+
+/* ---------- Explorá ---------- */
+.st-explora { display: grid; gap: 20px; }
+.st-explora > * { min-width: 0; }
+.st-reto { display: grid; gap: 12px; justify-items: start; max-width: 720px; padding: 18px 16px; border-radius: var(--pf-radio-grande); background: var(--pf-arena); }
+.st-reto > .pf-aviso { justify-self: stretch; }
+.st-reto.is-cerrado { padding: 0; background: none; }
+.st-reto-como { max-width: 62ch; }
+
+/* ---------- Caso y preguntas ---------- */
+.st-texto { max-width: 62ch; font-size: 19px; line-height: 1.5; }
+.st-opciones { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.st-opciones > legend { margin-bottom: 12px; padding: 0; font-size: 20px; font-weight: 800; line-height: 1.3; }
+.st-opcion {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px;
+  width: 100%; min-height: 56px; padding: 12px 16px; border: 2px solid var(--pf-borde-fuerte); border-radius: var(--pf-radio);
+  background: var(--pf-papel); color: var(--pf-tinta); font: 500 17px/1.35 var(--pf-fuente); text-align: left; cursor: pointer;
+}
+.st-opcion > span:first-child { flex: 1 1 160px; min-width: 0; }
+.st-opcion[aria-disabled="true"] { cursor: default; }
+.st-opcion[data-marca="correcta"] { border-color: var(--pf-verde-texto); background: var(--pf-verde-fondo); }
+.st-opcion[data-marca="elegida"] { border-color: var(--pf-ambar-texto); background: var(--pf-ambar-fondo); }
+.st-opcion-marca { display: inline-flex; align-items: center; gap: 6px; font: 600 15px/1.2 var(--pf-fuente-angosta); }
+.st-opcion[data-marca="correcta"] .st-opcion-marca { color: var(--pf-verde-texto); }
+.st-opcion[data-marca="elegida"] .st-opcion-marca { color: var(--pf-ambar-texto); }
+@media (hover: hover) { .st-opcion:not([aria-disabled="true"]):hover { border-color: var(--pf-tinta); } }
+
+/* ---------- Entendé ---------- */
+.st-idea { display: grid; gap: 14px; }
+.st-idea > * { min-width: 0; }
+.st-para { max-width: 62ch; font-weight: 700; }
+.st-ideas { display: grid; gap: 12px; max-width: 62ch; }
+.st-ideas li { position: relative; padding-left: 22px; }
+.st-ideas li::before { content: ''; position: absolute; top: .5em; left: 2px; width: 10px; height: 10px; border-radius: 2px; background: var(--tono, var(--pf-tinta)); }
+.st-formulas { display: grid; gap: 10px; }
+.st-formula { display: grid; gap: 4px; padding: 14px 16px; border-left: 6px solid var(--tono, var(--pf-tinta)); background: var(--pf-papel); }
+.st-formula .math-formula { font-size: 25px; }
+.st-letras { display: grid; border-top: 1px solid var(--pf-borde); }
+.st-letras > div { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--pf-borde); }
+.st-letras dt .math-formula { font-size: 20px; font-weight: 700; }
+.st-letras dd { margin: 0; }
+.st-unidad { color: var(--pf-texto-2); font: 600 15px/1.2 var(--pf-fuente-angosta); white-space: nowrap; }
+.st-mec { max-width: 720px; border-top: 1px solid var(--pf-borde); }
+.st-mec > summary { min-height: 48px; padding: 12px 0; font-weight: 700; cursor: pointer; }
+.st-mec-cuerpo { display: grid; gap: 12px; justify-items: start; padding-bottom: 8px; }
+.st-mec-cuerpo li { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--pf-borde); }
+
+/* ---------- Practicá ---------- */
+.st-ejercicio { display: grid; gap: 16px; }
+.st-ejercicio > * { min-width: 0; }
+.st-ejercicio-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-bottom: -4px; }
+.st-enunciado { max-width: 60ch; font-size: 19px; line-height: 1.45; }
+.st-datos { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-datos li { padding: 6px 12px; border-radius: 6px; background: var(--pf-arena); font: 600 18px/1.3 var(--pf-fuente-angosta); }
+.st-formulario { display: grid; gap: 12px; justify-items: start; }
+.st-formulario > label { font-weight: 700; }
+@media (max-width: 959px) { .st-ejercicio { gap: 12px; } .st-formulario { gap: 8px; } }
+.st-respuesta { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 420px; }
+.st-respuesta > .pf-entrada { flex: 1 1 0; min-width: 0; font-size: 20px; }
+.st-respuesta-simbolo, .st-respuesta-unidad { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.st-ayudas { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.st-pasos { display: grid; border-top: 1px solid var(--pf-borde); }
+.st-pasos li { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--pf-borde); }
+.st-pasos li > span:first-child { color: var(--pf-texto-2); font: 600 15px/1.2 var(--pf-fuente-angosta); }
+.st-pasos .math-formula { font-size: 20px; }
+.st-pasos .st-igualdad { font-size: 20px; font-weight: 700; }
+.st-igualdad .math-formula { font-size: inherit; }
+.st-mas { margin-top: 8px; }
+.st-mas [aria-expanded='true'] .pf-renglon-fin { transform: rotate(90deg); }
+
+/* ---------- Cierre de Comprobá ---------- */
+.st-cierre { display: grid; gap: 18px; }
+.st-lista-marcada { display: grid; gap: 12px; margin-top: 8px; }
+.st-lista-marcada li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
+.st-lista-marcada li > span { display: grid; gap: 2px; }
+.st-lista-marcada small { color: var(--pf-texto-2); font-size: 15px; }
+.st-lista-marcada.is-claro .pf-icono { color: var(--pf-verde-texto); }
+.st-lista-marcada.is-repasar .pf-icono { color: var(--pf-ambar-texto); }
+
+/* ---------- Mi camino ---------- */
+.st-camino { display: grid; gap: 22px; }
+.st-camino > * { min-width: 0; }
+.st-camino-cabeza { display: grid; gap: 6px; }
+.st-semana { color: var(--pf-texto-2); }
+.st-clase-linea { padding: 10px 14px; border-left: 5px solid var(--pf-azul); background: var(--pf-papel); }
+.st-parada { display: grid; gap: 14px; align-content: start; }
+.st-parada > * { min-width: 0; }
+.st-parada-texto { display: grid; gap: 14px; justify-items: start; align-content: start; }
+.st-parada-titulo { display: grid; gap: 4px; }
+.st-parada-pregunta { max-width: 40ch; font: 700 clamp(21px, 4.4vw, 27px)/1.25 var(--pf-fuente); }
+.st-parada-logro { max-width: 60ch; color: var(--pf-texto-2); }
+.st-parada .st-parada-boton { min-width: min(100%, 260px); }
+.st-parada-momentos { justify-self: stretch; max-width: 460px; }
+.st-parada > .pf-suelo { margin-inline: calc(-1 * var(--pf-margen)); align-self: end; }
+.st-recorrido { display: grid; gap: 14px; padding-top: 22px; border-top: 1px solid var(--pf-borde); }
+@media (min-width: 960px) {
+  .st-parada { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding-top: 22px; border-top: 6px solid var(--tono); }
+  .st-parada > .pf-suelo { margin-inline: 0; }
+}
+
+/* ---------- Mochila ---------- */
+.st-mochila { display: grid; gap: 18px; }
+.st-mochila > * { min-width: 0; }
+.st-mochila-cuerpo { display: grid; gap: 22px; }
+.st-mochila-cuerpo > * { min-width: 0; }
+.st-mochila-filtros { display: grid; gap: 14px; align-content: start; }
+.st-mochila-selectores { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.pf-app .st-mochila-selectores select { padding-inline: 10px 4px; font-size: 16px; }
+.st-mochila-filtros input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+.st-mochila-resultados { display: grid; gap: 18px; align-content: start; }
+.st-mochila-resultados > * { min-width: 0; }
+.st-sin-ultimo, .st-sin-resultados { display: grid; gap: 12px; justify-items: start; padding-top: 10px; }
+.st-cuenta { color: var(--pf-texto-2); font: 600 15px/1.2 var(--pf-fuente-angosta); }
+.st-grupo { display: grid; gap: 8px; justify-items: start; }
+.st-grupo > .pf-filas { justify-self: stretch; }
+.st-mochila-tambien { display: grid; gap: 8px; align-content: start; }
+.st-resultados { display: grid; border-top: 1px solid var(--pf-borde); }
+.st-resultado { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--pf-borde); }
+.pf-app .st-resultado-titulo { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 12px; align-items: center; color: var(--pf-tinta); text-decoration: none; }
+.st-resultado-titulo .pf-marca { grid-row: span 2; align-self: start; color: var(--tono-texto); }
+.st-resultado-titulo span:not(.pf-oculto) { grid-column: 2; color: var(--pf-texto-2); font-size: 15px; line-height: 1.35; }
+.st-resultado-titulo b { font-size: 18px; }
+@media (hover: hover) { .st-resultado-titulo:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.st-resultado-momentos { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 34px; }
+.pf-app .st-resultado-momentos a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--tono-fondo); color: var(--tono-texto); font: 600 16px/1.2 var(--pf-fuente-angosta); text-decoration: none; }
+@media (min-width: 960px) {
+  .st-mochila-cuerpo { grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 28px 48px; }
+  .st-mochila-filtros { grid-column: 1; grid-row: 1; }
+  .st-mochila-tambien { grid-column: 1; grid-row: 2; }
+  .st-mochila-resultados { grid-column: 2; grid-row: 1 / 3; max-width: 760px; }
+}
+
+/* ---------- Herramientas de repaso (pantallas anteriores) ---------- */
+.st-herramienta { display: grid; gap: 14px; }
+.st-herramienta > * { min-width: 0; }
+.st-herramienta .resource-heading { display: none; }
+/* El glosario: una lista para leer, no una grilla de tarjetas. */
+.st-herramienta .resource-section { gap: 16px; margin: 0; }
+.st-herramienta .resource-filters button { min-height: 44px; padding: 8px 14px; border-radius: 8px; font-size: 16px; font-weight: 600; }
+.st-herramienta .resource-filters button.is-active { border-color: transparent; background: var(--pf-tinta); color: var(--pf-fondo); }
+.st-herramienta .resource-filters button span { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 15px; }
+.st-herramienta .resource-search { font-size: 16px; }
+.st-herramienta .resource-card-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 72ch; border-top: 1px solid var(--pf-borde); }
+.st-herramienta .resource-card { gap: 8px; min-height: 0; padding: 18px 0; border: 0; border-bottom: 1px solid var(--pf-borde); border-radius: 0; background: none; box-shadow: none; }
+.st-herramienta .resource-card:not(.resource-worked-example, .resource-source-card) > .resource-card-label { display: none; }
+.st-herramienta .resource-card-label { color: var(--pf-texto-2); font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.st-herramienta .resource-card h3 { font-size: 19px; line-height: 1.35; }
+.st-herramienta :is(.resource-card > p, .resource-example p, .resource-worked-example details ol, .resource-worked-example details summary, .resource-source-card a, .resource-source-card > .resource-source-note) { font-size: 16px; line-height: 1.5; }
+.st-herramienta .resource-worked-example details summary { min-height: 44px; padding-block: 10px; }
+.st-herramienta .resource-formula { width: auto; max-width: 100%; margin: 0; padding: 10px 14px; font-size: 18px; }
+.st-herramienta .resource-formula sub, .st-herramienta .resource-card sub { font-size: .78em; }
+.st-herramienta .resource-example { margin: 0; padding: 0; border: 0; background: none; }
+.st-herramienta .resource-example strong { font-size: 16px; }
+.st-herramienta .resource-given-values span { background: var(--pf-arena); }
+.st-herramienta .resource-given-values small, .st-herramienta .resource-source-card small { font-size: 15px; }
+.st-herramienta .resource-given-values strong { font-size: 16px; }
+/* Las tarjetas de repaso, con letra que se lea de lejos. */
+.st-herramienta .deck-options span, .st-herramienta .deck-counter, .st-herramienta .flashcard-actions .btn { font-size: 15px; }
+.st-herramienta .flashcard-topic { font-size: 15px; letter-spacing: 0; text-transform: none; }
+.st-herramienta .review-mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-herramienta .review-mode-tabs button { min-width: 0; padding-inline: 4px; font-size: 15px; }
+:is(.st-herramienta, .st-mas) .tutor-mode-tabs button:hover:not(:disabled) { background: none; }
+:is(.st-herramienta, .st-mas) .tutor-mode-tabs button.is-active:hover:not(:disabled) { background: var(--pf-papel); }
+.st-herramienta .deck-options { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.st-herramienta .flashcard-flip-back { min-height: 44px; font-size: 15px; }
+
+/* ---------- Mi clase ---------- */
+.st-clase { display: grid; gap: 20px; }
+.st-clase > * { min-width: 0; }
+.st-clase-cabeza { display: grid; gap: 8px; max-width: 68ch; }
+.st-docente { display: flex; align-items: center; gap: 12px; }
+.st-docente > div { display: grid; min-width: 0; }
+.st-docente-contacto { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; }
+.st-docente-contacto a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+.st-clase-cuerpo { display: grid; gap: 28px; }
+.st-clase-cuerpo > * { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.st-clase-pie { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 18px; }
+.st-unirse { display: grid; gap: 14px; justify-items: start; max-width: 460px; }
+.st-unirse > .pf-campo, .st-unirse > .pf-aviso { justify-self: stretch; }
+.st-unirse input { text-transform: uppercase; letter-spacing: .12em; }
+.st-clase-aparte { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--pf-texto-2); }
+.st-ve { max-width: 720px; border-top: 1px solid var(--pf-borde); border-bottom: 1px solid var(--pf-borde); }
+.st-ve > summary { min-height: 48px; padding: 12px 0; font-weight: 700; cursor: pointer; }
+.st-ve-cuerpo { display: grid; gap: 10px; padding-bottom: 12px; }
+.st-confirmar { display: grid; gap: 10px; padding: 14px 16px; border: 2px solid var(--pf-borde-fuerte); border-radius: var(--pf-radio); }
+@media (min-width: 960px) {
+  .st-clase-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+}
+
+/* ---------- Tu perfil ---------- */
+.st-perfil { display: grid; gap: 24px; }
+.st-perfil > * { min-width: 0; }
+.st-perfil-cabeza { display: flex; align-items: center; gap: 14px; }
+.st-perfil-cabeza > div { min-width: 0; overflow-wrap: anywhere; }
+.st-perfil-cuerpo { display: grid; gap: 28px; }
+.st-perfil-columna { display: grid; gap: 28px; align-content: start; min-width: 0; }
+.st-seccion { display: grid; gap: 10px; }
+.st-seccion > * { min-width: 0; }
+.st-invitado { display: grid; gap: 14px; padding: 18px 16px; border-radius: var(--pf-radio-grande); background: var(--pf-arena); }
+.st-puntos { display: grid; gap: 2px; }
+.st-puntos span { color: var(--pf-texto-2); font-size: 15px; }
+.st-interruptor { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 700; cursor: pointer; }
+.st-interruptor input { flex: none; width: 24px; height: 24px; accent-color: var(--pf-azul); }
+.st-salir { display: grid; gap: 8px; justify-items: start; }
+@media (min-width: 960px) {
+  .st-perfil-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+}
+
+/* ---------- Sin internet ---------- */
+.st-sinred { display: grid; gap: 20px; }
+.st-sinred > * { min-width: 0; }
+.st-conexion, .st-pendiente { display: flex; align-items: flex-start; gap: 10px; }
+.st-conexion .pf-icono, .st-pendiente .pf-icono { flex: none; }
+.st-sinred-listas { display: grid; gap: 24px; max-width: 900px; }
+.st-sinred-listas > section { display: grid; gap: 6px; align-content: start; }
+@media (min-width: 720px) {
+  .st-sinred-listas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Al moverse con el teclado, que las pestañas y la barra de abajo no tapen el foco. */
+:is(.st-camino, .st-mochila, .st-clase, .st-perfil, .st-sinred, .st-contenido) :is(button, a, input, select, summary, [tabindex]) { scroll-margin-bottom: 88px; }
+@media (min-width: 960px) { .st-contenido .st-vista :is(button, a, input, select, summary, [tabindex]) { scroll-margin-top: 96px; } }
+
+/* Las otras dos puertas de un contenido: enlaces, no tarjetas. */
+.st-inicio-nota { color: var(--pf-texto-2); }
+.st-otras { display: grid; gap: 2px; margin-top: 6px; }
+.st-otras > ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
+.pf-app .st-otras .pf-btn-quiet { margin-inline-start: 0; padding-inline: 0; }
+.st-parada-rotulo { font-size: 17px; font-weight: 600; color: var(--pf-texto-2); }
+
+/* La fórmula que acompaña una pista: grande y en su renglón. */
+.st-guia-formula { display: block; margin-top: 6px; }
+.st-guia-formula .math-formula { font-size: 20px; }
+.st-tramo-nota { display: inline-grid; flex: none; color: var(--pf-texto-2); }
+
+/* «Más práctica» trae las herramientas anteriores: misma letra mínima que el resto. El tutor de abajo no se toca. */
+.st-mas .tutor-mode-tabs button { font-size: 15px; }
+.st-mas :is(.exercise-card, .topic-picker, .simulator-card) :is(.field-help, .simulator-status, .simulator-result, .simulator-explainer) { font-size: 15px; }
+.st-mas :is(.exercise-card, .topic-picker, .simulator-card) :is(.chip, .scenario-option small, .simulator-target, .simulator-view-toggle button) { font-size: 14px; }

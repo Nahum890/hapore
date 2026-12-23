@@ -1,0 +1,86 @@
+/* Entrada y páginas de lectura (prefijo en-). Se apoya en ui/pyfis.css. */
+
+/* ---------- La escena del colectivo ---------- */
+.en-viaje { display: grid; gap: 12px; }
+/* La tierra colorada sigue de borde a borde aunque el dibujo tenga un tope. */
+.en-viaje-escenario { background: linear-gradient(to top, var(--pf-tierra) var(--suelo, 22%), transparent var(--suelo, 22%)); }
+.en-escena { display: block; width: 100%; max-width: 1180px; height: auto; margin-inline: auto; font-family: var(--pf-fuente-angosta); font-weight: 600; }
+.en-viaje-controles { display: grid; gap: 12px; justify-items: start; }
+.en-viaje.es-compacto .en-viaje-controles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+/* Alto fijo: cambiar de texto no mueve lo que está debajo. */
+.en-viaje-estado { display: flex; align-items: center; min-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.en-viaje-estado.es-llegada { font-size: clamp(22px, 3vw, 28px); font-weight: 800; line-height: 1.15; }
+
+.en-velocidad { width: min(460px, 100%); display: grid; gap: 2px; }
+.en-velocidad-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.en-velocidad-cabeza label { font-weight: 700; }
+.en-velocidad-cabeza p { font-variant-numeric: tabular-nums; }
+.en-velocidad-cabeza b { font-size: 24px; font-weight: 800; }
+.en-velocidad-cabeza span { margin-left: 6px; font-size: 15px; color: var(--pf-texto-2); }
+.en-velocidad input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.en-velocidad input::-webkit-slider-runnable-track { height: 8px; box-shadow: inset 0 0 0 1px var(--pf-borde-fuerte); border-radius: 4px; background: linear-gradient(to right, var(--pf-tinta) var(--lleno, 25%), var(--pf-borde) var(--lleno, 25%)); }
+.en-velocidad input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border: 5px solid var(--pf-tinta); border-radius: 50%; background: var(--pf-naranja); }
+.en-velocidad input::-moz-range-track { height: 8px; box-shadow: inset 0 0 0 1px var(--pf-borde-fuerte); border-radius: 4px; background: var(--pf-borde); }
+.en-velocidad input::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--pf-tinta); }
+.en-velocidad input::-moz-range-thumb { width: 20px; height: 20px; border: 5px solid var(--pf-tinta); border-radius: 50%; background: var(--pf-naranja); }
+.en-velocidad-extremos { display: flex; justify-content: space-between; margin-top: -6px; font: 600 14px/1.2 var(--pf-fuente-angosta); color: var(--pf-texto-2); }
+
+/* ---------- Encabezado de las pantallas de entrada ---------- */
+.en-cabeza { display: grid; gap: 8px; }
+.en-cabeza .pf-volver { justify-self: start; }
+
+/* ---------- Primer viaje ---------- */
+.en-probar { display: grid; gap: 20px; }
+.en-porque { display: grid; gap: 10px; max-width: 720px; padding: 18px 16px; border-radius: var(--pf-radio-grande); background: var(--pf-arena); }
+.en-porque > .pf-fila { margin-top: 6px; }
+.en-viajes { display: grid; gap: 4px; }
+.en-viajes > ul { max-width: 320px; font-variant-numeric: tabular-nums; }
+.en-viajes li { padding: 8px 0; border-bottom: 1px solid var(--pf-borde); }
+
+/* ---------- Bienvenida ---------- */
+.en-bienvenida { display: grid; gap: 12px; }
+/* En la bienvenida el botón del colectivo es el principal: ancho completo en el celular. */
+.es-compacto .en-viaje-botones { flex: 1 1 260px; max-width: 460px; }
+.es-compacto .en-viaje-botones > * { flex: 1 1 auto; }
+.en-nota { color: var(--pf-texto-2); }
+.en-bienvenida-pie { display: grid; gap: 6px; justify-items: start; }
+.en-acciones { display: grid; gap: 10px; width: min(360px, 100%); margin-top: 4px; }
+@media (min-width: 720px) { .en-acciones { grid-auto-flow: column; width: fit-content; } }
+.en-docente { display: grid; justify-items: start; }
+.en-enlace { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--pf-azul-texto); font: 700 17px/1.2 var(--pf-fuente); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.en-enlace[aria-expanded="true"] .pf-icono { transform: rotate(180deg); }
+.en-docente-opciones { display: grid; gap: 4px; justify-items: start; margin-bottom: 8px; padding-left: 14px; border-left: 4px solid var(--pf-borde); }
+.en-docente-opciones[hidden] { display: none; }
+.en-leer { display: flex; flex-wrap: wrap; column-gap: 20px; font-size: 15px; }
+.en-leer a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---------- Entrar y crear cuenta ---------- */
+.en-entrar { display: grid; gap: 32px; align-content: start; }
+.en-formulario { display: grid; gap: 16px; width: min(440px, 100%); align-content: start; }
+.en-formulario > .pf-btn-quiet { justify-self: start; }
+.en-formulario .pf-pila { gap: 14px; }
+.en-ayudas { display: grid; gap: 22px; width: min(440px, 100%); align-content: start; }
+.en-ayudas section { display: grid; gap: 6px; justify-items: start; }
+.en-ayudas details { border-block: 1px solid var(--pf-borde); }
+.en-ayudas summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; font-weight: 700; cursor: pointer; list-style: none; }
+.en-ayudas summary::-webkit-details-marker { display: none; }
+.en-ayudas details[open] summary .pf-icono { transform: rotate(180deg); }
+.en-ayudas details p { padding-bottom: 12px; }
+@media (min-width: 960px) {
+  .en-entrar:not(.es-alta) { grid-template-columns: 440px minmax(0, 400px); gap: 80px; }
+  .en-entrar:not(.es-alta) .en-ayudas { padding-top: 8px; }
+}
+
+/* ---------- Páginas de lectura ---------- */
+.en-lectura { max-width: 720px; display: grid; gap: 24px; }
+.en-lectura > .pf-pagina-cabeza { margin-bottom: 0; }
+.en-seccion { display: grid; gap: 10px; padding-top: 22px; border-top: 3px solid var(--pf-tinta); }
+.en-seccion > .pf-fila { margin-top: 8px; }
+.en-lista { display: grid; gap: 4px; }
+.pf-app .en-lista { padding-left: 20px; list-style: disc; }
+.en-creditos { display: grid; gap: 8px; }
+.en-fuentes { display: grid; }
+.en-fuentes li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--pf-borde); }
+.en-fuentes span { font-size: 15px; color: var(--pf-texto-2); }
+.en-mas { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.en-mas a { display: inline-flex; align-items: center; min-height: 44px; }

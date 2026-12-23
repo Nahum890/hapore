@@ -1,11 +1,11 @@
 {
   "appId": "com.kyreydevs.pyfisia",
-  "appName": "PyFis IA",
+  "appName": "PyFis",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "backgroundColor": "#0c1527"
+    "backgroundColor": "#15233f"
   }
 }

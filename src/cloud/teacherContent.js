@@ -1,8 +1,8 @@
 import { isCloudConfigured, rest } from './cloudClient.js';
-import { pendingTeacherSync, registerTeacherFlush, writeTeacherSyncQueue } from './teacherSyncQueue.js';
+import { pendingTeacherSync, queueTeacherSync, registerTeacherFlush, writeTeacherSyncQueue } from './teacherSyncQueue.js';
 import { getLessons, replaceLessons } from '../utils/lessons.js';
-import { getCustomExercises, replaceCustomExercises } from '../utils/customExercises.js';
-import { replaceFlagState } from '../pedagogy/flags.js';
+import { getOwnCustomExercises, replaceOwnCustomExercises } from '../utils/customExercises.js';
+import { getFlagState, queueFlagState, replaceFlagState } from '../pedagogy/flags.js';
 
 // Respaldo en Supabase de lo que crea el docente: presentaciones de clase y
 // ejercicios propios. Todo sigue funcionando sin internet (se guarda primero
@@ -64,7 +64,8 @@ export async function pullTeacherContent() {
     const pending = new Set(pendingTeacherSync().map(entry => `${entry.kind}:${entry.itemId}`));
     const fresh = rows.filter(row => !pending.has(`${row.kind}:${row.item_id}`));
     replaceLessons(mergeByTime(getLessons(), fresh.filter(row => row.kind === 'lesson'), item => item.updatedAt));
-    replaceCustomExercises(mergeByTime(getCustomExercises(), fresh.filter(row => row.kind === 'exercise'), item => item.createdAt));
+    const exerciseRows = fresh.filter(row => row.kind === 'exercise');
+    replaceOwnCustomExercises(mergeByTime(getOwnCustomExercises(), exerciseRows, item => item.createdAt), exerciseRows.filter(row => !row.deleted).map(row => row.item_id));
     const flags = fresh.filter(row => row.kind === 'flags' && !row.deleted).at(-1);
     if (flags?.data) replaceFlagState(flags.data);
     return true;
@@ -72,6 +73,14 @@ export async function pullTeacherContent() {
     if (isMissingTable(error)) console.warn('Falta ejecutar supabase/migrations/20260927_teacher_content.sql en Supabase.');
     return false;
   }
+}
+
+/** Quien probó sin cuenta y después la creó: lo que ya tenía hecho se anota para subir. */
+export function queueAllTeacherContent() {
+  getLessons().forEach(lesson => queueTeacherSync('lesson', lesson));
+  getOwnCustomExercises().forEach(exercise => queueTeacherSync('exercise', exercise));
+  const flags = getFlagState();
+  if (flags.defs?.length || Object.keys(flags.byExercise ?? {}).length) queueFlagState();
 }
 
 /** Al entrar un docente: sube lo pendiente, recupera lo guardado y reintenta al volver internet. */

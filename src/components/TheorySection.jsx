@@ -102,7 +102,7 @@ const MODULES = [
         id: 'q2-2',
         prompt: 'Si se incrementa el ángulo de lanzamiento de 20° a 70° manteniendo constante v0, ¿qué ocurre con las componentes vx y vy0?',
         options: [
-          { text: 'vx disminuye y vy0 aumenta.', correct: true, explanation: 'Correcto. Al elevar el ángulo, cos(θ) disminuye y sen(θ) se incrementa: el proyectil gana impulso vertical pero pierde avance horizontal.' },
+          { text: 'vx disminuye y vy0 aumenta.', correct: true, explanation: 'Correcto. Al elevar el ángulo, cos(θ) disminuye y sen(θ) se incrementa: el proyectil sube con más velocidad, pero avanza más despacio.' },
           { text: 'Ambas componentes aumentan simultáneamente.', correct: false, explanation: 'Incorrecto. La energía total inicial es constante; si una componente sube, la otra disminuye para conservar v0² = vx² + vy0².' },
           { text: 'vx aumenta y vy0 disminuye.', correct: false, explanation: 'Incorrecto. El coseno disminuye al crecer el ángulo de 0° a 90°.' },
         ],
@@ -690,23 +690,23 @@ export default function TheorySection() {
               <div className="theory-metrics-grid">
                 <div className="theory-metric-item">
                   <small>{t('theory.componentX')}</small>
-                  <strong>{labCalculations.vx} m/s</strong>
+                  <strong>{String(labCalculations.vx).replace('.', ',')} m/s</strong>
                 </div>
                 <div className="theory-metric-item">
                   <small>{t('theory.componentY')}</small>
-                  <strong>{labCalculations.vy0} m/s</strong>
+                  <strong>{String(labCalculations.vy0).replace('.', ',')} m/s</strong>
                 </div>
                 <div className="theory-metric-item">
                   <small>{t('theory.maxHeight')}</small>
-                  <strong>{labCalculations.hMax} m</strong>
+                  <strong>{String(labCalculations.hMax).replace('.', ',')} m</strong>
                 </div>
                 <div className="theory-metric-item">
                   <small>{t('theory.flightTime')}</small>
-                  <strong>{labCalculations.timeOfFlight} s</strong>
+                  <strong>{String(labCalculations.timeOfFlight).replace('.', ',')} s</strong>
                 </div>
                 <div className="theory-metric-item is-highlight">
                   <small>{t('theory.totalRange')}</small>
-                  <strong>{labCalculations.range} m</strong>
+                  <strong>{String(labCalculations.range).replace('.', ',')} m</strong>
                 </div>
               </div>
             </div>

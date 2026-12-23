@@ -17,7 +17,7 @@
     "id": "glos-velocidad-inicial",
     "term": "Velocidad inicial (v0)",
     "joparaTerm": "La velocidad inicial",
-    "definition": "Magnitud vectorial de la rapidez con la que el proyectil abandona el punto de lanzamiento.",
+    "definition": "Velocidad con la que el objeto sale en el momento del lanzamiento. Es un vector: tiene un valor y una dirección, que da el ángulo.",
     "ejemploJopara": "La velocidad inicial ha'e tuicha, pero tekotevẽ jaikuaa pe ángulo."
   },
   {

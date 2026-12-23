@@ -1,0 +1,315 @@
+/* Pantallas del docente (prefijo te-). Usan los colores y las piezas de ui/pyfis.css. */
+
+.te-seccion { display: grid; gap: 14px; justify-items: start; margin-top: clamp(28px, 4vw, 44px); }
+.te-seccion > * { max-width: 100%; }
+.te-seccion > .pf-linea, .te-seccion > .pf-filas { justify-self: stretch; }
+.te-estrecho { max-width: 760px; width: 100%; }
+.pf-app .te-estrecho > h2 + p { margin-top: 10px; }
+.pf-app .te-estrecho > .te-acciones { margin-top: 18px; }
+.te-acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.te-dato { font: 600 16px/1.35 var(--pf-fuente-angosta); color: var(--pf-texto-2); }
+
+/* ---------- Cabeza con lámina (Hoy, Biblioteca) ---------- */
+.te-cabeza { display: grid; gap: 20px; }
+.te-cabeza-texto { display: grid; gap: 10px; justify-items: start; align-content: end; min-width: 0; }
+.te-pregunta { font-size: clamp(19px, 2.1vw, 24px); font-weight: 600; line-height: 1.32; max-width: 36ch; }
+.te-lamina { width: 100%; max-width: 440px; min-width: 0; }
+@media (min-width: 860px) {
+  .te-cabeza { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 48px; align-items: end; }
+  .te-lamina { justify-self: end; }
+  /* La lámina apoya en el borde; el texto y su botón, no. */
+  .te-cabeza-texto { padding-bottom: 24px; }
+}
+
+/* ---------- Hoy: cómo darlo ---------- */
+.te-como { margin-top: 24px; padding-block: 28px 32px; background: var(--pf-papel); border-block: 1px solid var(--pf-borde); }
+.te-cabeza + .te-como { margin-top: 0; }
+.te-como > .pf-wrap { display: grid; gap: 18px; justify-items: start; }
+.te-vias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 600px; }
+.te-via {
+  display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 74px; padding: 10px 4px;
+  border: 2px solid var(--pf-borde-fuerte); border-radius: var(--pf-radio); background: var(--pf-papel); color: var(--pf-tinta);
+  font: 600 16px/1.15 var(--pf-fuente-angosta); text-align: center; cursor: pointer;
+}
+.te-via[aria-pressed="true"] { border-color: var(--pf-tinta); background: var(--pf-tinta); color: var(--pf-fondo); }
+@media (hover: hover) { .te-via:not([aria-pressed="true"]):hover { border-color: var(--pf-tinta); } }
+@media (min-width: 560px) { .te-via { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; min-height: 56px; } }
+
+/* Tres pasos numerados */
+.te-pasos { display: grid; gap: 14px; width: 100%; max-width: 62ch; counter-reset: te-paso; }
+.pf-app .te-pasos > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 18px; line-height: 1.45; counter-increment: te-paso; }
+.te-pasos > li::before { content: counter(te-paso); font: 800 24px/1.1 var(--pf-fuente-angosta); color: var(--pf-tinta); }
+
+.te-aviso { display: grid; gap: 10px; justify-items: start; width: 100%; max-width: 560px; }
+.te-aviso > label { font-weight: 700; }
+/* Crece con el texto para que el enlace se vea; donde no hay field-sizing, quedan las filas. */
+.pf-app .te-aviso textarea { width: 100%; min-height: 150px; field-sizing: content; resize: vertical; font-size: 16px; line-height: 1.45; }
+
+/* En el celular, el botón de «Hoy» tiene que verse al entrar: sin lámina y con menos aire. */
+@media (max-width: 599px) {
+  .te-hoy .te-lamina { display: none; }
+  .te-hoy .te-cabeza + .te-como { margin-top: 18px; }
+  .te-hoy .te-como { padding-block: 18px 24px; }
+  .te-hoy .te-como > .pf-wrap { gap: 14px; }
+}
+
+.te-despues { display: grid; gap: 14px; justify-items: start; padding-top: 24px; }
+.te-despues > .pf-aviso { width: 100%; max-width: 640px; }
+.te-despues .pf-aviso .te-acciones { gap: 0 20px; }
+
+.te-ventana-linea .pf-linea { margin-inline: -4px; }
+
+/* ---------- Mi grupo ---------- */
+.te-codigo { margin-top: 16px; padding-block: 22px 24px; background: var(--pf-noche); color: var(--pf-crema); }
+.te-codigo > .pf-wrap { display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: end; justify-content: space-between; }
+.te-codigo-texto { display: grid; gap: 4px; min-width: 0; }
+.te-codigo-texto > span { color: var(--pf-texto-noche); font: 600 16px/1.3 var(--pf-fuente-angosta); }
+.te-codigo-valor { font: 700 clamp(36px, 11vw, 60px)/1.05 var(--pf-fuente-angosta); letter-spacing: .08em; overflow-wrap: anywhere; user-select: all; }
+.pf-app .te-codigo .pf-btn-quiet { color: var(--pf-crema); }
+
+.te-clase-elegir { width: 100%; max-width: 420px; margin-top: 4px; }
+.te-ejemplo { max-width: 760px; }
+
+.te-manos { width: 100%; max-width: 760px; border-top: 1px solid var(--pf-borde); }
+.te-manos > li { display: grid; gap: 8px; justify-items: start; padding: 14px 0; border-bottom: 1px solid var(--pf-borde); }
+.te-manos h3 { font-size: 18px; }
+.te-manos p { max-width: 62ch; }
+
+.te-alumnos { width: 100%; max-width: 760px; border-top: 1px solid var(--pf-borde); }
+.te-alumnos > li { border-bottom: 1px solid var(--pf-borde); }
+.te-alumnos summary {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 20px; align-items: center; gap: 12px;
+  min-height: 62px; padding-block: 6px; cursor: pointer; list-style: none;
+}
+.te-alumnos summary::-webkit-details-marker { display: none; }
+.te-alumnos summary b { font-size: 17px; overflow-wrap: anywhere; }
+.te-alumno-estado { font: 600 15px/1.25 var(--pf-fuente-angosta); color: var(--pf-texto-2); text-align: right; max-width: 16ch; }
+.te-alumnos summary > .pf-icono { color: var(--pf-texto-2); transition: transform .15s; }
+.te-alumnos details[open] summary > .pf-icono { transform: rotate(180deg); }
+.te-alumno-detalle { display: grid; gap: 6px; justify-items: start; padding: 0 0 16px 52px; }
+.te-contactos { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.te-contactos a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---------- Biblioteca ---------- */
+.te-buscar { max-width: 460px; margin-bottom: 24px; }
+.te-estaciones { display: grid; gap: 26px; }
+.te-estacion { display: grid; gap: 6px; align-content: start; }
+.te-estacion > h2 { font-size: 16px; }
+@media (min-width: 960px) {
+  .te-estaciones { display: block; columns: 2; column-gap: 48px; }
+  .te-estacion { break-inside: avoid; margin-bottom: 30px; }
+}
+
+/* Filas que se abren en el lugar */
+.te-desplegables { margin-top: 28px; border-top: 1px solid var(--pf-borde); }
+.te-desplegables > li { border-bottom: 1px solid var(--pf-borde); }
+.te-desplegables .pf-renglon-fin > .pf-icono { transition: transform .15s; }
+.te-desplegables [aria-expanded="true"] .pf-renglon-fin > .pf-icono { transform: rotate(180deg); }
+.te-panel { display: grid; gap: 14px; justify-items: start; padding: 8px 0 26px; }
+.te-panel > * { max-width: 100%; }
+
+.te-idea { display: grid; gap: 10px; max-width: 68ch; }
+.pf-app .te-idea ul { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
+
+/* Vista como estudiante */
+.te-vista { display: grid; gap: 14px; justify-items: start; width: 100%; }
+.te-vista-caja { display: grid; gap: 14px; justify-items: start; width: 100%; max-width: 760px; padding: 16px; border: 2px solid var(--pf-borde); border-radius: var(--pf-radio-grande); background: var(--pf-papel); }
+.te-vista-sim { width: 100%; min-width: 0; }
+.te-opciones { display: grid; gap: 8px; width: 100%; max-width: 560px; }
+.te-opciones > button {
+  min-height: 48px; padding: 10px 14px; border: 2px solid var(--pf-borde-fuerte); border-radius: var(--pf-radio);
+  background: var(--pf-fondo); color: var(--pf-tinta); font: inherit; text-align: left; cursor: pointer;
+}
+.te-opciones > button[aria-pressed="true"] { border-color: var(--pf-tinta); background: var(--pf-celeste); font-weight: 700; }
+.te-opciones > button:disabled { cursor: default; }
+.te-vista-caja > .pf-aviso { width: 100%; }
+
+/* Según el MEC */
+.te-mec { margin-top: 32px; border-block: 1px solid var(--pf-borde); }
+.te-mec > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding-inline: 4px; font-weight: 700; cursor: pointer; }
+.te-mec > summary::-webkit-details-marker { display: none; }
+.te-mec > summary > .pf-icono { color: var(--pf-texto-2); transition: transform .15s; }
+.te-mec[open] > summary > .pf-icono { transform: rotate(180deg); }
+.te-mec-cuerpo { display: grid; gap: 14px; justify-items: start; padding-bottom: 20px; max-width: 72ch; }
+.te-mec-cuerpo li { display: grid; gap: 4px; margin-bottom: 8px; }
+
+/* ---------- Crear y herramientas que ya existían ---------- */
+.te-herramienta { display: grid; gap: 16px; }
+.te-herramienta > * { min-width: 0; }
+.pf-app .te-herramienta .card.teacher-tool-panel,
+.pf-app .te-herramienta .card.teacher-tool-panel:hover { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; transform: none; box-shadow: none; }
+.pf-app .te-herramienta .btn-text { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--pf-azul-texto); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.te-herramienta .custom-exercise-step select, .te-herramienta .custom-exercise-context select { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 10px; border: 1.5px solid var(--pf-borde-fuerte); border-radius: var(--pf-radio); background: var(--pf-papel); color: var(--pf-tinta); font: inherit; }
+/* Textos de las herramientas viejas: nada por debajo de 15 px. */
+.te-herramienta :is(.field-help, .teacher-note, summary, summary span, label, legend, .chip, small, .custom-exercise-answer span) { font-size: 15px; line-height: 1.4; }
+.te-herramienta small { font-size: 14px; }
+
+.te-tarjetas { width: 100%; max-width: 760px; border-top: 1px solid var(--pf-borde); }
+.te-tarjetas > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--pf-borde); }
+.te-tarjetas p { grid-column: 1; color: var(--pf-texto-2); font-size: 15px; overflow-wrap: anywhere; }
+
+.te-desafios { width: 100%; max-width: 820px; border-top: 1px solid var(--pf-borde); }
+.te-desafios > li { display: grid; gap: 8px; justify-items: start; padding: 16px 0; border-bottom: 1px solid var(--pf-borde); }
+.te-desafios h2 { font-size: 18px; }
+
+/* ---------- Hoja para imprimir ---------- */
+.te-hoja { box-sizing: border-box; width: 100%; background: #fff; color: #111; font: 500 14px/1.45 var(--pf-fuente); }
+.te-hoja * { box-sizing: border-box; }
+.te-hoja h1 { margin: 6px 0 4px; font-size: 23px; line-height: 1.15; }
+.te-hoja h2 { margin: 0 0 6px; padding-bottom: 2px; border-bottom: 1.5px solid #111; font-size: 15px; line-height: 1.3; }
+.te-hoja h3 { margin: 8px 0 2px; font-size: 14px; }
+.te-hoja p { margin: 0 0 6px; }
+.te-hoja section { margin-top: 14px; }
+.te-hoja ol { margin: 0; padding-left: 20px; list-style: decimal; }
+.te-hoja ol.te-hoja-opciones { padding-left: 22px; list-style: lower-alpha; }
+.te-hoja li { margin-bottom: 6px; break-inside: avoid; }
+.te-hoja-cabeza { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; font-size: 12.5px; }
+.te-hoja-datos { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 10px; }
+.te-hoja-datos span { flex: 1 1 200px; border-bottom: 1px solid #555; min-height: 22px; }
+.te-hoja-renglones > span { display: block; height: 28px; border-bottom: 1px solid #999; }
+.te-hoja-formulas { display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: 16px; }
+.te-hoja-respuestas { break-before: page; }
+.te-hoja-previa .te-hoja-respuestas { padding-top: 14px; border-top: 2px dashed #777; }
+.te-hoja-pie { margin-top: 16px; font-size: 11.5px; color: #444; }
+.te-hoja-previa { width: 100%; max-width: 720px; max-height: 520px; overflow: auto; padding: 22px; border: 1px solid var(--pf-borde-fuerte); border-radius: var(--pf-radio); background: #fff; }
+
+.te-hoja-portal { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body.te-imprimiendo { background: #fff !important; }
+  body.te-imprimiendo > *:not(.te-hoja-portal) { display: none !important; }
+  body.te-imprimiendo .te-hoja-portal { display: block; }
+}
+
+/* ---------- Proyector ---------- */
+.te-proy {
+  height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  background: var(--pf-noche); color: var(--pf-crema); overflow: hidden;
+}
+.te-proy:focus { outline: none; }
+.te-proy-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px clamp(8px, 2vw, 28px); border-bottom: 1px solid var(--pf-noche-linea); }
+.te-proy-barra > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pf-app .te-proy .pf-volver, .pf-app .te-proy .pf-btn-quiet { color: var(--pf-crema); }
+
+/* Pasos como pestañas de texto (igual que en las pantallas de estudiante). */
+.te-proy-pasos { display: flex; gap: clamp(2px, 1.4vw, 24px); }
+.te-proy-pasos button { min-height: 44px; padding: 6px 6px 4px; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--pf-texto-noche); font: 600 clamp(16px, 2.4vmin, 24px)/1.1 var(--pf-fuente-angosta); cursor: pointer; }
+.te-proy-pasos button[aria-current="step"] { border-bottom-color: var(--pf-naranja); color: var(--pf-crema); }
+@media (hover: hover) { .te-proy-pasos button:hover { color: var(--pf-crema); } }
+
+.te-proy-cuerpo { min-height: 0; overflow: auto; display: flex; flex-direction: column; padding: clamp(10px, 3vmin, 40px) clamp(16px, 5vw, 80px); }
+.te-proy-cuerpo > :not(.pf-oculto) { margin-block: auto; width: 100%; }
+@media (max-width: 599px) {
+  .te-proy-salir > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .te-proy-barra { flex-wrap: wrap; column-gap: 4px; row-gap: 0; padding-inline: 4px; }
+  .te-proy-barra > div { gap: 2px; margin-left: auto; }
+  .te-proy-pasos { order: 3; width: 100%; justify-content: space-between; }
+  .te-proy-pasos > li { flex: 1 1 auto; }
+  .te-proy-pasos button { width: 100%; padding-inline: 2px; }
+}
+.te-proy h1, .te-proy h2 { outline: none; }
+
+.te-proy-portada { display: grid; gap: clamp(16px, 4vmin, 48px); align-items: center; }
+.te-proy-pregunta-texto { display: grid; gap: clamp(10px, 2.4vmin, 28px); justify-items: start; }
+.te-proy-pregunta { font-size: clamp(30px, 8vmin, 112px); font-weight: 800; letter-spacing: -.02em; line-height: 1.08; max-width: 18ch; text-wrap: balance; }
+.pf-app .te-proy .pf-plate { font-size: clamp(16px, 2.6vmin, 30px); }
+.te-proy-lamina { width: min(100%, 52vmin); justify-self: center; padding: 2vmin 2vmin 0; border-radius: var(--pf-radio-grande); background: var(--pf-crema); overflow: hidden; }
+:root[data-tema="oscuro"] .te-proy-lamina { background: var(--pf-cielo); }
+@media (min-width: 700px) and (orientation: landscape) {
+  .te-proy-portada { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .te-proy-lamina { width: 100%; justify-self: end; max-width: 72vmin; }
+}
+
+.te-proy-sim { display: grid; gap: clamp(8px, 1.6vmin, 18px); max-width: 1100px; margin-inline: auto; }
+.te-proy-sim > h2, .te-proy-reto > h2 { font-size: clamp(20px, 3.6vmin, 44px); font-weight: 800; line-height: 1.15; }
+.te-proy-panel { min-width: 0; padding: clamp(8px, 1.6vmin, 18px); border-radius: var(--pf-radio-grande); background: var(--pf-fondo); color: var(--pf-tinta); }
+.pf-app .te-proy-panel .pf-btn-quiet { color: var(--pf-azul-texto); }
+.pf-app .te-proy-panel :focus-visible { outline-color: var(--pf-azul); }
+.te-proy-caso { display: grid; gap: clamp(10px, 2vmin, 22px); font-size: clamp(19px, 3.6vmin, 40px); line-height: 1.35; }
+
+.te-proy-respuesta { display: grid; gap: clamp(16px, 4vmin, 48px); justify-items: start; max-width: 1500px; margin-inline: auto; }
+.te-proy-respuesta-texto { display: grid; gap: clamp(16px, 4vmin, 48px); justify-items: start; min-width: 0; }
+@media (min-width: 900px), (orientation: landscape) and (min-width: 560px) {
+  .te-proy-respuesta { grid-template-columns: minmax(0, 1fr) fit-content(48%); column-gap: clamp(24px, 5vw, 90px); align-content: center; align-items: center; }
+  .te-proy-respuesta > .te-proy-formulas { flex-direction: column; align-items: flex-start; }
+  .te-proy-formulas > li { white-space: nowrap; }
+}
+.te-proy-respuesta h2 { font-size: clamp(27px, 6.4vmin, 84px); font-weight: 800; letter-spacing: -.015em; line-height: 1.14; max-width: 28ch; text-wrap: balance; }
+.te-proy-idea { font-size: clamp(19px, 3.6vmin, 44px); line-height: 1.35; color: var(--pf-texto-noche); max-width: 44ch; }
+.te-proy-formulas { display: flex; flex-wrap: wrap; gap: clamp(10px, 2.4vmin, 28px); }
+.te-proy-formulas > li { max-width: 100%; overflow-x: auto; }
+.te-proy-formulas > li { padding: clamp(10px, 2vmin, 24px) clamp(14px, 3vmin, 36px); border: 2px solid var(--pf-noche-linea); border-radius: var(--pf-radio-grande); font-size: clamp(24px, 5.6vmin, 72px); font-weight: 700; color: var(--pf-amarillo); }
+
+.te-proy-reto { display: grid; gap: clamp(8px, 1.6vmin, 18px); max-width: 1100px; margin-inline: auto; }
+.te-proy-estado { font-size: clamp(18px, 3vmin, 34px); font-weight: 700; }
+.te-proy-como { font-size: clamp(18px, 3vmin, 34px); line-height: 1.35; color: var(--pf-texto-noche); }
+.pf-app .te-proy-logrado { display: inline-block; padding: 6px 14px; border-radius: var(--pf-radio); background: var(--pf-verde-fondo); color: var(--pf-verde-texto); }
+
+.te-proy-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(8px, 2vw, 28px) max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--pf-noche-linea); }
+.te-proy-pie .pf-btn { font-size: clamp(17px, 2.6vmin, 26px); }
+.te-proy-pie > :last-child { margin-left: auto; }
+.te-proy-resultado:empty { display: none; }
+.te-proy-resultado { flex: 1; min-width: 0; text-align: center; }
+.te-proy-resultado .te-proy-estado { font-size: clamp(17px, 2.8vmin, 32px); line-height: 1.25; }
+@media (max-width: 599px) {
+  .te-proy-pie { flex-wrap: wrap; }
+  .te-proy-resultado { order: -1; flex-basis: 100%; }
+}
+.te-proy-teclas { color: var(--pf-texto-noche); font-size: 15px; text-align: center; }
+@media (max-width: 899px), (max-height: 500px) { .te-proy-teclas { display: none; } }
+/* En un celular angosto, «Terminar» se saca del pie (queda la cruz de arriba)
+   para que los botones entren en una fila. */
+@media (max-width: 420px) { .te-proy-pie .te-acciones > .pf-btn-quiet { display: none; } }
+/* A 720 de alto el simulador tiene que entrar sin desplazar. */
+@media (min-height: 600px) and (max-height: 900px) {
+  .te-proy-sim, .te-proy-reto { max-width: min(1100px, 145vmin); }
+}
+/* Celular acostado: el simulador en dos columnas y el texto compacto. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .te-proy-cuerpo { padding: 6px 12px; }
+  .te-proy-sim, .te-proy-reto { gap: 6px; }
+  .te-proy-sim > h2, .te-proy-reto > h2 { font-size: 17px; }
+  .te-proy-panel { padding: 6px; }
+  /* La escena a la izquierda y el botón de poner en marcha arriba a la derecha,
+     para que se vea sin bajar. */
+  .te-proy-panel .sim-route-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: repeat(7, min-content) 1fr; gap: 8px 10px; }
+  .te-proy-panel .sim-route-main, .te-proy-panel .sim-route-side { display: contents; }
+  .te-proy-panel .sim-route-grid > * > * { grid-column: 2; }
+  .te-proy-panel .sim-route-main > :first-child { grid-column: 1; grid-row: 1 / -1; }
+  .te-proy-panel .sim-route-main > :first-child svg { width: 100%; height: auto; max-height: calc(100dvh - 185px); }
+  .te-proy-panel .sim-actions { order: -1; }
+}
+@media (max-height: 760px) and (min-width: 900px) {
+  .te-proy-cuerpo { padding-block: 10px; }
+  .te-proy-sim, .te-proy-reto { gap: 8px; }
+  .te-proy-panel { padding: 8px; }
+}
+@media (max-height: 500px) {
+  .te-proy-barra { padding-block: 2px; }
+  .te-proy-pie { padding-block: 4px; }
+}
+/* En proyectores grandes, los controles del simulador también se ven desde el fondo. */
+@media (min-width: 1700px) and (min-height: 950px) {
+  .te-proy-sim, .te-proy-reto { max-width: 1500px; }
+  .te-proy-panel { zoom: 1.3; }
+}
+
+/* Contenidos del grupo (dentro del formulario de crear grupo) */
+.te-contenidos > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--pf-azul-texto); cursor: pointer; }
+/* `display: flex` quita el triángulo del navegador: se dibuja uno para que se note que abre. */
+.te-contenidos > summary::before { content: '▸'; flex: none; }
+.te-contenidos[open] > summary::before { content: '▾'; }
+.te-contenidos-estaciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 24px; }
+.te-contenidos fieldset { display: grid; gap: 2px; align-content: start; min-width: 0; margin: 0; padding: 0; border: 0; }
+.te-contenidos legend { margin-bottom: 4px; padding: 0; }
+.te-contenidos label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.te-contenidos input { flex: none; width: 20px; height: 20px; accent-color: var(--pf-azul); }
+
+.te-nota { margin-top: 16px; }
+
+.te-banderas { width: 100%; max-width: 640px; border-top: 1px solid var(--pf-borde); }
+.te-banderas > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--pf-borde); }
+.te-bandera-color { width: 12px; height: 12px; border-radius: 3px; }
+.te-banderas > li > .te-dato { grid-column: 2; }
+.te-ultimos { display: grid; width: 100%; }
+.te-ultimos > li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--pf-borde); overflow-wrap: anywhere; }

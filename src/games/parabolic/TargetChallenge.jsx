@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { conComa } from './numeros.js';
 import {
   TARGET_LEVELS,
   evaluateTargetShot,
@@ -172,15 +173,15 @@ export default function TargetChallenge({ langKey = 'gn-jopara', onProgress }) {
       <div className="pgame-data-chips">
         <span className="pgame-chip">
           <small>{t.targetGoalLabel}</small>
-          <strong>{level.distance.toFixed(1)} m</strong>
+          <strong>{conComa(level.distance.toFixed(1))} m</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.targetAngleLabel}</small>
-          <strong>{level.angleDeg}°</strong>
+          <strong>{conComa(level.angleDeg)}°</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.targetGravityLabel}</small>
-          <strong>{level.gravity} m/s²</strong>
+          <strong>{conComa(level.gravity)} m/s²</strong>
         </span>
       </div>
 
@@ -247,7 +248,7 @@ export default function TargetChallenge({ langKey = 'gn-jopara', onProgress }) {
 
           <div className="pgame-calc-breakdown">
             <p><strong>{langKey === 'es' ? 'Fórmula analítica de examen:' : 'Fórmula analítica examen-pe g̃uarã:'}</strong></p>
-            <code>v₀ = √( (R · g) / sin(2θ) ) = √( ({level.distance} · {level.gravity}) / sin({level.angleDeg * 2}°) ) ≈ {level.exactSpeed} m/s</code>
+            <code>v₀ = √( (R · g) / sin(2θ) ) = √( ({level.distance} · {level.gravity}) / sin({conComa(level.angleDeg * 2)}°) ) ≈ {conComa(level.exactSpeed)} m/s</code>
           </div>
         </div>
       )}

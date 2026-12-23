@@ -23,11 +23,7 @@ export const AREAS = {
 export const topicById = id => BY_ID.get(id) ?? null;
 
 /** Texto bilingüe { es, gn } → el idioma activo (Jopara si existe). */
-export const pickLang = (value, language) => {
-  if (value == null) return '';
-  if (typeof value === 'string' || Array.isArray(value)) return value;
-  return language === 'es' ? (value.es ?? value.gn ?? '') : (value.gn ?? value.es ?? '');
-};
+export { pickLang } from '../../i18n/pickLang.js';
 
 /** Lugares del currículo de un tema, con lo necesario para citarlo. */
 export function topicCurriculum(topicId) {

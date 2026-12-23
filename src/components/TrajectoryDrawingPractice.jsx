@@ -179,7 +179,7 @@ export default function TrajectoryDrawingPractice() {
     </div>
 
     <div className="drawing-layout">
-      <div className="drawing-graph-wrap">
+      <div className="drawing-graph-wrap pf-claro">
         <div className="drawing-current-task" aria-live="polite">
           <strong>{complete ? t('draw.complete') : submitted ? t('draw.compareTitle') : t('draw.dragPrompt')}</strong>
           <span>{complete ? t('draw.completeSub') : submitted ? t('draw.compareSub') : t('draw.dragSub')}</span>

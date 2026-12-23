@@ -83,11 +83,10 @@ export default function TeacherMeetings() {
     catch (failure) { setError(failure.offline ? 'meetings.errorOffline' : 'meetings.errorSave'); }
   };
 
-  if (!isCloudConfigured()) return <section className="card teacher-tool-panel"><h2>{t('meetings.title')}</h2><p className="field-help">{t('meetings.cloudRequired')}</p></section>;
+  if (!isCloudConfigured()) return <section className="card teacher-tool-panel"><p className="field-help">{t('meetings.cloudRequired')}</p></section>;
 
   return <section className="card teacher-tool-panel teacher-meetings" aria-label={t('meetings.title')}>
-    <span className="panel-eyebrow">{t('meetings.eyebrow')}</span>
-    <div className="teacher-meetings-heading"><div><h2>{t('meetings.title')}</h2><p className="teacher-note">{t('meetings.lead')}</p></div><button type="button" className="btn btn-secondary" onClick={() => { loadGroups(); loadMeetings(classId); }} disabled={loading}>{t(loading ? 'teacher.refreshing' : 'teacher.refresh')}</button></div>
+    <div className="teacher-meetings-heading"><p className="teacher-note">{t('meetings.lead')}</p><button type="button" className="btn btn-secondary" onClick={() => { loadGroups(); loadMeetings(classId); }} disabled={loading}>{t(loading ? 'teacher.refreshing' : 'teacher.refresh')}</button></div>
     <label className="teacher-field">{t('meetings.group')}<select className="quiz-input" value={classId} onChange={event => setClassId(event.target.value)} disabled={loading || groups.length === 0}>
       {!groups.length && <option value="">{loading ? t('common.loading') : t('teacher.noClasses')}</option>}
       {groups.map(group => <option key={group.id} value={group.id}>{group.title} · {group.code}</option>)}

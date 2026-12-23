@@ -1,0 +1,6 @@
+/* Presentador y vista previa de diapositivas: el fondo es oscuro y los botones
+   con borde de la app son azul noche, así que acá van en crema. */
+.pf-app .te-oscuro .btn-secondary { color: var(--pf-crema); border-color: var(--pf-crema); }
+@media (hover: hover) {
+  .pf-app .te-oscuro .btn-secondary:hover:not(:disabled) { background: var(--pf-crema); color: var(--pf-noche); }
+}

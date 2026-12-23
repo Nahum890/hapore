@@ -13,6 +13,8 @@ const VALUE_LABELS = {
 const VALUE_UNITS = { v0: ' m/s', vx: ' m/s', gravity: ' m/s²', t: ' s', targetDistance: ' m' };
 
 const fmt = value => new Intl.NumberFormat('es-PY', { maximumFractionDigits: 2 }).format(value);
+// Datos y respuestas del ejercicio, con coma decimal y sin redondear de más.
+const dato = value => (String(value).trim() !== '' && Number.isFinite(Number(value)) ? new Intl.NumberFormat('es-PY', { maximumFractionDigits: 4 }).format(Number(value)) : value);
 
 function describeLaunch(v0, angle, gravity) {
   const launch = createLaunch(Number(v0), Number(angle), { gravity: Number(gravity) });
@@ -114,9 +116,9 @@ function ExerciseSlide({ slide, exercise, showAnswer, onToggleAnswer }) {
     <span className="projector-kicker">{slide.title ? `${slide.title} · ` : ''}{exercise.custom ? t('slides.ownExercise') : t('lesson.type.ejercicio')} · {exercise.difficulty || t('slides.practice')}</span>
     <MathText as="h2" text={exercise.question} />
     <div className="projector-given-values">
-      {Object.entries(exercise.values ?? {}).map(([key, value]) => <span key={key}><small>{t(`value.${key}`) === `value.${key}` ? key : t(`value.${key}`)}</small><strong>{value}{key.startsWith('angle') ? '°' : VALUE_UNITS[key] ?? ''}</strong></span>)}
+      {Object.entries(exercise.values ?? {}).map(([key, value]) => <span key={key}><small>{t(`value.${key}`) === `value.${key}` ? key : t(`value.${key}`)}</small><strong>{dato(value)}{key.startsWith('angle') ? '°' : VALUE_UNITS[key] ?? ''}</strong></span>)}
     </div>
-    {showAnswer && <p className="projector-answer">{t('slides.answer')} {exercise.correctAnswer} {exercise.unit}</p>}
+    {showAnswer && <p className="projector-answer">{t('slides.answer')} {dato(exercise.correctAnswer)} {exercise.unit}</p>}
     {onToggleAnswer && <button type="button" className="btn btn-secondary" onClick={onToggleAnswer}>{showAnswer ? t('slides.hideAnswer') : t('slides.showAnswer')}</button>}
   </div>;
 }

@@ -125,6 +125,7 @@ const server = http.createServer(async (req, res) => {
     const p = params(url);
     if (p.student_id !== uid) return send(res, 403, { message: 'RLS: solo tu propia fila' });
     const index = members.findIndex(m => m.class_id === p.class_id && m.student_id === uid);
+    if (req.method === 'GET') return send(res, 200, index >= 0 ? [members[index]] : []);
     if (req.method === 'PATCH') { if (index >= 0) Object.assign(members[index], body); return send(res, 204); }
     if (req.method === 'DELETE') { if (index >= 0) members.splice(index, 1); return send(res, 204); }
   }

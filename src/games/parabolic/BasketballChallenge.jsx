@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { conComa } from './numeros.js';
 import {
   BASKETBALL_LEVELS,
   evaluateBasketballShot,
@@ -26,11 +27,8 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
   const [evalResult, setEvalResult] = useState(null);
   const [activeFlight, setActiveFlight] = useState(null);
 
-  // Reloj de posesión de 24 segundos y marcador dinámico
-  const [shotClock, setShotClock] = useState(24.0);
-  const [isViolation, setIsViolation] = useState(false);
-  const [totalScore, setTotalScore] = useState(0);
-  const [streak, setStreak] = useState(0);
+  // Sin reloj ni racha: acá se piensa la cuenta, no se corre contra el tiempo.
+  const [encestados, setEncestados] = useState(0);
   const [showTactics, setShowTactics] = useState(false);
 
   const canvasRef = useRef(null);
@@ -44,34 +42,7 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
     setEvalResult(null);
     setActiveFlight(null);
     progressRef.current = 0;
-    setShotClock(24.0);
-    setIsViolation(false);
   }, [levelIndex, level]);
-
-  // Reloj de posesión regresivo de 24s durante 'idle'
-  useEffect(() => {
-    if (phase !== 'idle' || isViolation) return undefined;
-    const interval = setInterval(() => {
-      setShotClock((prev) => {
-        if (prev <= 0.1) {
-          setIsViolation(true);
-          return 0;
-        }
-        return Math.round((prev - 0.1) * 10) / 10;
-      });
-    }, 100);
-    return () => clearInterval(interval);
-  }, [phase, isViolation]);
-
-  // Violación de 24s: reinicio automático tras aviso
-  useEffect(() => {
-    if (!isViolation) return undefined;
-    const timeout = setTimeout(() => {
-      setIsViolation(false);
-      setShotClock(24.0);
-    }, 2600);
-    return () => clearTimeout(timeout);
-  }, [isViolation]);
 
   const effectiveWind = isIndoor ? 0 : Number(wind);
 
@@ -248,19 +219,7 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
       temperature,
     });
 
-    // Puntuación deportiva y racha
-    let ptsEarned = 0;
-    if (evaluation.result === 'swish') ptsEarned = 3;
-    else if (evaluation.result === 'bank-in') ptsEarned = 2;
-    else if (evaluation.result === 'rim-in') ptsEarned = 2;
-
-    if (ptsEarned > 0) {
-      if (shotClock > 10) ptsEarned += 1; // bonus de tiro rápido
-      setTotalScore((prev) => prev + ptsEarned);
-      setStreak((prev) => prev + 1);
-    } else {
-      setStreak(0);
-    }
+    if (['swish', 'bank-in', 'rim-in'].includes(evaluation.result)) setEncestados((prev) => prev + 1);
 
     setActiveFlight(shotFlight);
     setEvalResult(evaluation);
@@ -312,33 +271,17 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
 
   return (
     <div className="pgame-challenge-card" aria-label={t.bballTitle}>
-      {/* Marcador dinámico superior con Shot Clock */}
+      {/* Nivel y tiros encestados */}
       <div className="pgame-bball-scoreboard" aria-label={t.bballScoreboardLabel}>
         <div className="pgame-sb-item pgame-sb-level">
           <span className="pgame-sb-label">{t.bballLevelLabel}</span>
           <span className="pgame-sb-val pgame-sb-level-value">{level.name}</span>
         </div>
         <div className="pgame-sb-item">
-          <span className="pgame-sb-label">{t.scoreLabel || 'Puntos'}</span>
-          <span className="pgame-sb-val">{totalScore} PTS</span>
-        </div>
-        <div className="pgame-sb-item">
-          <span className="pgame-sb-label">{t.bballStreakLabel}</span>
-          <span className={`pgame-sb-val ${streak >= 2 ? 'is-hot' : ''}`}>
-            {streak > 0 ? `x${streak}` : '0'}
-          </span>
-        </div>
-        <div className={`pgame-shot-clock ${shotClock <= 5.0 ? 'is-low' : ''}`}>
-          <span className="pgame-sb-label">{t.bballClockLabel}</span>
-          <span className="pgame-clock-digits">{shotClock.toFixed(1)}s</span>
+          <span className="pgame-sb-label">{t.bballMadeLabel}</span>
+          <span className="pgame-sb-val">{encestados}</span>
         </div>
       </div>
-
-      {isViolation && (
-        <div className="pgame-feedback is-fail" role="alert">
-          <strong>{t.bballShotClockViolation}</strong>
-        </div>
-      )}
 
       <h3 className="pgame-challenge-title">{t.bballTitle}</h3>
       <p className="pgame-challenge-subtitle">{t.bballSubtitle}</p>
@@ -347,19 +290,19 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
       <div className="pgame-data-chips">
         <span className="pgame-chip">
           <small>{t.bballDistance}</small>
-          <strong>{level.distance.toFixed(2)} m</strong>
+          <strong>{conComa(level.distance.toFixed(2))} m</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.bballHoopHeight}</small>
-          <strong>{level.hoopHeight.toFixed(2)} m</strong>
+          <strong>{conComa(level.hoopHeight.toFixed(2))} m</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.bballReleaseHeight}</small>
-          <strong>{level.releaseHeight.toFixed(2)} m</strong>
+          <strong>{conComa(level.releaseHeight.toFixed(2))} m</strong>
         </span>
         <span className="pgame-chip">
           <small>Gravedad (g)</small>
-          <strong>{level.gravity} m/s²</strong>
+          <strong>{conComa(level.gravity)} m/s²</strong>
         </span>
       </div>
 
@@ -381,11 +324,11 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
             <code>v₀ = (x / cos θ) · √( g / (2 · [x · tg θ - Δy]) )</code>
           </div>
           <p style={{ margin: '0.35rem 0' }}>
-            Datos: <code>x = {level.distance.toFixed(2)} m</code>, <code>Δy = {deltaY.toFixed(2)} m</code>, <code>g = {level.gravity} m/s²</code>, <code>θ = {curAngleDeg}°</code>.
+            Datos: <code>x = {conComa(level.distance.toFixed(2))} m</code>, <code>Δy = {conComa(deltaY.toFixed(2))} m</code>, <code>g = {conComa(level.gravity)} m/s²</code>, <code>θ = {curAngleDeg}°</code>.
           </p>
           {theoreticalSpeed && (
             <div style={{ marginTop: '0.6rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
-              <span>Fórmula resuelta para {curAngleDeg}°: <strong>v₀ = {theoreticalSpeed.toFixed(2)} m/s</strong></span>
+              <span>Fórmula resuelta para {curAngleDeg}°: <strong>v₀ = {conComa(theoreticalSpeed.toFixed(2))} m/s</strong></span>
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -399,18 +342,18 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
           )}
           {liveCalcCheck && (
             <div style={{ marginTop: '0.6rem', padding: '0.5rem', background: '#f8fafc', borderRadius: '0.4rem', border: '1px solid #e2e8f0' }}>
-              <strong>Comprobación física de tu cálculo ({numSpeed} m/s):</strong>
-              <div>• Tiempo de llegada al aro: <code>t ≈ {liveCalcCheck.tHoop} s</code></div>
-              <div>• Altura al llegar a x = {level.distance} m: <code>y ≈ {liveCalcCheck.yHoop} m</code> (Aro: <code>3.05 m</code>)</div>
+              <strong>Comprobación física de tu cálculo ({conComa(numSpeed)} m/s):</strong>
+              <div>• Tiempo de llegada al aro: <code>t ≈ {conComa(liveCalcCheck.tHoop)} s</code></div>
+              <div>• Altura al llegar a x = {conComa(level.distance)} m: <code>y ≈ {conComa(liveCalcCheck.yHoop)} m</code> (Aro: <code>3,05 m</code>)</div>
               <div style={{ marginTop: '0.25rem', fontWeight: 600 }}>
                 {Math.abs(Number(liveCalcCheck.diff)) <= 0.15 && liveCalcCheck.isDes ? (
                   <span style={{ color: '#16a34a' }}>{t.bballValidCalc}</span>
                 ) : Number(liveCalcCheck.diff) > 0.15 && Number(liveCalcCheck.diff) <= 0.45 && liveCalcCheck.isDes ? (
-                  <span style={{ color: '#0284c7' }}>Buen tiro con tablero: impactará a {liveCalcCheck.yHoop} m y rebotará al aro.</span>
+                  <span style={{ color: '#0284c7' }}>Buen tiro con tablero: impactará a {conComa(liveCalcCheck.yHoop)} m y rebotará al aro.</span>
                 ) : Number(liveCalcCheck.diff) < -0.15 ? (
-                  <span style={{ color: '#dc2626' }}>{t.bballShortCalc}</span>
+                  <span style={{ color: '#B5430F' }}>{t.bballShortCalc}</span>
                 ) : (
-                  <span style={{ color: '#dc2626' }}>{t.bballHighCalc}</span>
+                  <span style={{ color: '#B5430F' }}>{t.bballHighCalc}</span>
                 )}
               </div>
             </div>
@@ -530,9 +473,9 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
               className="pgame-step-btn"
               onClick={() => adjustSpeed(-0.5)}
               disabled={phase === 'flying'}
-              title="Restar 0.5 m/s"
+              title="Restar 0,5 m/s"
             >
-              - 0.5
+              − 0,5
             </button>
             <div className="pgame-input-with-slider" style={{ flex: '1 1 auto' }}>
               <input
@@ -551,9 +494,9 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
               className="pgame-step-btn"
               onClick={() => adjustSpeed(0.5)}
               disabled={phase === 'flying'}
-              title="Sumar 0.5 m/s"
+              title="Sumar 0,5 m/s"
             >
-              + 0.5
+              + 0,5
             </button>
           </div>
         </div>
@@ -601,11 +544,11 @@ export default function BasketballChallenge({ langKey = 'gn-jopara', onProgress 
           <div className="pgame-calc-breakdown">
             <p><strong>{t.bballCalcAtDistance.replace('{distance}', level.distance)}</strong></p>
             <ul>
-              <li>{t.bballTimeToHoop} <code>t = x / vx = {evalResult.timeToHoop?.toFixed(2)} s</code></li>
-              <li>{t.bballBallHeightAtHoop} <code>y(t) = {evalResult.heightAtHoop} m</code> ({t.bballRegulationHoop} <code>{level.hoopHeight.toFixed(2)} m</code>)</li>
+              <li>{t.bballTimeToHoop} <code>t = x / vx = {conComa(evalResult.timeToHoop?.toFixed(2))} s</code></li>
+              <li>{t.bballBallHeightAtHoop} <code>y(t) = {conComa(evalResult.heightAtHoop)} m</code> ({t.bballRegulationHoop} <code>{conComa(level.hoopHeight.toFixed(2))} m</code>)</li>
               <li>{t.bballVerticalDirection} <code>{evalResult.isDescending ? `↓ ${t.bballDescending}` : `↑ ${t.bballAscendingDirection}`}</code></li>
               {evalResult.collision?.type === 'backboard' && (
-                <li>{t.bballBackboardImpact} <code>h = {evalResult.collision.y.toFixed(2)} m</code> ({t.bballBackboardBox.replace('{min}', level.hoopHeight.toFixed(2)).replace('{max}', (level.hoopHeight + 0.47).toFixed(2))}).</li>
+                <li>{t.bballBackboardImpact} <code>h = {conComa(evalResult.collision.y.toFixed(2))} m</code> ({t.bballBackboardBox.replace('{min}', level.hoopHeight.toFixed(2)).replace('{max}', (level.hoopHeight + 0.47).toFixed(2))}).</li>
               )}
             </ul>
           </div>

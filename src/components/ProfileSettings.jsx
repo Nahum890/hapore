@@ -1,164 +1,128 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+// «Avatar y clave»: la ventana de la cuenta. La ayuda en línea se elige en Perfil.
+import { useRef, useState } from 'react';
 import { changePassword, contactRequired, updateProfile } from '../auth/localAccounts.js';
-import { getOnlineConsent, setOnlineConsent, subscribeOnlineConsent } from '../ai/onlineConsent.js';
-import Avatar, { AVATAR_OPTIONS, LETTER_AVATAR, isPhotoAvatar } from './Avatars.jsx';
-import { imageFileToDataUrl } from '../utils/imageData.js';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
 import { localizeError } from '../i18n/messages.js';
+import { Button, Field, Icono, Notice, Sheet } from '../ui/kit.jsx';
+import { imageFileToDataUrl } from '../utils/imageData.js';
+import Avatar, { AVATAR_OPTIONS, LETTER_AVATAR, isPhotoAvatar } from './Avatars.jsx';
 
-// `required`: la cuenta todavía no tiene teléfono y correo (cuentas creadas
-// antes de que fueran obligatorios). No se puede cerrar hasta completarlos.
+const FALLA_DE_CLAVE = {
+  PASSWORD_CURRENT_INVALID: 'ui.cuenta.claveNoCoincide',
+  PASSWORD_TOO_SHORT: 'ui.cuenta.claveCorta',
+  PASSWORD_UNAVAILABLE: 'ui.cuenta.claveNoSePuede',
+  PASSWORD_NEEDS_INTERNET: 'ui.cuenta.claveSinRed',
+  PASSWORD_SESSION_EXPIRED: 'ui.cuenta.claveVencida',
+};
+
+function Dibujos({ nombre, avatar, onElegir, onFalla }) {
+  const { t } = useTranslation();
+  const archivo = useRef(null);
+  const [preparando, setPreparando] = useState(false);
+
+  const elegirFoto = async evento => {
+    const foto = evento.target.files?.[0];
+    evento.target.value = '';
+    if (!foto) return;
+    setPreparando(true);
+    try { onElegir(await imageFileToDataUrl(foto, { maxSize: 256, square: true, maxChars: 190_000 })); }
+    catch (falla) { onFalla(falla.message); }
+    finally { setPreparando(false); }
+  };
+
+  const opcion = (valor, etiqueta, dibujo) => <label key={valor || 'inicial'} className="pf-dibujo">
+    <input type="radio" name="avatar" checked={(avatar || LETTER_AVATAR) === valor} onChange={() => onElegir(valor)} aria-label={etiqueta} />
+    <Avatar id={dibujo} name={nombre} size={52} />
+  </label>;
+
+  return <fieldset className="pf-dibujos">
+    <legend>{t('ui.cuenta.dibujo')}</legend>
+    <div className="pf-dibujos-opciones">
+      {isPhotoAvatar(avatar) && opcion(avatar, t('ui.cuenta.foto'), avatar)}
+      {opcion(LETTER_AVATAR, t('ui.cuenta.inicial'), null)}
+      {AVATAR_OPTIONS.map(id => opcion(id, t(`ui.cuenta.dibujo.${id}`), id))}
+    </div>
+    <input ref={archivo} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={elegirFoto} />
+    <div><Button kind="quiet" onClick={() => archivo.current?.click()} disabled={preparando}>{t(preparando ? 'ui.cuenta.preparando' : 'ui.cuenta.subir')}</Button></div>
+    <p className="pf-chico">{t('ui.cuenta.fotoNota')}</p>
+  </fieldset>;
+}
+
+function CambiarClave({ user }) {
+  const { t } = useTranslation();
+  const [actual, setActual] = useState('');
+  const [nueva, setNueva] = useState('');
+  const [visible, setVisible] = useState(false);
+  const [aviso, setAviso] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  const cambiar = async evento => {
+    evento.preventDefault();
+    if (ocupado) return;
+    setAviso(null); setOcupado(true);
+    try {
+      await changePassword(user.id, { currentPassword: actual, newPassword: nueva });
+      setActual(''); setNueva(''); setVisible(false);
+      setAviso({ tono: 'bien', texto: 'ui.cuenta.claveLista' });
+    } catch (falla) {
+      setAviso({ tono: 'casi', texto: FALLA_DE_CLAVE[falla.message] ?? 'ui.cuenta.claveFallo' });
+    } finally { setOcupado(false); }
+  };
+
+  const tipo = visible ? 'text' : 'password';
+  return <details className="pf-plegable">
+    <summary>{t('ui.cuenta.clave')}<Icono name="abajo" size={20} /></summary>
+    <form className="pf-pila" onSubmit={cambiar} noValidate>
+      <p>{t(user.cloud ? 'ui.cuenta.claveNube' : 'ui.cuenta.claveLocal')}</p>
+      <Field label={t('ui.cuenta.claveActual')}>{props => <input {...props} type={tipo} autoComplete="current-password" value={actual} onChange={evento => setActual(evento.target.value)} />}</Field>
+      <Field label={t('ui.cuenta.claveNueva')} help={t('en.crear.claveAyuda')} id="cuenta-clave-nueva">{props => <div className="pf-entrada-con-boton">
+        <input {...props} type={tipo} autoComplete="new-password" value={nueva} onChange={evento => setNueva(evento.target.value)} />
+        <button type="button" aria-controls="cuenta-clave-nueva" onClick={() => setVisible(valor => !valor)}>{t(visible ? 'en.entrar.ocultar' : 'en.entrar.mostrar')}</button>
+      </div>}</Field>
+      {aviso && <Notice tone={aviso.tono} live>{t(aviso.texto)}</Notice>}
+      <div><Button type="submit" kind="secondary" disabled={!actual || !nueva || ocupado}>{t('ui.cuenta.claveGuardar')}</Button></div>
+    </form>
+  </details>;
+}
+
+/**
+ * `required`: docentes con cuentas de antes de que el teléfono y el correo fueran
+ * obligatorios. La ventana no se cierra hasta completarlos.
+ */
 export default function ProfileSettings({ open, user, onClose, onSaved, required = false }) {
   const { t, language } = useTranslation();
-  const dialogRef = useRef(null);
-  const fileRef = useRef(null);
-  const [phone, setPhone] = useState(user?.phone ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
+  const [telefono, setTelefono] = useState(user?.phone ?? '');
+  const [correo, setCorreo] = useState(user?.email ?? '');
   const [avatar, setAvatar] = useState(user?.avatar ?? LETTER_AVATAR);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
-  const [loadingPhoto, setLoadingPhoto] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordStatus, setPasswordStatus] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [geminiError, setGeminiError] = useState('');
-  const geminiConsent = useSyncExternalStore(subscribeOnlineConsent, getOnlineConsent, () => 'unset');
+  const [aviso, setAviso] = useState(null);
 
-  // Solo se reinician los campos al ABRIR el diálogo, no en cada cambio de
-  // `user` (guardar exitosamente actualiza `user` en el componente padre, lo
-  // que antes disparaba este efecto de nuevo y borraba el mensaje "Guardado"
-  // apenas aparecía).
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return undefined;
-    if (open && !dialog.open) {
-      setPhone(user?.phone ?? ''); setEmail(user?.email ?? ''); setAvatar(user?.avatar ?? LETTER_AVATAR);
-      setSaved(false); setError('');
-      setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); setPasswordStatus(''); setPasswordError('');
-      setGeminiError('');
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-    return () => { if (dialog.open) dialog.close(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  const docente = contactRequired(user?.role);
+  // A estudiantes no se les pide contacto. Si una cuenta vieja lo guardó, se
+  // muestra para que lo puedan ver y borrar.
+  const [conTelefono] = useState(docente || Boolean(user?.phone));
+  const [conCorreo] = useState(docente || Boolean(user?.email));
 
-  const close = () => { if (!required) onClose(); };
-
-  const pickPhoto = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setError(''); setSaved(false); setLoadingPhoto(true);
+  const guardar = evento => {
+    evento.preventDefault();
+    setAviso(null);
     try {
-      setAvatar(await imageFileToDataUrl(file, { maxSize: 256, square: true, maxChars: 190_000 }));
-    } catch (failure) {
-      setError(failure.message);
-    } finally { setLoadingPhoto(false); }
-  };
-
-  const submit = (event) => {
-    event.preventDefault();
-    setError(''); setSaved(false);
-    try {
-      const updated = updateProfile(user.id, { phone, email, avatar });
-      onSaved?.(updated);
-      setSaved(true);
+      onSaved?.(updateProfile(user.id, { phone: telefono, email: correo, avatar }));
+      setAviso({ tono: 'bien', texto: t('common.saved') });
       if (required) onClose();
-    } catch (failure) {
-      setError(failure.message || t('settings.errSave'));
+    } catch (falla) {
+      setAviso({ tono: 'casi', texto: falla.message ? localizeError(language, falla.message) : t('ui.cuenta.fallo') });
     }
   };
 
-  const submitPassword = async event => {
-    event.preventDefault();
-    setPasswordError(''); setPasswordStatus('');
-    if (newPassword !== confirmPassword) { setPasswordError('settings.passwordMismatch'); return; }
-    try {
-      await changePassword(user.id, { currentPassword, newPassword });
-      setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
-      setPasswordStatus('settings.passwordSaved');
-    } catch (failure) {
-      const key = failure.message === 'PASSWORD_CURRENT_INVALID' ? 'settings.passwordWrong'
-        : failure.message === 'PASSWORD_TOO_SHORT' ? 'settings.passwordShort'
-          : failure.message === 'PASSWORD_UNAVAILABLE' ? 'settings.passwordUnavailable'
-            : failure.message === 'PASSWORD_NEEDS_INTERNET' ? 'settings.passwordNeedsInternet'
-              : failure.message === 'PASSWORD_SESSION_EXPIRED' ? 'settings.passwordSessionExpired' : 'settings.passwordError';
-      setPasswordError(key);
-    }
-  };
-
-  const updateGeminiConsent = event => {
-    setGeminiError('');
-    if (!setOnlineConsent(event.target.checked ? 'online' : 'local')) setGeminiError('settings.geminiError');
-  };
-
-  return (
-    <dialog ref={dialogRef} className="onboarding-dialog settings-dialog" aria-labelledby="settings-title" onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      <div className="onboarding-shell">
-        <div className="onboarding-top"><span className="onboarding-brand">{t('settings.brand')}</span>{!required && <button type="button" className="onboarding-close" aria-label={t('settings.closeLabel')} onClick={onClose}>×</button>}</div>
-        <form className="settings-form" onSubmit={submit}>
-          <h2 id="settings-title">{t(required ? 'settings.requiredTitle' : 'settings.title')}</h2>
-          <p className="teacher-note">{t(required ? 'settings.requiredNote' : 'settings.note')}</p>
-          <fieldset className="avatar-picker">
-            <legend>{t('settings.photo')}</legend>
-            <div className="avatar-options">
-              {isPhotoAvatar(avatar) && (
-                <label className="avatar-option is-selected">
-                  <input type="radio" name="avatar" value="photo" checked readOnly />
-                  <Avatar id={avatar} size={52} />
-                </label>
-              )}
-              <label className={'avatar-option' + (!avatar ? ' is-selected' : '')} title={t('settings.letterOnly')}>
-                <input type="radio" name="avatar" value="" checked={!avatar} onChange={() => setAvatar(LETTER_AVATAR)} aria-label={t('settings.letterOnly')} />
-                <Avatar id={null} name={user?.name} size={52} />
-              </label>
-              {AVATAR_OPTIONS.map(id => (
-                <label key={id} className={'avatar-option' + (avatar === id ? ' is-selected' : '')}>
-                  <input type="radio" name="avatar" value={id} checked={avatar === id} onChange={() => setAvatar(id)} />
-                  <Avatar id={id} size={52} />
-                </label>
-              ))}
-            </div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={pickPhoto} />
-            <button type="button" className="btn btn-secondary avatar-upload" onClick={() => fileRef.current?.click()} disabled={loadingPhoto}>
-              {t(loadingPhoto ? 'settings.uploading' : 'settings.upload')}
-            </button>
-          </fieldset>
-          <label className="teacher-field">{t('settings.phone')}
-            <input className="quiz-input" type="tel" required={contactRequired(user?.role)} autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} />
-          </label>
-          <label className="teacher-field">{t('settings.email')}
-            <input className="quiz-input" type="email" required={contactRequired(user?.role)} autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} />
-          </label>
-          {error && <p className="field-error" role="alert">{localizeError(language, error)}</p>}
-          {saved && <p className="field-help" role="status">{t('common.saved')}</p>}
-          <div className="onboarding-actions">
-            {!required && <button type="button" className="onboarding-skip" onClick={onClose}>{t('common.close')}</button>}
-            <button type="submit" className="btn btn-primary">{t('common.save')}</button>
-          </div>
-        </form>
-        {!required && <div className="settings-extra">
-          <section className="settings-preference" aria-labelledby="settings-gemini-title">
-            <div><h3 id="settings-gemini-title">{t('settings.geminiTitle')}</h3><p>{t(geminiConsent === 'online' ? 'settings.geminiOnline' : 'settings.geminiLocal')}</p></div>
-            <label className="settings-switch"><span className="sr-only">{t('settings.geminiToggle')}</span><input type="checkbox" checked={geminiConsent === 'online'} onChange={updateGeminiConsent} /><span aria-hidden="true" /></label>
-            {geminiError && <p className="field-error" role="alert">{t(geminiError)}</p>}
-          </section>
-          <form className="settings-password-form" onSubmit={submitPassword}>
-            <h3>{t('settings.passwordTitle')}</h3>
-            <p className="field-help">{t('settings.passwordScope')}</p>
-            <label className="teacher-field">{t('settings.passwordCurrent')}<input className="quiz-input" type="password" required autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} /></label>
-            <label className="teacher-field">{t('settings.passwordNew')}<input className="quiz-input" type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} /></label>
-            <label className="teacher-field">{t('settings.passwordConfirm')}<input className="quiz-input" type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /></label>
-            {passwordError && <p className="field-error" role="alert">{t(passwordError)}</p>}
-            {passwordStatus && <p className="field-help" role="status">{t(passwordStatus)}</p>}
-            <button type="submit" className="btn btn-secondary">{t('settings.passwordSave')}</button>
-          </form>
-        </div>}
-      </div>
-    </dialog>
-  );
+  return <Sheet open={open} fixed={required} onClose={onClose} title={t(required ? 'ui.cuenta.falta' : 'ui.cuenta.titulo')}>
+    <form className="pf-pila" onSubmit={guardar} noValidate>
+      {!required && <Dibujos nombre={user?.name} avatar={avatar} onElegir={valor => { setAvatar(valor); setAviso(null); }} onFalla={mensaje => setAviso({ tono: 'casi', texto: localizeError(language, mensaje) })} />}
+      {(conTelefono || conCorreo) && <p>{t(docente ? 'ui.cuenta.contactoDocente' : 'ui.cuenta.contactoEstudiante')}</p>}
+      {conTelefono && <Field label={t('en.crear.telefono')}>{props => <input {...props} type="tel" autoComplete="tel" value={telefono} onChange={evento => setTelefono(evento.target.value)} />}</Field>}
+      {conCorreo && <Field label={t('en.crear.correo')}>{props => <input {...props} type="email" autoComplete="email" autoCapitalize="none" value={correo} onChange={evento => setCorreo(evento.target.value)} />}</Field>}
+      {aviso && <Notice tone={aviso.tono} live>{aviso.texto}</Notice>}
+      <div><Button type="submit">{t('common.save')}</Button></div>
+    </form>
+    {!required && <CambiarClave user={user} />}
+  </Sheet>;
 }

@@ -1,118 +1,210 @@
-// Leyes de Newton: bloque en un plano inclinado con diagrama de cuerpo libre
-// (peso, normal, rozamiento y componentes) y máquina de Atwood con polea.
-import { useEffect, useState } from 'react';
-import { Sim, Stage, Slider, Choice, PlayBar, Readouts, Arrow, Verdict, Toggle, useSimClock, useTx, num, INK, COLORS, VECTOR } from './SimKit.jsx';
+// Carretilla en una rampa: ¿con qué fuerza sube a velocidad constante?
+// Las dos masas con polea (Atwood) quedan en «Más opciones».
+import { useState } from 'react';
+import { Toggle, num, useTx } from './SimKit.jsx';
+import { LineChart, RunButtons, Scene, SimShell, StepSlider, Tag, Vector, useReport, useRun } from './RouteKit.jsx';
+import { C, Person, Wheelbarrow } from './art.jsx';
+import { atwood, loQuePaso, rampa, rampaReading, recorridoRampa } from './physics/incline.js';
 
-const G = 9.8;
-const SLOPE_M = 5;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+// En pantallas angostas la escena es más alta: el diagrama de fuerzas va arriba
+// y la carretilla abajo, sin taparse.
+const sceneHeight = w => clamp(Math.round(w * 0.76), 288, 380);
+const LENGTH = 6.3; // largo dibujado de la rampa, en metros
+const OFFSET = 2.2; // lugar para la persona: el recorrido arranca acá
+const V0 = 0.8; // m/s con los que ya viene subiendo
 
-function InclineScene({ theta, m, mu, t, showParts, tx }) {
-  const rad = (theta * Math.PI) / 180;
-  const slides = Math.tan(rad) > mu + 1e-9;
-  const a = slides ? G * (Math.sin(rad) - mu * Math.cos(rad)) : 0;
-  const Lpx = Math.min(470, 240 / Math.max(Math.sin(rad), 0.12));
-  const B = { x: 590, y: 300 };
-  const A = { x: B.x - Lpx * Math.cos(rad), y: B.y - Lpx * Math.sin(rad) };
-  const pxPerM = Lpx / SLOPE_M;
-  const s = Math.min(SLOPE_M - 0.6, 0.5 + 0.5 * a * t * t);
-  const along = { x: Math.cos(rad), y: Math.sin(rad) };
-  const normal = { x: Math.sin(rad), y: -Math.cos(rad) };
-  const base = { x: A.x + along.x * s * pxPerM, y: A.y + along.y * s * pxPerM };
-  const size = 26 + m * 1.2;
-  const center = { x: base.x + normal.x * size / 2, y: base.y + normal.y * size / 2 };
-  const P = m * G, N = P * Math.cos(rad), fr = slides ? mu * N : P * Math.sin(rad);
-  const k = 70 / Math.max(P, 1);
-  return { a, slides, P, N, fr, done: s >= SLOPE_M - 0.6, node: <>
-    <polygon points={`${A.x},${A.y} ${B.x},${B.y} ${A.x},${B.y}`} fill="#e9dcc4" stroke={INK} strokeWidth="2" />
-    {Array.from({ length: 6 }, (_, i) => <line key={i} x1={A.x + (i / 5) * (B.x - A.x)} y1={B.y + 2} x2={A.x + (i / 5) * (B.x - A.x) - 10} y2={B.y + 12} stroke={INK} strokeWidth="1" opacity=".5" />)}
-    <path d={`M${B.x - 46} ${B.y} A46 46 0 0 0 ${B.x - 46 * Math.cos(rad)} ${B.y - 46 * Math.sin(rad)}`} fill="none" stroke={INK} strokeWidth="1.4" />
-    <text x={B.x - 62} y={B.y - 8} className="sim-label sim-label-small" fill={INK}>θ = {theta}°</text>
-    <g transform={`translate(${center.x} ${center.y}) rotate(${theta})`}>
-      <rect x={-size / 2} y={-size / 2} width={size} height={size} rx="4" fill="#fbbf24" stroke={INK} strokeWidth="2.2" />
-      <text x="0" y="5" textAnchor="middle" style={{ font: '800 12px system-ui', fill: INK }}>{m} kg</text>
-    </g>
-    <Arrow x1={center.x} y1={center.y} x2={center.x} y2={center.y + P * k} color={VECTOR.force} label="P" labelDx={6} labelDy={4} />
-    <Arrow x1={center.x} y1={center.y} x2={center.x + normal.x * N * k} y2={center.y + normal.y * N * k} color={COLORS.blue} label="N" />
-    {fr > 0.01 && <Arrow x1={center.x} y1={center.y} x2={center.x - along.x * fr * k} y2={center.y - along.y * fr * k} color={COLORS.amber} label={slides ? 'f_r' : 'f_e'} labelDx={-26} />}
-    {showParts && <>
-      <Arrow x1={center.x} y1={center.y} x2={center.x + along.x * P * Math.sin(rad) * k} y2={center.y + along.y * P * Math.sin(rad) * k} color={VECTOR.force} dashed width={2} label="P_x" labelDy={16} />
-      <Arrow x1={center.x} y1={center.y} x2={center.x - normal.x * N * k} y2={center.y - normal.y * N * k} color={VECTOR.force} dashed width={2} label="P_y" labelDx={-28} labelDy={10} />
-    </>}
-    <text x={A.x + 6} y={A.y - 10} className="sim-tick">{tx(`rampa de ${SLOPE_M} m`, `rampa ${SLOPE_M} m`)}</text>
-  </> };
-}
-
-function AtwoodScene({ m1, m2, t }) {
-  const a = ((m1 - m2) * G) / (m1 + m2);
-  const T = (2 * m1 * m2 * G) / (m1 + m2);
-  const pxPerM = 80;
-  const disp = Math.max(-1.6, Math.min(1.6, 0.5 * a * t * t));
-  const PX = 320, PY = 60, R = 30;
-  const y1 = 190 + disp * pxPerM, y2 = 190 - disp * pxPerM;
-  const box = (x, y, m, color) => { const s = 24 + m * 2.4; return <g><line x1={x} y1={PY} x2={x} y2={y - s / 2} stroke={INK} strokeWidth="2" /><rect x={x - s / 2} y={y - s / 2} width={s} height={s} rx="4" fill={color} stroke={INK} strokeWidth="2.2" /><text x={x} y={y + 5} textAnchor="middle" style={{ font: '800 12px system-ui', fill: INK }}>{m} kg</text></g>; };
-  return { a, T, done: Math.abs(disp) >= 1.6, node: <>
-    <rect x={PX - 90} y="14" width="180" height="12" fill="#cbd5e1" stroke={INK} strokeWidth="1.5" />
-    <line x1={PX} y1="26" x2={PX} y2={PY} stroke={INK} strokeWidth="3" />
-    <circle cx={PX} cy={PY} r={R} fill="#fff" stroke={INK} strokeWidth="2.4" />
-    <g transform={`rotate(${disp * 120} ${PX} ${PY})`}><line x1={PX - R + 6} y1={PY} x2={PX + R - 6} y2={PY} stroke={INK} strokeWidth="1.5" /><line x1={PX} y1={PY - R + 6} x2={PX} y2={PY + R - 6} stroke={INK} strokeWidth="1.5" /></g>
-    <circle cx={PX} cy={PY} r="5" fill={INK} />
-    {box(PX - R, y1, m1, '#fbbf24')}
-    {box(PX + R, y2, m2, '#93c5fd')}
-    <rect x="0" y="330" width="640" height="10" fill={COLORS.earth} opacity=".35" />
-  </> };
-}
-
-export default function InclineSim() {
+/** Diagrama de cuerpo libre: las fuerzas sobre la carretilla, a escala. */
+function Forces({ x, y, size, angulo, r, friction, parts }) {
   const tx = useTx();
-  const [mode, setMode] = useState('incline');
-  const [theta, setTheta] = useState(30);
-  const [m, setM] = useState(5);
-  const [mu, setMu] = useState(0.2);
-  const [parts, setParts] = useState(true);
-  const [m1, setM1] = useState(5);
-  const [m2, setM2] = useState(3);
-  const clock = useSimClock({ maxTime: 8 });
-  const scene = mode === 'incline' ? InclineScene({ theta, m, mu, t: clock.time, showParts: parts, tx }) : AtwoodScene({ m1, m2, t: clock.time });
-  useEffect(() => { if (scene.done && clock.running) clock.setRunning(false); }, [scene.done, clock]);
-  const change = setter => value => { setter(value); clock.reset(); };
+  const rad = (angulo * Math.PI) / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const scale = size / Math.max(r.fuerza, r.peso, 1);
+  const tip = (ux, uy, value, extra = 0) => ({ x: x + ux * (value * scale + extra), y: y + uy * (value * scale + extra) });
+  const down = friction < 0;
+  const F = tip(cos, -sin, r.fuerza);
+  const P = tip(0, 1, r.peso);
+  const N = tip(-sin, -cos, r.normal);
+  // El rozamiento hacia arriba y Px van corridos un poco para no taparse con F.
+  const shift = { x: x + sin * 9, y: y + cos * 9 };
+  const from = down ? { x, y } : shift;
+  const reach = Math.abs(friction) * scale;
+  const fr = { x: from.x + (down ? -cos : cos) * reach, y: from.y + (down ? sin : -sin) * reach };
+  const Px = { x: shift.x - cos * r.paralela * scale, y: shift.y + sin * r.paralela * scale };
+  const Py = tip(sin, cos, r.normal);
+  return <g>
+    <Tag x={10} y={18} anchor="start" small>{tx('Fuerzas en la carretilla', 'Fuerza-kuéra carretilla-pe')}</Tag>
+    <path d={`M${x - 34 * cos} ${y + 34 * sin}L${x + 34 * cos} ${y - 34 * sin}`} stroke={C.borde} strokeWidth="2" strokeDasharray="4 4" />
+    {parts && <>
+      <Vector x1={shift.x} y1={shift.y} x2={Px.x} y2={Px.y} color={C.turquesa} dashed width={3} />
+      <Vector x1={x} y1={y} x2={Py.x} y2={Py.y} color={C.turquesa} dashed width={3} />
+      <Tag x={Px.x - 4} y={Px.y + 17} anchor="end">Px {num(r.paralela, 0)} N</Tag>
+      <Tag x={Py.x + 6} y={Py.y + 6} anchor="start">Py {num(r.normal, 0)} N</Tag>
+    </>}
+    <Vector x1={x} y1={y} x2={P.x} y2={P.y} color={C.noche} />
+    <Tag x={P.x - 5} y={P.y + 13} anchor="end">P {num(r.peso, 0)} N</Tag>
+    <Vector x1={x} y1={y} x2={N.x} y2={N.y} color={C.azul} />
+    <Tag x={N.x - 6} y={N.y} anchor="end" color={C.azulTexto}>N {num(r.normal, 0)} N</Tag>
+    {Math.abs(friction) > 0.5 && <>
+      <Vector x1={from.x} y1={from.y} x2={fr.x} y2={fr.y} color={C.violeta} head={8} />
+      <Tag x={fr.x + (down ? -6 : 8)} y={fr.y + (down ? -2 : 13)} anchor={down ? 'end' : 'start'} color={C.violetaTexto}>fr {num(Math.abs(friction), 0)} N</Tag>
+    </>}
+    {r.fuerza > 0 && <>
+      <Vector x1={x} y1={y} x2={F.x} y2={F.y} color={C.tierra} width={5} head={9} />
+      <Tag x={F.x + 7} y={F.y + 2} anchor="start" color={C.tierra}>F {num(r.fuerza, 0)} N</Tag>
+    </>}
+    <circle cx={x} cy={y} r="6" fill={C.naranja} stroke={C.noche} strokeWidth="1.5" />
+  </g>;
+}
 
-  return <Sim
-    title={tx('Leyes de Newton', 'Newton ley-kuéra')}
-    subtitle={mode === 'incline' ? tx('Diagrama de cuerpo libre: la fuerza neta a lo largo de la rampa produce la aceleración (F = m·a).', 'Diagrama cuerpo libre: fuerza neta rampa rupi ome’ẽ aceleración (F = m·a).') : tx('Máquina de Atwood: la masa más pesada baja y arrastra a la otra.', 'Atwood máquina: masa ipohýivéva oguejy ha ogueraha ambuéva.')}
-    actions={<Choice options={[{ id: 'incline', label: tx('Plano inclinado', 'Plano inclinado') }, { id: 'atwood', label: tx('Polea (Atwood)', 'Polea (Atwood)') }]} value={mode} onChange={change(setMode)} />}
+function RampScene({ w, h, angulo, r, s, v, parts, masa }) {
+  const tx = useTx();
+  const rad = (angulo * Math.PI) / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const ground = h - 24;
+  const k = Math.min((w - 24) / (0.6 + LENGTH * cos + 0.8), (ground - 62) / (LENGTH * sin + 1.9));
+  const x0 = 12 + 0.6 * k;
+  const along = d => ({ x: x0 + d * cos * k, y: ground - d * sin * k });
+  const top = along(LENGTH);
+  const wheel = along(OFFSET + s);
+  const step = Math.max(30, 0.8 * k);
+  // El diagrama queda arriba a la izquierda, sin montarse sobre la carretilla.
+  const forceSize = clamp(w * 0.16, 50, 72);
+
+  // Rozamiento: en contra del movimiento; quieta, lo que haga falta para no moverse.
+  const still = Math.abs(v) < 1e-3;
+  const friction = still ? clamp(r.paralela - r.fuerza, -r.rozamiento, r.rozamiento) : v > 0 ? -r.rozamiento : r.rozamiento;
+
+  return <g>
+    <rect x="0" y={ground} width={w} height={h - ground} fill={C.tierra} />
+    {/* plataforma de ladrillos y tablón */}
+    <path d={`M${top.x} ${top.y}h${step}V${ground}h${-step}z`} fill={C.tierra} />
+    {[0.25, 0.5, 0.75].map(f => <path key={f} d={`M${top.x} ${top.y + (ground - top.y) * f}h${step}`} stroke={C.crema} strokeWidth="1.5" />)}
+    <path d={`M${x0} ${ground}L${top.x} ${top.y}V${ground}z`} fill={C.arena} />
+    <path d={`M${x0} ${ground}L${top.x} ${top.y}`} stroke={C.ambar} strokeWidth="7" strokeLinecap="round" />
+
+    <g transform={`translate(${wheel.x} ${wheel.y}) rotate(${-angulo})`}>
+      <Person x={-2.1 * k} y={0} s={k} pose="empuja" />
+      <Wheelbarrow x={0} y={0} s={k} giro={(s / 0.22) * (180 / Math.PI)} />
+    </g>
+    {/* El ángulo va encima de la persona para que no lo tape. */}
+    <path d={`M${x0 + 34} ${ground}a34 34 0 0 0 ${34 * (cos - 1)} ${-34 * sin}`} fill="none" stroke={C.noche} strokeWidth="2" />
+    <Tag x={x0 + 42} y={ground - 6} anchor="start">{num(angulo)}°</Tag>
+    <Tag x={clamp(wheel.x, 56, w - 56)} y={h - 7} color={C.crema} plain>{tx('carga', 'kárga')} {num(masa)} kg</Tag>
+
+    <Forces x={clamp(w * 0.3, 92, 150)} y={38 + forceSize} size={forceSize} angulo={angulo} r={r} friction={friction} parts={parts} />
+    <Tag x={w - 10} y={20} anchor="end" color={C.verdeTexto}>v = {num(Math.abs(v), 1)} m/s{v < -0.01 ? ' ↓' : ''}</Tag>
+  </g>;
+}
+
+function Atwood({ m1, m2 }) {
+  const tx = useTx();
+  const data = atwood({ m1, m2 });
+  return <Scene height={200} label={tx(`Dos masas con polea: ${num(m1)} kg y ${num(m2)} kg. Aceleración ${num(data.aceleracion)} m/s².`, `Mokõi masa polea reheve: ${num(m1)} kg ha ${num(m2)} kg. Aceleración ${num(data.aceleracion)} m/s².`)}>
+    {({ w }) => {
+      const cx = w / 2;
+      const lift = data.baja === 'izquierda' ? 16 : data.baja === 'derecha' ? -16 : 0;
+      const box = (x, y, m, color) => <g><path d={`M${cx + x} 34V${y}`} stroke={C.noche} strokeWidth="2" /><rect x={cx + x - 24} y={y} width="48" height="40" rx="4" fill={color} /><Tag x={cx + x} y={y + 58}>{num(m)} kg</Tag></g>;
+      return <g>
+        <path d={`M${cx} 0V34`} stroke={C.noche} strokeWidth="4" />
+        <circle cx={cx} cy="34" r="30" fill="none" stroke={C.noche} strokeWidth="5" />
+        <circle cx={cx} cy="34" r="4" fill={C.noche} />
+        {box(-30, 92 + lift, m1, C.naranja)}
+        {box(30, 92 - lift, m2, C.azul)}
+        {data.baja && <Vector x1={cx + (data.baja === 'izquierda' ? -72 : 72)} y1={92} x2={cx + (data.baja === 'izquierda' ? -72 : 72)} y2={140} color={C.violeta} />}
+        {data.baja && <Tag x={cx + (data.baja === 'izquierda' ? -78 : 78)} y={84} color={C.violetaTexto}>a</Tag>}
+      </g>;
+    }}
+  </Scene>;
+}
+
+export default function InclineSim({ onReading, simple = true }) {
+  const tx = useTx();
+  const [angulo, setAngulo] = useState(15);
+  const [fuerza, setFuerza] = useState(200);
+  const [masa, setMasa] = useState(50);
+  const [mu, setMu] = useState(0.1);
+  const [parts, setParts] = useState(false);
+  const [pulley, setPulley] = useState(false);
+  const [m1, setM1] = useState(6);
+  const [m2, setM2] = useState(4);
+
+  const r = rampa({ masa, angulo, mu, fuerza });
+  const track = recorridoRampa(r, { v0: V0 });
+  const report = useReport(onReading);
+  const run = useRun({ duration: track.duracion, playback: Math.max(1.2, track.duracion), onFinish: () => report(rampaReading(r)), onReset: report.clear });
+  const now = track.at(run.time);
+  const change = setter => value => { run.reset(); setter(value); };
+
+  const done = run.done;
+  const close = Math.abs(fuerza - r.fuerzaConstante) <= 0.05 * r.fuerzaConstante;
+  const paso = loQuePaso(r, track);
+  const stops = done && paso === 'frena' && track.at(track.duracion).v === 0;
+  const F = num(fuerza, 0);
+  const tone = done ? (r.estado === 'constante' ? 'bien' : close ? 'casi' : null) : null;
+  const sentence = !done
+    ? (run.phase === 'idle'
+      ? tx('La carretilla sube a 0,8 m/s. Elegí la fuerza: ¿sigue igual?', 'Carretilla ojupi 0,8 m/s-pe. Eiporavo fuerza: ¿osegípa upéicha?')
+      : tx('Mirá la velocidad: ¿cambia o se mantiene?', 'Ehecha velocidad: ¿okambia térã opyta upéicha?'))
+    : r.estado === 'constante'
+      ? (Math.abs(r.aceleracion) < 0.005
+        ? tx(`Con ${F} N la carretilla sube pareja: velocidad constante.`, `${F} N reheve carretilla ojupi peteĩcha: velocidad constante.`)
+        : tx(`Con ${F} N la carretilla sube casi pareja: la velocidad cambia muy poquito.`, `${F} N reheve carretilla ojupi haimete peteĩcha: velocidad okambia sa’imi.`))
+      : r.estado === 'acelera'
+        ? (close
+          ? tx(`¡Casi! Con ${F} N sobra muy poquito: va un poco más rápido cada vez.`, `¡Haimete! ${F} N reheve sa’imi hemby: oho pya’evévo sa’imi.`)
+          : tx(`Con ${F} N sobra fuerza: la carretilla va cada vez más rápido.`, `${F} N reheve hetaiterei fuerza: carretilla oho pya’eve ohóvo.`))
+        : paso === 'vuelve'
+          ? tx(`Con ${F} N no alcanza: frena y vuelve para abajo.`, `${F} N reheve ndohupytýi: opyta ha ojevy iguýpe gotyo.`)
+          : (close
+            ? tx(`¡Casi! Con ${F} N falta muy poquito: se va frenando.`, `¡Haimete! ${F} N reheve sa’imi ofalta: opyta ohóvo.`)
+            : tx(`Con ${F} N falta fuerza: la carretilla se va frenando${stops ? ' y se queda parada' : ''}.`, `${F} N reheve ofalta fuerza: carretilla opyta ohóvo${stops ? ' ha opyta pya’ete' : ''}.`));
+
+  const { aceleracion } = r;
+  const speedSeries = Array.from({ length: 41 }, (_, i) => { const t = (i / 40) * track.duracion; return [t, track.at(t).v]; });
+
+  return <SimShell
+    simple={simple}
+    label={tx('Carretilla en la rampa', 'Carretilla rampa-pe')}
+    scene={<Scene height={sceneHeight} label={tx(
+      `Rampa de ${num(angulo)} grados. Una persona empuja una carretilla de ${num(masa)} kg con ${F} N; el peso es ${num(r.peso, 0)} N.`,
+      `Rampa ${num(angulo)} grado. Peteĩ tapicha omyaña carretilla ${num(masa)} kg ${F} N reheve; peso ha’e ${num(r.peso, 0)} N.`)}>
+      {({ w, h }) => <RampScene w={w} h={h} angulo={angulo} r={r} s={now.s} v={now.v} parts={parts} masa={masa} />}
+    </Scene>}
+    sentence={sentence}
+    tone={tone}
+    facts={[
+      { label: now.v < -0.01 ? tx('Velocidad (bajando)', 'Velocidad (oguejy)') : tx('Velocidad', 'Velocidad'), value: num(Math.abs(now.v), 2), unit: 'm/s' },
+      { label: tx('Aceleración', 'Aceleración'), value: done ? num(aceleracion, 2) : '—', unit: 'm/s²' },
+      { label: tx('Peso de la carga', 'Kárga peso'), value: num(r.peso, 0), unit: 'N' },
+    ]}
+    actions={<RunButtons run={run} label={tx('Empujar', 'Emyaña')} again={tx('Probar otra vez', 'Eha’ã jey')} />}
     controls={<>
-      <PlayBar running={clock.running} onToggle={clock.toggle} onReset={clock.reset} time={clock.time} />
-      {mode === 'incline' ? <>
-        <Slider label={tx('Ángulo', 'Ángulo')} value={theta} min={5} max={60} step={1} unit="°" onChange={change(setTheta)} />
-        <Slider label={tx('Masa', 'Masa')} value={m} min={1} max={20} step={1} unit="kg" onChange={change(setM)} />
-        <Slider label={tx('Rozamiento μ', 'Rozamiento μ')} value={mu} min={0} max={0.8} step={0.05} onChange={change(setMu)} />
-        <Toggle label={tx('Mostrar componentes del peso', 'Ehechauka peso componente')} checked={parts} onChange={setParts} />
-      </> : <>
-        <Slider label={tx('Masa izquierda', 'Masa asu gotyo')} value={m1} min={1} max={20} step={1} unit="kg" onChange={change(setM1)} />
-        <Slider label={tx('Masa derecha', 'Masa akatúa gotyo')} value={m2} min={1} max={20} step={1} unit="kg" onChange={change(setM2)} />
+      <StepSlider label={tx('Fuerza con que empujás', 'Fuerza remyañaha')} value={fuerza} min={0} max={800} step={1} unit="N" onChange={change(setFuerza)} />
+      <StepSlider label={tx('Inclinación de la rampa', 'Rampa inclinación')} value={angulo} min={5} max={30} step={1} unit="°" onChange={change(setAngulo)} />
+      <StepSlider label={tx('Carga', 'Kárga')} value={masa} min={20} max={100} step={5} unit="kg" onChange={change(setMasa)} />
+    </>}
+    advanced={<>
+      <StepSlider label={tx('Rozamiento (μ)', 'Rozamiento (μ)')} value={mu} min={0} max={0.3} step={0.05} onChange={change(setMu)} />
+      <Toggle label={tx('Ver las partes del peso (Px y Py)', 'Ehecha peso pehẽngue (Px ha Py)')} checked={parts} onChange={setParts} />
+      <Toggle label={tx('Dos masas con polea (Atwood)', 'Mokõi masa polea reheve (Atwood)')} checked={pulley} onChange={setPulley} />
+      {pulley && <>
+        <StepSlider label={tx('Masa de la izquierda', 'Masa asu gotyo')} value={m1} min={1} max={10} step={1} unit="kg" onChange={setM1} />
+        <StepSlider label={tx('Masa de la derecha', 'Masa akatúa gotyo')} value={m2} min={1} max={10} step={1} unit="kg" onChange={setM2} />
+        <Atwood m1={m1} m2={m2} />
+        <p>{atwood({ m1, m2 }).baja
+          ? tx(`Baja la masa más grande con a = ${num(atwood({ m1, m2 }).aceleracion)} m/s²; la tensión de la cuerda es ${num(atwood({ m1, m2 }).tension, 1)} N.`, `Oguejy masa tuichavéva a = ${num(atwood({ m1, m2 }).aceleracion)} m/s² reheve; cuerda tensión ha’e ${num(atwood({ m1, m2 }).tension, 1)} N.`)
+          : tx('Masas iguales: no se acelera.', 'Masa peteĩcha: ndoaceleráiri.')}</p>
       </>}
     </>}
-    readouts={mode === 'incline' ? <>
-      <Readouts items={[
-        { label: tx('Peso P', 'Peso P'), value: scene.P, unit: 'N', tone: 'red' },
-        { label: tx('Normal N', 'Normal N'), value: scene.N, unit: 'N', tone: 'blue' },
-        { label: tx('Rozamiento', 'Rozamiento'), value: scene.fr, unit: 'N', tone: 'amber' },
-        { label: tx('Aceleración', 'Aceleración'), value: scene.a, unit: 'm/s²', tone: 'violet' },
-      ]} />
-      <Verdict tone={scene.slides ? 'info' : 'warn'}>{scene.slides
-        ? tx(`Baja: la componente del peso (${num(scene.P * Math.sin(theta * Math.PI / 180))} N) le gana al rozamiento.`, `Oguejy: peso componente (${num(scene.P * Math.sin(theta * Math.PI / 180))} N) ipu’ãve rozamiento-gui.`)
-        : tx('Se queda quieto: el rozamiento alcanza para sostenerlo (tan θ ≤ μ).', 'Opyta kirirĩ: rozamiento ojoko (tan θ ≤ μ).')}</Verdict>
-    </> : <>
-      <Readouts items={[
-        { label: tx('Aceleración', 'Aceleración'), value: Math.abs(scene.a), unit: 'm/s²', tone: 'violet' },
-        { label: tx('Tensión de la cuerda', 'Cuerda tensión'), value: scene.T, unit: 'N', tone: 'blue' },
-        { label: tx('Peso izquierda', 'Peso asu'), value: m1 * G, unit: 'N', tone: 'red' },
-        { label: tx('Peso derecha', 'Peso akatúa'), value: m2 * G, unit: 'N', tone: 'red' },
-      ]} />
-      {m1 === m2 && <Verdict tone="good">{tx('Masas iguales: equilibrio, a = 0 (siguen quietas o en MRU).', 'Masa peteĩcha: equilibrio, a = 0.')}</Verdict>}
+    sums={<>
+      <p><b>P = m·g</b> = {num(masa)} · 9,8 = {num(r.peso, 0)} N</p>
+      <p><b>N = P·cos θ</b> = {num(r.normal, 0)} N &nbsp; <b>fr = μ·N</b> = {num(r.rozamiento, 1)} N</p>
+      <p><b>{tx('Para subir pareja', 'Ojupi hag̃ua peteĩcha')}:</b> F = P·sen θ + fr = {num(r.paralela, 1)} + {num(r.rozamiento, 1)} = {num(r.fuerzaConstante, 1)} N</p>
+      <p><b>a = (F − {num(r.fuerzaConstante, 1)}) ÷ m</b> = {num(aceleracion, 2)} m/s²</p>
     </>}
-    footer={mode === 'incline' ? 'a = g·(sen θ − μ·cos θ) ; N = m·g·cos θ' : 'a = (m₁ − m₂)·g / (m₁ + m₂) ; T = 2·m₁·m₂·g / (m₁ + m₂)'}
-  >
-    <Stage width={640} height={340} label={tx('Escena de fuerzas', 'Fuerza escena')}>{scene.node}</Stage>
-  </Sim>;
+    graphs={<LineChart title={tx('Velocidad en el tiempo', 'Velocidad tiempo rupi')} xLabel="t (s)" yLabel="v (m/s)" xMax={track.duracion} upTo={run.time}
+      series={[{ points: speedSeries, color: C.verde }]} marker={run.phase === 'idle' ? [] : [[run.time, now.v, C.verde]]} />}
+    note={tx(`La fuerza empuja paralela a la rampa. Rozamiento μ = ${num(mu, 2)}.`, `Fuerza omyaña rampa paralelo-pe. Rozamiento μ = ${num(mu, 2)}.`)}
+  />;
 }

@@ -1,3 +1,4 @@
+import { isGuestProfile } from '../auth/guest.js';
 import { getActiveProfile, readJSONForProfile, writeJSONForProfile } from '../utils/storage.js';
 
 // Cliente mínimo de Supabase (Auth + PostgREST) con fetch, sin dependencias.
@@ -141,14 +142,20 @@ async function withSession(call) {
   }
 }
 
+// Sin cuenta no se guarda ni se lee nada en la nube, venga de la pantalla que
+// venga. (La ayuda en línea usa getCloudSession aparte y solo si la activaron.)
+const conCuenta = call => (isGuestProfile(getActiveProfile())
+  ? Promise.reject(new CloudError('Sin cuenta no se guarda nada en la nube.', { code: 'guest' }))
+  : withSession(call));
+
 export function rpc(name, args) {
-  return withSession(session => http(`/rest/v1/rpc/${name}`, { method: 'POST', body: args, token: session.accessToken }));
+  return conCuenta(session => http(`/rest/v1/rpc/${name}`, { method: 'POST', body: args, token: session.accessToken }));
 }
 
 /** `path` puede ser una función de la sesión, para rutas que usan el id del
  * usuario y deben reconstruirse si la sesión se renueva. */
 export function rest(path, options = {}) {
-  return withSession(session => http(`/rest/v1/${typeof path === 'function' ? path(session) : path}`, { ...options, token: session.accessToken }));
+  return conCuenta(session => http(`/rest/v1/${typeof path === 'function' ? path(session) : path}`, { ...options, token: session.accessToken }));
 }
 
 export function forgetCloudSession() {

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { conComa } from './numeros.js';
 import {
   COMPLEMENTARY_LEVELS,
   evaluateComplementaryChallenge,
@@ -127,7 +128,7 @@ export default function ComplementaryChallenge({ langKey = 'gn-jopara', onProgre
       ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
       ctx.beginPath(); ctx.ellipse(targetPt.x, groundY + 1, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
       // A la derecha del banderín: las curvas llegan desde la izquierda.
-      pill(targetPt.x + 22, groundY - 24, `R = ${level.range} m`, '#dc2626', '#fff', 'left');
+      pill(targetPt.x + 22, groundY - 24, `R = ${conComa(level.range)} m`, '#dc2626', '#fff', 'left');
 
       // Curva 1 (Ángulo inicial de referencia)
       const pointsBase = evalResult?.pointsBase || basePoints;
@@ -279,15 +280,15 @@ export default function ComplementaryChallenge({ langKey = 'gn-jopara', onProgre
       <div className="pgame-data-chips">
         <span className="pgame-chip">
           <small>{t.compSpeed}</small>
-          <strong>{level.speed} m/s</strong>
+          <strong>{conComa(level.speed)} m/s</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.compBaseAngle}</small>
-          <strong>{level.baseAngle}°</strong>
+          <strong>{conComa(level.baseAngle)}°</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.compRangeObtained}</small>
-          <strong>{level.range} m</strong>
+          <strong>{conComa(level.range)} m</strong>
         </span>
       </div>
 
@@ -355,8 +356,8 @@ export default function ComplementaryChallenge({ langKey = 'gn-jopara', onProgre
 
           <div className="pgame-calc-breakdown">
             <p><strong>{t.compProofTitle}</strong></p>
-            <code>sin(2·θ₂) = sin(2·(90° - {level.baseAngle}°)) = sin(180° - {level.baseAngle * 2}°) = sin({level.baseAngle * 2}°)</code>
-            <p>{t.compProofConclusion} <code>R = {level.range} m</code>.</p>
+            <code>sin(2·θ₂) = sin(2·(90° - {conComa(level.baseAngle)}°)) = sin(180° - {conComa(level.baseAngle * 2)}°) = sin({conComa(level.baseAngle * 2)}°)</code>
+            <p>{t.compProofConclusion} <code>R = {conComa(level.range)} m</code>.</p>
           </div>
         </div>
       )}

@@ -1,16 +1,19 @@
 import { rpc, rest, isCloudConfigured } from './cloudClient.js';
-import { readJSON, writeJSON, removeKey } from '../utils/storage.js';
+import { getActiveProfile, readJSON, writeJSON, writeJSONForProfile, removeKey } from '../utils/storage.js';
 import { topicStats } from '../pedagogy/progression.js';
 import { withFlags } from '../pedagogy/flags.js';
 import { exercises as catalogExercises } from '../data/catalogs.js';
 import { summarizeErrorCounts } from '../pedagogy/errorSummary.js';
 import { sanitizeClassContent } from './classContent.js';
+import { esLoMismo, juntarAvance } from './progressMerge.js';
 
 // Paquete de clase que descarga el alumno: queda en su perfil local para
 // practicar sin internet. Pendiente de subida: la última foto del avance que
 // todavía no llegó a la nube (se reintenta al volver la conexión).
 const PACKAGE_KEY = 'guarania:classPackage';
 const PENDING_KEY = 'guarania:cloudPendingProgress';
+// Lo de este aparato la última vez que llegó a la nube (ver progressMerge.js).
+const SENT_KEY = 'guarania:cloudSentProgress';
 
 export const CLOUD_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
 
@@ -50,7 +53,7 @@ export async function createCloudClass({ title, teacherName, teacherAvatar, teac
   return row;
 }
 
-const MEMBER_COLUMNS = 'student_id,display_name,avatar,xp,level,attempts,correct,confidence,cards_consolidated,last_sync,joined_at,phone,email';
+const MEMBER_COLUMNS = 'student_id,display_name,avatar,attempts,correct,cards_consolidated,last_sync,joined_at,phone,email';
 const PANEL_FIELDS = ['solved', 'topic_stats', 'error_summary'];
 const isMissingColumn = error => /column|schema cache|PGRST20/i.test(String(error?.message ?? ''));
 
@@ -129,6 +132,7 @@ export async function leaveCloudClass() {
   const pkg = getClassPackage();
   removeKey(PACKAGE_KEY);
   removeKey(PENDING_KEY);
+  removeKey(SENT_KEY);
   if (!pkg || !isCloudConfigured()) return;
   try {
     await rest(session => `class_members?class_id=eq.${encodeURIComponent(pkg.classId)}&student_id=eq.${encodeURIComponent(session.userId)}`, { method: 'DELETE' });
@@ -142,11 +146,9 @@ export function progressSnapshot(learning) {
   const errorSummary = summarizeErrorCounts(log.slice(-30));
   const cards = learning?.flashcardState && typeof learning.flashcardState === 'object' ? Object.values(learning.flashcardState) : [];
   return {
-    xp: Math.max(0, Math.floor(Number(learning?.xp) || 0)),
-    level: Math.max(1, Math.floor(Number(learning?.level?.level) || 1)),
+    // Puntos, nivel y confianza no viajan: el docente no los ve ni los necesita.
     attempts: Math.max(0, Math.floor(Number(learning?.attempts) || 0)),
     correct: log.filter(item => item?.correct).length,
-    confidence: Math.max(0, Math.min(100, Math.round(Number(learning?.confidence) || 0))),
     cards_consolidated: cards.filter(item => item?.consolidated).length,
     // Para el panel docente: ejercicios distintos resueltos y aciertos por tema.
     solved: new Set(log.filter(item => item?.correct && item.exerciseId).map(item => item.exerciseId)).size,
@@ -169,20 +171,56 @@ export function getPendingProgress() {
   return readJSON(PENDING_KEY, null);
 }
 
+/** Lo que ya tiene la clase de este estudiante, quizás desde otro aparato. */
+async function readMyRow(path) {
+  let lastError;
+  for (const columns of ['attempts,correct,cards_consolidated,solved,topic_stats', 'attempts,correct,cards_consolidated']) {
+    try {
+      const rows = await rest(session => `${path(session)}&select=${columns}`);
+      return Array.isArray(rows) ? rows[0] ?? null : null;
+    } catch (error) {
+      if (error.offline || !isMissingColumn(error)) throw error;
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+let inFlight = null; // { profile, promise }: dos envíos a la vez contarían dos veces lo mismo.
+
 /** Sube la última foto pendiente. Si no hay conexión, la deja guardada. */
-export async function flushProgress() {
+export function flushProgress() {
+  const profile = getActiveProfile();
+  if (inFlight?.profile === profile) return inFlight.promise;
+  const current = { profile, promise: null };
+  current.promise = sendPending(profile).finally(() => { if (inFlight === current) inFlight = null; });
+  inFlight = current;
+  return current.promise;
+}
+
+async function sendPending(profile) {
   const pending = getPendingProgress();
   if (!pending || !isCloudConfigured()) return { status: pending ? 'pending' : 'idle' };
-  const send = stats => rest(session => `class_members?class_id=eq.${encodeURIComponent(pending.classId)}&student_id=eq.${encodeURIComponent(session.userId)}`, {
+  const path = session => `class_members?class_id=eq.${encodeURIComponent(pending.classId)}&student_id=eq.${encodeURIComponent(session.userId)}`;
+  const send = stats => rest(path, {
     method: 'PATCH',
     body: { ...stats, last_sync: new Date().toISOString() },
     headers: { Prefer: 'return=minimal' },
   });
   try {
+    const row = await readMyRow(path);
+    // Si entró otra cuenta mientras tanto, esto se manda cuando vuelva la suya.
+    if (getActiveProfile() !== profile) return { status: 'pending' };
+    const stored = readJSON(SENT_KEY, null);
+    const sent = stored?.classId === pending.classId ? stored : null;
+    // Un envío anterior pudo llegar aunque se cortara la respuesta: no se suma otra vez.
+    const before = sent?.trying && row && esLoMismo(row, sent.trying.total) ? sent.trying.own : sent?.own ?? null;
+    const total = juntarAvance(row, pending.stats, before);
+    writeJSON(SENT_KEY, { classId: pending.classId, own: before, trying: { own: pending.stats, total } });
     const candidates = [
-      pending.stats,
-      Object.fromEntries(Object.entries(pending.stats).filter(([key]) => key !== 'error_summary')),
-      Object.fromEntries(Object.entries(pending.stats).filter(([key]) => !PANEL_FIELDS.includes(key))),
+      total,
+      Object.fromEntries(Object.entries(total).filter(([key]) => key !== 'error_summary')),
+      Object.fromEntries(Object.entries(total).filter(([key]) => !PANEL_FIELDS.includes(key))),
     ];
     let lastError;
     for (const stats of candidates) {
@@ -196,7 +234,11 @@ export async function flushProgress() {
       }
     }
     if (lastError) throw lastError;
-    if (getPendingProgress()?.at === pending.at) removeKey(PENDING_KEY);
+    writeJSONForProfile(profile, SENT_KEY, { classId: pending.classId, own: pending.stats });
+    if (getActiveProfile() !== profile) return { status: 'pending' };
+    const newer = getPendingProgress();
+    if (newer && newer.at !== pending.at) return sendPending(profile);
+    removeKey(PENDING_KEY);
     return { status: 'synced', at: new Date().toISOString() };
   } catch (error) {
     return { status: error.offline ? 'offline' : 'error', error };

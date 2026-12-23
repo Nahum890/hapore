@@ -1,0 +1,431 @@
+/* ==========================================================================
+   PyFis — base visual
+   La idea es la línea de un colectivo: carteles rectos, letra de ruta, tierra
+   colorada y bloques de color planos. Sin sombras, sin degradados, sin píldoras.
+   Orden: fuentes · variables · tonos · página · textos · botones · piezas ·
+   la línea · estructura de la app · componentes anteriores · tutor.
+   ========================================================================== */
+
+/* ---------- Fuentes (Barlow con los caracteres guaraníes, ver scripts/fuentes) ---------- */
+@font-face { font-family: 'PyFis Sans'; font-weight: 500; font-display: swap; src: url('./fonts/pyfis-sans-500.woff2') format('woff2'); }
+@font-face { font-family: 'PyFis Sans'; font-weight: 700; font-display: swap; src: url('./fonts/pyfis-sans-700.woff2') format('woff2'); }
+@font-face { font-family: 'PyFis Sans'; font-weight: 800; font-display: swap; src: url('./fonts/pyfis-sans-800.woff2') format('woff2'); }
+@font-face { font-family: 'PyFis Sans Condensed'; font-weight: 600; font-display: swap; src: url('./fonts/pyfis-sans-condensed-600.woff2') format('woff2'); }
+
+/* ---------- Variables ---------- */
+:root {
+  color-scheme: light;
+  --pf-noche: #15233F;
+  --pf-noche-2: #1E3157;
+  --pf-noche-linea: #3A4D77;
+  --pf-crema: #FBF8F1;
+  --pf-arena: #F3EDE0;
+  --pf-borde: #E4DAC4;
+  --pf-borde-fuerte: #8C8269;
+  --pf-papel: #FFFFFF;
+
+  --pf-naranja: #F26B3A;
+  --pf-naranja-claro: #F68558;
+  --pf-naranja-texto: #B5430F;
+  --pf-durazno: #FFE9DE;
+  --pf-tierra: #B5430F;
+  --pf-amarillo: #FFD166;
+
+  --pf-azul: #2F6FD1;
+  --pf-azul-texto: #2459AD;
+  --pf-celeste: #E6EEFB;
+  --pf-verde: #3BA56A;
+  --pf-verde-texto: #1E6B41;
+  --pf-verde-fondo: #DDF3E6;
+  --pf-ambar: #E8A93A;
+  --pf-ambar-texto: #7A4B00;
+  --pf-ambar-fondo: #FFF3D6;
+  --pf-violeta: #6B4FC8;
+  --pf-violeta-texto: #5A3FB5;
+  --pf-violeta-fondo: #EEE9FB;
+  --pf-turquesa: #2BA7B0;
+  --pf-turquesa-texto: #0F646C;
+  --pf-turquesa-fondo: #DDF3F4;
+
+  --pf-tinta: #15233F; /* texto y trazos sobre la página: cambia con el tema */
+  --pf-fondo: #FBF8F1; /* fondo de la página: cambia con el tema */
+  --pf-borde-medio: #CDBF9F;
+  --pf-texto: var(--pf-tinta);
+  --pf-texto-2: #4A566E;
+  --pf-texto-3: #657089;
+  --pf-texto-noche: #B9C4DA; /* texto secundario sobre fondo noche */
+
+  --pf-radio: 10px;
+  --pf-radio-grande: 16px;
+  --pf-margen: 16px;
+  --pf-ancho: 1180px;
+  --pf-alto-encabezado: 60px;
+  --pf-alto-barra: 0px;
+  --pf-fuente: 'PyFis Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --pf-fuente-angosta: 'PyFis Sans Condensed', 'PyFis Sans', 'Roboto Condensed', system-ui, sans-serif;
+}
+@media (min-width: 560px) { :root { --pf-margen: 24px; } }
+@media (min-width: 960px) { :root { --pf-margen: 32px; --pf-alto-encabezado: 68px; } }
+
+/* ---------- Tonos de estación ---------- */
+[data-tono="naranja"] { --tono: var(--pf-naranja); --tono-fondo: var(--pf-durazno); --tono-texto: var(--pf-naranja-texto); --sobre-tono: var(--pf-noche); }
+[data-tono="ambar"] { --tono: var(--pf-ambar); --tono-fondo: var(--pf-ambar-fondo); --tono-texto: var(--pf-ambar-texto); --sobre-tono: var(--pf-noche); }
+[data-tono="azul"] { --tono: var(--pf-azul); --tono-fondo: var(--pf-celeste); --tono-texto: var(--pf-azul-texto); --sobre-tono: #fff; }
+[data-tono="verde"] { --tono: var(--pf-verde); --tono-fondo: var(--pf-verde-fondo); --tono-texto: var(--pf-verde-texto); --sobre-tono: var(--pf-noche); }
+[data-tono="violeta"] { --tono: var(--pf-violeta); --tono-fondo: var(--pf-violeta-fondo); --tono-texto: var(--pf-violeta-texto); --sobre-tono: #fff; }
+[data-tono="turquesa"] { --tono: var(--pf-turquesa); --tono-fondo: var(--pf-turquesa-fondo); --tono-texto: var(--pf-turquesa-texto); --sobre-tono: var(--pf-noche); }
+
+/* ---------- Página ---------- */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 12px; }
+@media (min-width: 960px) { html { scroll-padding-top: calc(var(--pf-alto-encabezado) + 12px); } }
+/* En pantallas chicas, el foco del teclado tampoco queda tapado por la barra de abajo. */
+@media (max-width: 959px) { html:has(.pf-barra) { scroll-padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px) + 16px); } }
+body { background: var(--pf-fondo); font-family: var(--pf-fuente); color: var(--pf-texto); }
+.pf-app {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column;
+  background: var(--pf-fondo); color: var(--pf-texto);
+  font-family: var(--pf-fuente); font-size: 17px; font-weight: 500; line-height: 1.5;
+}
+.pf-app *:where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; }
+.pf-app *:where(ul, ol) { padding: 0; list-style: none; }
+.pf-app *:where(h1, h2, h3, h4) { color: inherit; letter-spacing: -.01em; line-height: 1.12; text-wrap: balance; overflow-wrap: break-word; }
+.pf-app *:where(p) { overflow-wrap: break-word; }
+.pf-app *:where(strong, b) { font-weight: 700; }
+.pf-app *:where(a) { color: var(--pf-azul-texto); text-underline-offset: 3px; }
+.pf-app *:where(img, svg) { max-width: 100%; }
+.pf-app :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--pf-azul); outline-offset: 2px; border-radius: 6px;
+}
+.pf-sobre-noche :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: var(--pf-amarillo); }
+
+.pf-wrap { width: min(var(--pf-ancho), 100% - 2 * var(--pf-margen)); margin-inline: auto; }
+.pf-main { flex: 1; min-width: 0; padding-block: 24px 48px; }
+.pf-main:focus { outline: none; }
+.pf-pila { display: grid; gap: var(--pila, 16px); align-content: start; }
+.pf-fila { display: flex; flex-wrap: wrap; gap: var(--fila, 12px); align-items: center; }
+.pf-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Bloques de color a todo el ancho: la página se arma alternándolos. */
+.pf-banda { padding-block: clamp(32px, 6vw, 64px); }
+.pf-banda-noche { background: var(--pf-noche); color: var(--pf-crema); }
+.pf-banda-arena { background: var(--pf-arena); }
+.pf-banda-papel { background: var(--pf-papel); }
+
+/* ---------- Textos ---------- */
+.pf-h1 { font-size: clamp(30px, 5.2vw, 46px); font-weight: 800; letter-spacing: -.02em; line-height: 1.04; }
+.pf-h2 { font-size: clamp(23px, 3.2vw, 31px); font-weight: 800; letter-spacing: -.015em; }
+.pf-h3 { font-size: 19px; font-weight: 700; line-height: 1.25; }
+.pf-lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--pf-texto-2); max-width: 58ch; }
+.pf-banda-noche .pf-lead, .pf-sobre-noche .pf-lead { color: var(--pf-texto-noche); }
+.pf-chico { font-size: 15px; color: var(--pf-texto-2); }
+.pf-rotulo { font: 600 15px/1.25 var(--pf-fuente-angosta); color: var(--pf-texto-2); }
+.pf-banda-noche .pf-chico, .pf-banda-noche .pf-rotulo, .pf-sobre-noche .pf-chico { color: var(--pf-texto-noche); }
+
+/* ---------- Botones y enlaces ---------- */
+.pf-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 10px 20px; max-width: 100%;
+  border: 2px solid transparent; border-radius: var(--pf-radio);
+  font: 700 17px/1.2 var(--pf-fuente); text-align: center; text-decoration: none; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.pf-btn:active { transform: translateY(1px); }
+.pf-btn:disabled, .pf-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.pf-app .pf-btn-primary { background: var(--pf-naranja); color: var(--pf-noche); }
+.pf-app .pf-btn-secondary { background: transparent; border-color: var(--pf-tinta); color: var(--pf-tinta); }
+.pf-app .pf-btn-quiet { margin-inline-start: -8px; background: transparent; color: var(--pf-azul-texto); padding-inline: 8px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.pf-sobre-noche .pf-btn-secondary, .pf-banda-noche .pf-btn-secondary { border-color: var(--pf-crema); color: var(--pf-crema); }
+.pf-sobre-noche .pf-btn-quiet, .pf-banda-noche .pf-btn-quiet { color: var(--pf-amarillo); }
+@media (hover: hover) {
+  .pf-app .pf-btn-primary:hover { background: var(--pf-naranja-claro); }
+  .pf-app .pf-btn-secondary:hover { background: var(--pf-tinta); color: var(--pf-fondo); }
+  .pf-sobre-noche .pf-btn-secondary:hover, .pf-banda-noche .pf-btn-secondary:hover { background: var(--pf-crema); color: var(--pf-noche); }
+}
+.pf-btn-block { width: 100%; }
+.pf-btn .pf-icono { flex: none; }
+
+/* ---------- Piezas ---------- */
+/* Cartel de estación: número en bloque y nombre, como una chapa de ruta. */
+.pf-plate { display: inline-flex; align-items: stretch; max-width: 100%; border-radius: 6px; overflow: hidden; font: 600 16px/1.2 var(--pf-fuente-angosta); background: var(--tono-fondo, var(--pf-arena)); color: var(--tono-texto, var(--pf-tinta)); }
+.pf-plate > b { display: grid; place-items: center; min-width: 28px; padding: 5px 8px; background: var(--tono, var(--pf-noche)); color: var(--sobre-tono, #fff); font-weight: 600; }
+.pf-plate > span { padding: 5px 10px; }
+
+/* Filas: la forma de listar cosas en toda la app. */
+.pf-filas { border-top: 1px solid var(--pf-borde); }
+.pf-filas > li { border-bottom: 1px solid var(--pf-borde); }
+.pf-renglon {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px;
+  width: 100%; min-height: 64px; padding: 12px 4px; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; text-decoration: none;
+}
+.pf-app a.pf-renglon { color: inherit; }
+button.pf-renglon { cursor: pointer; }
+.pf-renglon-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: var(--tono-fondo, var(--pf-arena)); color: var(--tono-texto, var(--pf-tinta)); }
+.pf-renglon-texto { display: grid; gap: 1px; min-width: 0; grid-column: 2; }
+.pf-renglon-texto > b { font-size: 17px; line-height: 1.25; }
+.pf-renglon-texto > span { font-size: 15px; color: var(--pf-texto-2); line-height: 1.35; }
+.pf-renglon-fin { display: inline-flex; align-items: center; gap: 8px; color: var(--pf-texto-2); font: 600 15px/1.2 var(--pf-fuente-angosta); }
+.pf-renglon:not(:has(.pf-renglon-icono)) .pf-renglon-texto { grid-column: 1 / 3; }
+@media (hover: hover) { :is(a, button).pf-renglon:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+
+/* Avisos: ámbar para «casi», verde para lo que salió bien, celeste para contar algo. */
+.pf-aviso { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; padding: 14px 16px; border-radius: var(--pf-radio); background: var(--pf-celeste); color: var(--pf-tinta); }
+.pf-aviso > .pf-icono { margin-top: 1px; color: var(--pf-azul-texto); }
+.pf-aviso-cuerpo { display: grid; gap: 4px; min-width: 0; }
+.pf-aviso-cuerpo > b { font-size: 18px; line-height: 1.25; }
+.pf-aviso-casi { background: var(--pf-ambar-fondo); }
+.pf-aviso-casi > .pf-icono, .pf-aviso-casi .pf-aviso-cuerpo > b { color: var(--pf-ambar-texto); }
+.pf-aviso-bien { background: var(--pf-verde-fondo); }
+.pf-aviso-bien > .pf-icono, .pf-aviso-bien .pf-aviso-cuerpo > b { color: var(--pf-verde-texto); }
+
+.pf-campo { display: grid; gap: 6px; }
+.pf-campo > label { font-weight: 700; }
+.pf-campo-ayuda { font-size: 15px; color: var(--pf-texto-2); }
+.pf-app .pf-entrada {
+  width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--pf-borde-fuerte); border-radius: var(--pf-radio);
+  background: var(--pf-papel); color: var(--pf-tinta); font: 500 18px/1.3 var(--pf-fuente);
+}
+.pf-app .pf-entrada::placeholder { color: var(--pf-texto-3); opacity: 1; }
+.pf-app .pf-entrada:focus-visible { outline: 3px solid var(--pf-azul); outline-offset: 1px; border-color: var(--pf-azul); border-radius: var(--pf-radio); }
+.pf-entrada-con-boton { position: relative; }
+.pf-entrada-con-boton .pf-entrada { padding-right: 104px; }
+.pf-entrada-con-boton > button { position: absolute; inset: 4px 4px 4px auto; min-width: 44px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--pf-arena); color: var(--pf-tinta); font: 600 16px/1 var(--pf-fuente-angosta); cursor: pointer; }
+
+/* Elegir una entre pocas opciones. */
+.pf-segmentos { display: inline-flex; width: fit-content; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--pf-radio); background: var(--pf-arena); max-width: 100%; }
+.pf-segmentos > button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 7px; background: transparent; color: var(--pf-texto-2); font: 600 16px/1.15 var(--pf-fuente-angosta); cursor: pointer; }
+.pf-segmentos > button[aria-pressed="true"], .pf-segmentos > button[aria-selected="true"] { background: var(--pf-tinta); color: var(--pf-fondo); }
+
+.pf-idioma { display: inline-flex; border: 1.5px solid currentColor; border-radius: 8px; overflow: hidden; }
+.pf-idioma > button { min-width: 44px; min-height: 40px; padding: 0 10px; border: 0; background: transparent; color: inherit; font: 600 16px/1 var(--pf-fuente-angosta); cursor: pointer; }
+.pf-idioma > button[aria-pressed="true"] { background: var(--pf-crema); color: var(--pf-noche); }
+.pf-idioma.is-claro > button[aria-pressed="true"] { background: var(--pf-tinta); color: var(--pf-fondo); }
+
+.pf-vacio { display: grid; gap: 12px; justify-items: start; padding: 24px 0; max-width: 60ch; }
+
+/* Láminas: el cielo es transparente y el suelo sigue de borde a borde de la banda. */
+.pf-lamina { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; }
+.pf-suelo { background: linear-gradient(to top, var(--pf-tierra) 16%, transparent 16%); }
+.pf-suelo > .pf-lamina { margin-inline: auto; }
+/* La loma llega más alta al borde izquierdo. */
+.pf-suelo[data-lamina="energia"] { background: linear-gradient(to top, var(--pf-tierra) 33.7%, transparent 33.7%) left / 50% 100% no-repeat, linear-gradient(to top, var(--pf-tierra) 16%, transparent 16%) right / 50% 100% no-repeat; }
+
+/* Marca de estado de un contenido (nuevo, en curso, hecho): se distingue por forma. */
+.pf-marca { display: block; flex: none; width: 22px; height: 22px; }
+
+.pf-ventana { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: var(--pf-radio-grande); background: var(--pf-fondo); color: var(--pf-tinta); font-family: var(--pf-fuente); font-size: 17px; line-height: 1.5; }
+.pf-ventana::backdrop { background: rgba(21, 35, 63, .62); }
+.pf-ventana-cuerpo { display: grid; gap: 16px; padding: 20px; }
+.pf-ventana-cabeza { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+
+.pf-plegable { border-block: 1px solid var(--pf-borde); }
+.pf-plegable > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; font-weight: 700; cursor: pointer; list-style: none; }
+.pf-plegable > summary::-webkit-details-marker { display: none; }
+.pf-plegable[open] > summary .pf-icono { transform: rotate(180deg); }
+.pf-plegable > form { padding-bottom: 20px; }
+
+/* Elegir el dibujo de la cuenta. */
+.pf-dibujos { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pf-dibujos > legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.pf-dibujos-opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; justify-items: center; }
+.pf-dibujo { position: relative; display: grid; padding: 4px; border: 3px solid transparent; border-radius: 50%; cursor: pointer; }
+.pf-dibujo > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pf-dibujo:has(:checked) { border-color: var(--pf-naranja); }
+.pf-dibujo:has(:focus-visible) { outline: 3px solid var(--pf-azul); outline-offset: 2px; }
+
+.pf-reunion { display: grid; gap: 4px; padding: 12px 0; }
+
+.pf-icono-boton { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; text-decoration: none; }
+.pf-volver { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px 4px 0; border: 0; background: none; color: var(--pf-azul-texto); font: 700 16px/1.2 var(--pf-fuente); cursor: pointer; text-decoration: none; }
+.pf-pagina-cabeza { display: grid; gap: 8px; margin-bottom: 24px; }
+.pf-pagina-cabeza-fila { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+
+/* ---------- La línea ---------- */
+.pf-linea { container-type: inline-size; --raya: 6px; --eje: 13px; }
+.pf-linea-estacion { position: relative; }
+.pf-linea-cartel { position: relative; padding: 14px 0 6px 42px; }
+.pf-linea-estacion:first-child > .pf-linea-cartel { padding-top: 0; }
+/* La raya pasa también al lado del cartel, así la línea nunca se corta. */
+.pf-linea-cartel::before, .pf-parada::before { content: ''; position: absolute; left: calc(var(--eje) - var(--raya) / 2); top: 0; bottom: 0; width: var(--raya); background: var(--tono); }
+.pf-linea-estacion:first-child > .pf-linea-cartel::before { display: none; }
+.pf-parada { position: relative; }
+.pf-linea-estacion:first-child .pf-parada:first-child::before { top: 50%; }
+.pf-linea-estacion:last-child .pf-parada:last-child::before { bottom: 50%; }
+.pf-parada-boton {
+  position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 0 16px;
+  width: 100%; min-height: 60px; padding: 9px 4px 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.pf-app a.pf-parada-boton { color: inherit; }
+.pf-parada-marca { display: grid; place-items: center; width: 26px; height: 26px; border: 4px solid var(--pf-tinta); border-radius: 50%; background: var(--pf-papel); color: var(--pf-tinta); }
+.pf-parada[data-estado="en-curso"] .pf-parada-marca::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--pf-tinta); }
+.pf-parada[data-estado="hecho"] .pf-parada-marca { background: var(--pf-tinta); color: var(--pf-fondo); }
+.pf-parada-texto { display: grid; gap: 1px; min-width: 0; }
+.pf-parada-texto > b { font-size: 17px; line-height: 1.22; }
+.pf-parada-texto > span { font-size: 15px; line-height: 1.34; color: var(--pf-texto-2); }
+.pf-parada-dato { font: 600 15px/1.2 var(--pf-fuente-angosta); color: var(--pf-texto-2); text-align: right; }
+.pf-parada-ultima { display: inline-block; justify-self: start; margin-top: 3px; padding: 2px 7px; border-radius: 4px; background: var(--pf-tinta); color: var(--pf-fondo); font: 600 14px/1.3 var(--pf-fuente-angosta); }
+.pf-app .pf-parada-ultima { color: var(--pf-fondo); }
+.pf-parada-colectivo { display: none; }
+@media (hover: hover) { .pf-parada-boton:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.pf-parada-boton[aria-pressed="true"] b { text-decoration: underline; text-decoration-color: var(--tono); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+
+/* En pantallas anchas la misma línea se acuesta, como el cartel del colectivo. */
+@container (min-width: 980px) {
+  .pf-linea-estaciones { display: flex; align-items: stretch; }
+  .pf-linea-estacion { flex: var(--n) 1 0; min-width: 0; display: flex; flex-direction: column; }
+  /* Alto fijo: con nombres de una o dos líneas, la raya queda siempre pareja. */
+  .pf-linea-cartel, .pf-linea-estacion:first-child > .pf-linea-cartel { box-sizing: border-box; height: 116px; padding: 0 4px 46px 0; display: flex; align-items: flex-end; }
+  .pf-linea-cartel::before { display: none; }
+  .pf-linea-cartel .pf-plate { font-size: 15px; }
+  .pf-linea-estacion:not([style*="--n: 5"]):not([style*="--n: 3"]):not([style*="--n: 2"]) .pf-plate { flex-direction: column; align-items: flex-start; background: none; }
+  .pf-linea-estacion:not([style*="--n: 5"]):not([style*="--n: 3"]):not([style*="--n: 2"]) .pf-plate > b { border-radius: 6px; }
+  .pf-linea-estacion:not([style*="--n: 5"]):not([style*="--n: 3"]):not([style*="--n: 2"]) .pf-plate > span { padding: 3px 0 0; }
+  .pf-linea-paradas { display: flex; }
+  .pf-parada { flex: 1 1 0; min-width: 0; }
+  .pf-parada::before, .pf-linea-estacion:first-child .pf-parada:first-child::before, .pf-linea-estacion:last-child .pf-parada:last-child::before { top: calc(var(--eje) - var(--raya) / 2); bottom: auto; left: 0; right: 0; width: auto; height: var(--raya); }
+  .pf-linea-estacion:last-child .pf-parada:last-child::before { right: calc(100% - var(--eje)); }
+  .pf-parada-boton { grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; gap: 10px; min-height: 104px; padding: 0 8px 6px 0; }
+  .pf-parada-texto > b { font: 600 16px/1.18 var(--pf-fuente-angosta); }
+  .pf-parada-texto > span:not(.pf-parada-ultima), .pf-parada-ultima { display: none; }
+  .pf-parada-dato { text-align: left; }
+  .pf-parada-colectivo { display: block; position: absolute; left: -9px; top: -31px; width: 62px; height: auto; }
+}
+
+/* ---------- Estructura de la app ---------- */
+.pf-saltar { position: fixed; z-index: 60; top: 8px; left: 8px; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--pf-amarillo); color: var(--pf-noche); font: 700 16px/1.2 var(--pf-fuente); transform: translateY(-200%); }
+.pf-saltar:focus { transform: none; }
+/* En la computadora el encabezado acompaña; en el celular se va, y el lugar es para el contenido. */
+.pf-encabezado { position: relative; z-index: 40; background: var(--pf-noche); color: var(--pf-crema); padding-top: env(safe-area-inset-top, 0px); }
+@media (min-width: 960px) { .pf-encabezado { position: sticky; top: 0; } }
+.pf-encabezado > .pf-wrap { display: flex; align-items: center; gap: 12px; min-height: var(--pf-alto-encabezado); }
+.pf-logo { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; color: inherit; text-decoration: none; font: 800 25px/1 var(--pf-fuente); letter-spacing: -.03em; }
+.pf-app a.pf-logo { color: inherit; }
+.pf-encabezado-fin { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.pf-lugares { display: none; }
+.pf-avatar-boton { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: none; color: inherit; cursor: pointer; position: relative; text-decoration: none; }
+.pf-avatar-boton[aria-current="page"] { border-color: var(--pf-amarillo); }
+.pf-punto { position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; border: 2px solid var(--pf-noche); border-radius: 50%; background: var(--pf-amarillo); }
+
+.pf-barra { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; background: var(--pf-papel); border-top: 1px solid var(--pf-borde); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pf-barra > a { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 62px; padding: 7px 2px 6px; border-top: 3px solid transparent; color: var(--pf-texto-2); font: 600 16px/1.1 var(--pf-fuente-angosta); text-align: center; text-decoration: none; }
+.pf-app .pf-barra > a { color: var(--pf-texto-2); }
+.pf-app .pf-barra > a[aria-current="page"] { color: var(--pf-tinta); border-top-color: var(--pf-naranja); }
+.pf-app .pf-barra > a.is-ayuda:not([aria-current="page"]) .pf-icono { color: var(--pf-azul-texto); }
+@media (max-width: 959px) {
+  .pf-app.has-barra { --pf-alto-barra: calc(63px + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--pf-alto-barra); }
+}
+@media (min-width: 960px) {
+  .pf-barra { display: none; }
+  .pf-lugares { display: flex; align-items: stretch; gap: 4px; margin-left: 20px; align-self: stretch; }
+  .pf-lugares .pf-icono { display: none; }
+  .pf-lugares > a { display: inline-flex; align-items: center; padding: 3px 14px 0; border-bottom: 3px solid transparent; font: 700 17px/1 var(--pf-fuente); text-decoration: none; }
+  .pf-app .pf-lugares > a { color: var(--pf-texto-noche); }
+  .pf-app .pf-lugares > a[aria-current="page"] { color: var(--pf-crema); border-bottom-color: var(--pf-naranja); }
+  .pf-app .pf-lugares > a:hover { color: var(--pf-crema); }
+}
+.pf-ayuda-boton { display: none; }
+@media (min-width: 960px) {
+  .pf-ayuda-boton { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; font: 700 16px/1 var(--pf-fuente); text-decoration: none; }
+  .pf-app .pf-ayuda-boton { background: var(--pf-noche-2); color: var(--pf-crema); }
+  .pf-app .pf-ayuda-boton[aria-current="page"] { background: var(--pf-crema); color: var(--pf-noche); }
+}
+
+.pf-sin-senal { background: var(--pf-ambar-fondo); color: var(--pf-ambar-texto); font-size: 16px; }
+.pf-sin-senal > .pf-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; padding-block: 9px; line-height: 1.4; }
+.pf-app .pf-sin-senal a { color: inherit; font-weight: 700; white-space: nowrap; }
+
+/* Quién hizo la web, con sus redes. */
+.pf-equipo { display: grid; gap: 6px; max-width: 60ch; }
+.pf-equipo > ul { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 0; padding: 0; list-style: none; }
+.pf-app .pf-equipo a { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; color: inherit; font-weight: 700; text-decoration: none; }
+.pf-app .pf-equipo a:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.pf-equipo svg { flex: none; }
+.pf-pie { padding-block: 20px 24px; border-top: 1px solid var(--pf-borde); color: var(--pf-texto-2); font-size: 15px; }
+.pf-pie > .pf-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; }
+
+.pf-cargando { display: grid; place-items: center; min-height: 40vh; color: var(--pf-texto-2); }
+
+/* ---------- Fichas y herramientas anteriores ----------
+   Los componentes que ya existían (clase, presentaciones, fichas, PDF…) toman
+   la paleta nueva a través de sus propias variables. El tutor queda afuera:
+   .pf-tutor vuelve a declarar las originales (ver index.css). */
+.pf-app, .pf-claro {
+  --navy-base: var(--pf-noche); --navy-surface: var(--pf-noche-2); --navy-elevated: var(--pf-noche-2);
+  --brand-blue: var(--pf-azul); --brand-blue-deep: var(--pf-azul-texto); --brand-blue-hover: var(--pf-azul-texto); --brand-blue-soft: var(--pf-celeste); --brand-blue-subtle: var(--pf-celeste);
+  --brand-violet: var(--pf-violeta); --brand-violet-deep: var(--pf-violeta-texto); --brand-violet-soft: var(--pf-violeta-fondo); --brand-violet-subtle: var(--pf-violeta-fondo);
+  --action-amber: var(--pf-ambar); --action-amber-bright: var(--pf-amarillo); --action-amber-deep: var(--pf-ambar-texto); --action-amber-soft: var(--pf-ambar-fondo); --action-amber-subtle: var(--pf-ambar-fondo);
+  --danger-coral: var(--pf-naranja); --danger-coral-deep: var(--pf-naranja-texto); --danger-coral-soft: var(--pf-durazno); --danger-coral-subtle: var(--pf-durazno);
+  --success: var(--pf-verde); --success-deep: var(--pf-verde-texto); --success-soft: var(--pf-verde-fondo);
+  --background: var(--pf-fondo); --surface: var(--pf-papel); --surface-elevated: var(--pf-papel);
+  --border: var(--pf-borde); --border-strong: var(--pf-borde-medio);
+  --text-primary: var(--pf-tinta); --text-secondary: var(--pf-texto-2); --text-muted: var(--pf-texto-2); --text-on-dark: var(--pf-crema);
+  --focus-ring: var(--pf-azul); --focus-ring-shadow: 0 0 0 3px rgba(47, 111, 209, .35);
+  --radius-sm: 8px; --radius: 12px; --radius-lg: 14px;
+  --shadow-sm: none; --shadow: none; --shadow-lg: none;
+  --font: var(--pf-fuente);
+}
+.pf-app .btn { border-radius: var(--pf-radio); font-weight: 700; font-size: 16px; box-shadow: none; }
+.pf-app .btn:hover:not(:disabled) { transform: none; }
+.pf-app .btn-primary, .pf-app .btn-primary:hover:not(:disabled), .pf-app .btn-primary:active:not(:disabled) { background: var(--pf-naranja); color: var(--pf-noche); box-shadow: none; }
+.pf-app .btn-secondary { background: transparent; color: var(--pf-tinta); border: 2px solid var(--pf-tinta); }
+.pf-app .btn-action, .pf-app .btn-download-pdf { background: var(--pf-ambar); color: var(--pf-noche); box-shadow: none; }
+.pf-app .card { box-shadow: none; }
+.pf-app .panel-eyebrow { color: var(--pf-texto-2); letter-spacing: 0; font: 600 15px/1.3 var(--pf-fuente-angosta); }
+
+/* ---------- Modo oscuro ----------
+   Cambian la página, los textos y los fondos suaves. No cambian la noche del
+   encabezado, el naranja de los botones ni la tierra. Solo en pantalla: lo que
+   se imprime sale siempre claro. */
+@media screen {
+  :root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --pf-tinta: #F4EFE3; --pf-fondo: #0F1829; --pf-papel: #18243C; --pf-arena: #1D2B47;
+    --pf-borde: #2E3E60; --pf-borde-medio: #46587F; --pf-borde-fuerte: #8492B0;
+    --pf-texto-2: #BCC6DA; --pf-texto-3: #9FABC4;
+    --pf-naranja-texto: #FFB08F; --pf-durazno: #43281D;
+    --pf-azul: #6C9FEA; --pf-azul-texto: #A3C6FA; --pf-celeste: #1D3154;
+    --pf-verde-texto: #93DDB3; --pf-verde-fondo: #17392A;
+    --pf-ambar-texto: #FFD88A; --pf-ambar-fondo: #3B2E12;
+    --pf-violeta: #9C85EE; --pf-violeta-texto: #CBBDFF; --pf-violeta-fondo: #2D2552;
+    --pf-turquesa-texto: #92E0E6; --pf-turquesa-fondo: #12393E;
+    --pf-cielo: #647DA8;
+  }
+  /* Las estaciones con número claro sobre su color. */
+  :root[data-tema="oscuro"] [data-tono="azul"], :root[data-tema="oscuro"] [data-tono="violeta"] { --sobre-tono: var(--pf-noche); }
+  /* Hojas claras: el tutor queda como siempre, y la escena de los simuladores es
+     una pizarra. Vuelven a declarar los colores claros para todo lo de adentro. */
+  :root[data-tema="oscuro"] :is(.pf-claro, .sim-stage, .sim-scene, .sim-graph) {
+    color-scheme: light;
+    --pf-tinta: #15233F; --pf-fondo: #FBF8F1; --pf-papel: #FFFFFF; --pf-arena: #F3EDE0;
+    --pf-borde: #E4DAC4; --pf-borde-medio: #CDBF9F; --pf-borde-fuerte: #8C8269;
+    --pf-texto: #15233F; --pf-texto-2: #4A566E; --pf-texto-3: #657089;
+    --pf-naranja-texto: #B5430F; --pf-durazno: #FFE9DE;
+    --pf-azul: #2F6FD1; --pf-azul-texto: #2459AD; --pf-celeste: #E6EEFB;
+    --pf-verde-texto: #1E6B41; --pf-verde-fondo: #DDF3E6;
+    --pf-ambar-texto: #7A4B00; --pf-ambar-fondo: #FFF3D6;
+    --pf-violeta: #6B4FC8; --pf-violeta-texto: #5A3FB5; --pf-violeta-fondo: #EEE9FB;
+    --pf-turquesa-texto: #0F646C; --pf-turquesa-fondo: #DDF3F4;
+    background-color: #F5F1E7; color: #15233F;
+  }
+  :root[data-tema="oscuro"] .pf-hoja { padding: 12px; border-radius: var(--pf-radio-grande); }
+  :root[data-tema="oscuro"] .pf-tutor { color-scheme: light; background: var(--background); border-radius: var(--pf-radio-grande); }
+  /* Las ilustraciones pasan a atardecer: su cielo es transparente. */
+  :root[data-tema="oscuro"] :is(.pf-suelo, .en-viaje-escenario) { background-color: var(--pf-cielo); }
+  :root[data-tema="oscuro"] .pf-lamina { border-radius: var(--pf-radio); background: var(--pf-cielo); }
+  :root[data-tema="oscuro"] .pf-suelo > .pf-lamina { border-radius: 0; background: none; }
+}
+
+/* ---------- Tutor: igual que siempre ---------- */
+.pf-app .pf-tutor { font-family: var(--font); font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--c-ink); }
+.pf-tutor .btn { border-radius: 14px; font-weight: 800; font-size: 15px; }
+.pf-tutor .btn:hover:not(:disabled) { transform: translateY(-1px); }
+.pf-tutor .btn-primary { background: var(--brand-blue); color: #fff; box-shadow: 0 3px 0 var(--brand-blue-deep); }
+.pf-tutor .btn-primary:hover:not(:disabled) { background: #174fc0; color: #fff; box-shadow: 0 4px 14px rgba(29, 91, 216, .32), 0 3px 0 var(--brand-blue-deep); }
+.pf-tutor .btn-primary:active:not(:disabled) { background: #174fc0; color: #fff; box-shadow: 0 1px 0 var(--brand-blue-deep); }
+.pf-tutor .btn-secondary { background: var(--surface); color: var(--text-primary); border: 1.5px solid var(--border-strong); }
+.pf-tutor .card { box-shadow: var(--shadow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-app *, .pf-app *::before, .pf-app *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}

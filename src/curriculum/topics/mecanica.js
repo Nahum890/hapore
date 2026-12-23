@@ -38,7 +38,7 @@ export const MECANICA = [
     formulas: [
       { f: 'R = √(A_{x}² + A_{y}²)', es: 'Módulo a partir de las componentes.', gn: 'Módulo componente-kuéragui.' },
       { f: 'A_{x} = A · cos θ ; A_{y} = A · sen θ', es: 'Componentes de un vector de módulo A y ángulo θ.', gn: 'Vector A ha ángulo θ componente.' },
-      { f: 'A · B = A · B · cos θ', es: 'Producto punto (escalar).', gn: 'Producto punto (escalar).' },
+      { f: 'A · B = |A| · |B| · cos θ', es: 'Producto punto: da un número (escalar).', gn: 'Producto punto: ome’ẽ peteĩ número (escalar).' },
     ],
     example: { es: 'Caminás 3 cuadras al este y 4 al norte: quedaste a 5 cuadras del punto de partida.', gn: 'Reguata 3 cuadra este gotyo ha 4 norte gotyo: reime 5 cuadra reñepyrũhágui.' },
     mistake: { es: 'Sumar los módulos sin mirar la dirección: 3 + 4 no siempre es 7.', gn: 'Ñasuma módulo ndajahecháiramo dirección: 3 + 4 ndaha’éi siempre 7.' },
@@ -233,7 +233,7 @@ export const MECANICA = [
       { f: 'F_{1} · d_{1} = F_{2} · d_{2}', es: 'Palanca en equilibrio.', gn: 'Palanca equilibrio-pe.' },
       { f: 'ΣF = 0 ; ΣM = 0', es: 'Condiciones de equilibrio.', gn: 'Equilibrio condición.' },
     ],
-    example: { es: 'En el subibaja, el chico más pesado se sienta más cerca del centro.', gn: 'Subibaja-pe, mitã ipohýivéva oguapy hi’aguĩve centro-gui.' },
+    example: { es: 'En el subibaja, quien pesa más se sienta más cerca del centro.', gn: 'Subibaja-pe, pe ipohyivéva oguapy hi’aguĩve centro-gui.' },
     mistake: { es: 'Medir la distancia al punto equivocado: d va del eje de giro a la línea de la fuerza.', gn: 'Ñamedi distancia punto vai-gui: d oho eje de giro guive fuerza línea peve.' },
     sim: { type: 'lever' },
     practice: ['eq-torque', 'eq-lever', 'eq-resultant'],
@@ -258,7 +258,7 @@ export const MECANICA = [
     ],
     example: { es: 'La balanza colgante del mercado es un dinamómetro.', gn: 'Mercado balanza oñekuãva ha’e dinamómetro.' },
     mistake: { es: 'Usar x en centímetros con k en N/m.', gn: 'Jaipuru x centímetro-pe k N/m ndive.' },
-    experiment: { es: 'Colgá de un elástico 1, 2 y 3 monedas iguales y medí cuánto se estira cada vez: si se duplica la fuerza, se duplica el estiramiento.', gn: 'Eñapytĩ elástico-gui 1, 2 ha 3 moneda peteĩchagua ha emedi mboýpa ojepyso: fuerza mokõi veces, ojepyso mokõi veces.' },
+    experiment: { es: 'Colgá de un elástico 1, 2 y 3 monedas iguales y medí cuánto se estira cada vez: mientras se estire poco, con el doble de fuerza se estira más o menos el doble.', gn: 'Eñapytĩ elástico-gui 1, 2 ha 3 moneda peteĩchagua ha emedi mboýpa ojepyso: sa’i ojepyso aja, fuerza doble reheve ojepyso haimete doble.' },
     sim: { type: 'spring' },
     practice: ['hooke-force', 'hooke-k', 'hooke-x'],
     quiz: [
@@ -273,8 +273,8 @@ export const MECANICA = [
     name: { es: 'Trabajo, energía y potencia', gn: 'Trabajo, energía ha potencia' },
     tagline: { es: 'Energía cinética, potencial y su conservación', gn: 'Energía cinética, potencial ha iñeñongatu' },
     summary: {
-      es: ['Trabajo: W = F·d·cos θ. Es motor si ayuda al movimiento y resistente si se opone.', 'Energía cinética (movimiento) y potencial (altura o resorte). Su suma es la energía mecánica.', 'Sin rozamiento la energía mecánica se conserva; con rozamiento se pierde en calor.', 'Potencia: trabajo por unidad de tiempo; rendimiento = útil ÷ total.'],
-      gn: ['Trabajo: W = F·d·cos θ. Motor oipytyvõramo movimiento, resistente ombotovéramo.', 'Energía cinética (movimiento) ha potencial (altura térã resorte). Isuma ha’e energía mecánica.', 'Rozamiento’ỹre energía mecánica oñeñongatu; rozamiento reheve okañy calor-pe.', 'Potencia: trabajo káda tiempo; rendimiento = útil ÷ total.'],
+      es: ['Trabajo: W = F·d·cos θ. Es motor si ayuda al movimiento y resistente si se opone.', 'Energía cinética (movimiento) y potencial (altura o resorte). Su suma es la energía mecánica.', 'Sin rozamiento ni aire la energía mecánica se conserva; con rozamiento, una parte se transforma en calor.', 'Potencia: trabajo por unidad de tiempo; rendimiento = útil ÷ total.'],
+      gn: ['Trabajo: W = F·d·cos θ. Motor oipytyvõramo movimiento, resistente ombotovéramo.', 'Energía cinética (movimiento) ha potencial (altura térã resorte). Isuma ha’e energía mecánica.', 'Rozamiento ha aire’ỹre energía mecánica oñeñongatu; rozamiento reheve, peteĩ parte oiko calor-ramo.', 'Potencia: trabajo káda tiempo; rendimiento = útil ÷ total.'],
     },
     formulas: [
       { f: 'W = F · d · cos θ', es: 'Trabajo de una fuerza constante (J).', gn: 'Fuerza constante trabajo (J).' },

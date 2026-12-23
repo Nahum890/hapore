@@ -23,6 +23,10 @@ import CapacitorSim from './CapacitorSim.jsx';
 import MagnetSim from './MagnetSim.jsx';
 import RelativitySim from './RelativitySim.jsx';
 import PhotoelectricSim from './PhotoelectricSim.jsx';
+import ParallelSim from './ParallelSim.jsx';
+import WorkSim from './WorkSim.jsx';
+import PowerSim from './PowerSim.jsx';
+import HydraulicSim from './HydraulicSim.jsx';
 
 export const SIMULATORS = {
   motion: MotionSim,
@@ -31,6 +35,10 @@ export const SIMULATORS = {
   projectile: ProjectileSim,
   incline: InclineSim,
   lever: LeverSim,
+  parallel: ParallelSim,
+  work: WorkSim,
+  power: PowerSim,
+  hydraulic: HydraulicSim,
   spring: SpringSim,
   energy: EnergySim,
   collision: CollisionSim,

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { conComa } from './numeros.js';
 import {
   FREEKICK_LEVELS,
   evaluateFreeKickShot,
@@ -186,7 +187,7 @@ export default function FreeKickChallenge({ langKey = 'gn-jopara', onProgress })
     <div className="pgame-challenge-card" aria-label={t.fkTitle}>
       <div className="pgame-badge-row">
         <span className="pgame-level-badge">{level.name}</span>
-        <span className="pgame-fifa-spec">Barrera FIFA: 9.15 m · Travesaño: 2.44 m</span>
+        <span className="pgame-fifa-spec">Barrera FIFA: 9,15 m · Travesaño: 2,44 m</span>
       </div>
 
       <h3 className="pgame-challenge-title">{t.fkTitle}</h3>
@@ -196,19 +197,19 @@ export default function FreeKickChallenge({ langKey = 'gn-jopara', onProgress })
       <div className="pgame-data-chips">
         <span className="pgame-chip">
           <small>{t.fkDistance}</small>
-          <strong>{level.distance.toFixed(1)} m</strong>
+          <strong>{conComa(level.distance.toFixed(1))} m</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.fkBarrier}</small>
-          <strong>{level.barrierHeight.toFixed(2)} m alto</strong>
+          <strong>{conComa(level.barrierHeight.toFixed(2))} m alto</strong>
         </span>
         <span className="pgame-chip">
           <small>{t.fkGoalHeight}</small>
-          <strong>{level.goalHeight.toFixed(2)} m</strong>
+          <strong>{conComa(level.goalHeight.toFixed(2))} m</strong>
         </span>
         <span className="pgame-chip">
           <small>Gravedad (g)</small>
-          <strong>{level.gravity} m/s²</strong>
+          <strong>{conComa(level.gravity)} m/s²</strong>
         </span>
       </div>
 
@@ -296,12 +297,12 @@ export default function FreeKickChallenge({ langKey = 'gn-jopara', onProgress })
             <ul>
               <li>
                 {t.fkBarrierCheck}{' '}
-                <code>y(9.15 m) = {evalResult.barrierY} m</code>{' '}
+                <code>y(9,15 m) = {conComa(evalResult.barrierY)} m</code>{' '}
                 {evalResult.clearsBarrier ? t.fkBarrierCleared : t.fkBarrierBlocked}
               </li>
               <li>
                 {t.fkGoalCheck.replace('{distance}', level.distance)}{' '}
-                <code>y({level.distance} m) = {evalResult.goalY} m</code>{' '}
+                <code>y({conComa(level.distance)} m) = {conComa(evalResult.goalY)} m</code>{' '}
                 {evalResult.goalY > 0 && evalResult.goalY <= level.goalHeight ? t.fkInsideGoal : t.fkOutsideGoal}
               </li>
             </ul>

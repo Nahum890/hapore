@@ -47,7 +47,7 @@ export function createLesson(title = 'Nueva clase') {
  * El contenido se proyecta con los componentes existentes; el docente puede
  * cambiar el ejercicio y los valores antes de presentar. */
 export function createGuidedLesson(title, { practiceExerciseId = '' } = {}) {
-  const lesson = createLesson(title || 'Movimiento parabólico · clase guiada');
+  const lesson = createLesson(title || 'Movimiento parabólico: clase guiada');
   lesson.description = 'Objetivo: explicar cómo cambian el alcance y la altura al variar un parámetro del lanzamiento. Guion: empezar con una predicción, observar una comparación, resolver un ejercicio y cerrar con el ticket de salida.\nRespuesta esperada del ticket: 34,64 m. Supuestos del modelo: gravedad constante, sin resistencia del aire y salida y llegada a la misma altura.';
   lesson.slides = [
     lesson.slides[0],

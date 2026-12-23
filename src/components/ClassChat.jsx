@@ -14,7 +14,7 @@ import {
 } from '../cloud/chatCloud.js';
 import { getLessons } from '../utils/lessons.js';
 import { exercises as catalogExercises, localizeCatalogItem } from '../data/catalogs.js';
-import { getCustomExercises } from '../utils/customExercises.js';
+import { getOwnCustomExercises } from '../utils/customExercises.js';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
 import { imageFileToDataUrl, isSafeImageDataUrl } from '../utils/imageData.js';
 import { sanitizeActivityPacket, sanitizeExercise, sanitizeLessonPayload } from '../cloud/classContent.js';
@@ -182,7 +182,7 @@ function TeacherAttachments({ exercises, onSend, busy }) {
         {exercises.map(item => <option key={item.id} value={item.id}>{item.custom ? '★ ' : ''}{item.question.slice(0, 90)}</option>)}
       </select></label>
       <button type="button" className="btn btn-primary" disabled={!exerciseId || busy} onClick={() => {
-        const original = [...catalogExercises, ...getCustomExercises()].find(item => item.id === exerciseId);
+        const original = [...catalogExercises, ...getOwnCustomExercises()].find(item => item.id === exerciseId);
         send({ kind: 'activity', body: '', payload: { exercise: original ?? exercises.find(item => item.id === exerciseId) } });
       }}>{t('common.send')}</button>
     </div>}

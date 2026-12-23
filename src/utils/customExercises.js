@@ -1,13 +1,15 @@
 import concepts from '../data/concepts.json' with { type: 'json' };
 import { createLaunch, maxHeight, timeOfFlight, range } from '../physics/projectileMotion.js';
-import storage from './storage.js';
+import storage, { getActiveProfile } from './storage.js';
+import { isGuestProfile } from '../auth/guest.js';
 import { queueTeacherSync } from '../cloud/teacherSyncQueue.js';
 
-// Los ejercicios que crea el docente se guardan en este dispositivo, sin
-// distinguir por cuenta: la misma lógica que el código de clase (todo local,
-// sin servidor), pensada para una computadora compartida del aula donde el
-// docente prepara contenido y sus alumnos practican en el mismo dispositivo.
+// Los ejercicios que crea el docente se guardan en este dispositivo para que
+// sus alumnos los practiquen en la misma computadora del aula. De quién es cada
+// uno va aparte: en las pantallas del docente (con respuestas y el botón de
+// borrar) solo aparecen los suyos.
 const CUSTOM_EXERCISES_KEY = 'guarania:customExercises';
+const OWNERS_KEY = 'guarania:customExerciseOwners';
 
 export const CONCEPT_OPTIONS = [
   { value: 'componente-horizontal', label: 'Velocidad horizontal (vx)', unit: 'm/s', needsAngle: true },
@@ -101,8 +103,32 @@ function writeAll(list) {
   try { window.dispatchEvent(new Event('custom-exercises-changed')); } catch { /* SSR/tests */ }
 }
 
+function readOwners() {
+  try {
+    const parsed = JSON.parse(storage.getItem(OWNERS_KEY) ?? '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+const writeOwners = owners => storage.setItem(OWNERS_KEY, JSON.stringify(owners));
+const setOwner = (ids, owner) => writeOwners({ ...readOwners(), ...Object.fromEntries(ids.map(id => [id, owner])) });
+
+// Los de versiones anteriores no dicen de quién son: los ve quien tiene cuenta
+// (como hasta ahora), no alguien que está probando.
+function isMine(owners = readOwners(), profile = getActiveProfile()) {
+  return item => (owners[item.id] ? owners[item.id] === profile : !isGuestProfile(profile));
+}
+
+/** Todos los de este dispositivo: para practicar. */
 export function getCustomExercises() {
   return readAll();
+}
+
+/** Los de la cuenta activa: para las pantallas del docente. */
+export function getOwnCustomExercises() {
+  return readAll().filter(isMine());
 }
 
 export function createCustomExercise({ scenario, difficulty, question, conceptValue, v0, angle, gravity, targetDistance, hints }) {
@@ -131,6 +157,7 @@ export function createCustomExercise({ scenario, difficulty, question, conceptVa
   };
   const list = readAll();
   list.push(exercise);
+  setOwner([exercise.id], getActiveProfile());
   writeAll(list);
   queueTeacherSync('exercise', exercise);
   return exercise;
@@ -141,7 +168,26 @@ export function deleteCustomExercise(id) {
   queueTeacherSync('exercise', { id }, true);
 }
 
-/** Reemplaza la lista local con lo recuperado de Supabase (sin volver a subirlo). */
-export function replaceCustomExercises(list) {
-  writeAll(Array.isArray(list) ? list : []);
+/** Reemplaza los de esta cuenta con lo recuperado de Supabase (sin volver a
+ * subirlo). `fromCloud`: ids que vinieron de su cuenta, o sea que son suyos. */
+export function replaceOwnCustomExercises(list, fromCloud = []) {
+  const own = Array.isArray(list) ? list : [];
+  const ids = new Set(own.map(item => item.id));
+  const others = readAll().filter(item => !ids.has(item.id) && !isMine()(item));
+  setOwner(fromCloud, getActiveProfile());
+  writeAll([...others, ...own]);
+}
+
+/** Quien probó sin cuenta y la creó se lleva los suyos. */
+export function moveCustomExercises(from, to) {
+  const owners = readOwners();
+  setOwner(Object.keys(owners).filter(id => owners[id] === from), to);
+}
+
+/** «Borrar esta prueba» también borra los que creó mientras probaba. */
+export function deleteCustomExercisesOf(profile) {
+  const owners = readOwners();
+  const kept = readAll().filter(item => owners[item.id] !== profile);
+  writeOwners(Object.fromEntries(Object.entries(owners).filter(([, owner]) => owner !== profile)));
+  writeAll(kept);
 }

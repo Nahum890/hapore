@@ -54,8 +54,8 @@ export const FLUIDOS_CALOR = [
     name: { es: 'Hidrodinámica: caudal y Bernoulli', gn: 'Hidrodinámica: caudal ha Bernoulli' },
     tagline: { es: 'Fluidos en movimiento', gn: 'Fluido oguatáva' },
     summary: {
-      es: ['Caudal: volumen que pasa por segundo (Q = A·v).', 'Continuidad: si el caño se angosta, el agua va más rápido (A₁v₁ = A₂v₂).', 'Bernoulli: donde el fluido va más rápido, la presión es menor.'],
-      gn: ['Caudal: volumen ohasáva káda segundo (Q = A·v).', 'Continuidad: caño ipiriguávo, y oho pya’eve (A₁v₁ = A₂v₂).', 'Bernoulli: fluido oho pya’evehápe, presión michĩve.'],
+      es: ['Caudal: volumen que pasa por segundo (Q = A·v).', 'Continuidad: si el caño se angosta, el agua va más rápido (A₁v₁ = A₂v₂).', 'Bernoulli: a la misma altura, donde el fluido va más rápido la presión es menor.'],
+      gn: ['Caudal: volumen ohasáva káda segundo (Q = A·v).', 'Continuidad: caño ipiriguávo, y oho pya’eve (A₁v₁ = A₂v₂).', 'Bernoulli: altura peteĩchahápe, fluido oho pya’evehápe presión michĩve.'],
     },
     formulas: [
       { f: 'Q = A · v', es: 'Caudal (m³/s).', gn: 'Caudal (m³/s).' },
@@ -63,12 +63,12 @@ export const FLUIDOS_CALOR = [
       { f: 'P + ½ρv² + ρgh = constante', es: 'Teorema de Bernoulli.', gn: 'Bernoulli teorema.' },
     ],
     example: { es: 'Al tapar con el dedo la punta de la manguera, el agua sale con más velocidad.', gn: 'Ñamboty kuãme manguera apýre, y osẽ pya’eve.' },
-    mistake: { es: 'Pensar que donde va más rápido hay más presión: es al revés.', gn: 'Ñaimo’ã oho pya’evehápe oĩha presión hetave: ojeguerova katu.' },
+    mistake: { es: 'Pensar que donde va más rápido hay más presión: a la misma altura es al revés.', gn: 'Ñaimo’ã oho pya’evehápe oĩha presión hetave: altura peteĩchahápe ojeguerova katu.' },
     sim: { type: 'flow' },
     practice: ['hd-flow', 'hd-continuity', 'hd-fill-time'],
     quiz: [
       { q: { es: 'Si el área del caño se reduce a la mitad, la velocidad…', gn: 'Caño área mbyte peve, velocidad…' }, options: [{ es: 'Se duplica', gn: 'Mokõi veces' }, { es: 'Se reduce a la mitad', gn: 'Mbyte peve' }, { es: 'No cambia', gn: 'Ndokambiái' }], a: 0, why: { es: 'A·v constante.', gn: 'A·v constante.' } },
-      { q: { es: 'Según Bernoulli, donde el fluido va más rápido…', gn: 'Bernoulli he’iháicha, fluido oho pya’evehápe…' }, options: [{ es: 'La presión baja', gn: 'Presión oguejy' }, { es: 'La presión sube', gn: 'Presión ojupi' }, { es: 'La densidad sube', gn: 'Densidad ojupi' }], a: 0, why: { es: 'La energía se reparte entre presión y velocidad.', gn: 'Energía oñemboja’o presión ha velocidad pa’ũme.' } },
+      { q: { es: 'Según Bernoulli, a la misma altura, donde el fluido va más rápido…', gn: 'Bernoulli he’iháicha, altura peteĩchahápe, fluido oho pya’evehápe…' }, options: [{ es: 'La presión baja', gn: 'Presión oguejy' }, { es: 'La presión sube', gn: 'Presión ojupi' }, { es: 'La densidad sube', gn: 'Densidad ojupi' }], a: 0, why: { es: 'La energía se reparte entre presión y velocidad.', gn: 'Energía oñemboja’o presión ha velocidad pa’ũme.' } },
       { q: { es: 'Unidad del caudal:', gn: 'Caudal unidad:' }, options: [{ es: 'm³/s', gn: 'm³/s' }, { es: 'm/s²', gn: 'm/s²' }, { es: 'Pa', gn: 'Pa' }], a: 0, why: { es: 'Volumen por tiempo.', gn: 'Volumen káda tiempo.' } },
     ],
     keywords: ['caudal', 'bernoulli', 'continuidad', 'hidrodinamica', 'manguera', 'flujo', 'caño'],
@@ -113,7 +113,7 @@ export const FLUIDOS_CALOR = [
     ],
     example: { es: 'Para el tereré se mezcla agua fría con hielo: el hielo absorbe calor al derretirse.', gn: 'Tereré-pe g̃uarã ñambojehe’a y ro’ysã hielo ndive: hielo ohupyty calor oñembyaívo.' },
     mistake: { es: 'Olvidar que ΔT es temperatura final menos inicial.', gn: 'Ñanderesarái ΔT ha’eha temperatura final menos inicial.' },
-    experiment: { es: 'Mezclá un vaso de agua caliente con uno de agua fría de igual cantidad: la temperatura final queda en el medio.', gn: 'Embojehe’a peteĩ vaso y haku ha peteĩ y ro’y peteĩchagua: temperatura final opyta mbytépe.' },
+    experiment: { es: 'Mezclá un vaso de agua tibia con uno de agua fría, de igual cantidad: la temperatura final queda casi en el medio, porque un poco de calor se va al aire y al vaso.', gn: 'Embojehe’a peteĩ vaso y aku’i ha peteĩ y ro’ysã, peteĩcha hetakue: temperatura final opyta haimete mbytépe, michĩmi calor ohógui aire ha vaso-pe.' },
     sim: { type: 'thermo', mode: 'mixing' },
     practice: ['cal-heat', 'cal-mix', 'cal-latent', 'cal-joule'],
     quiz: [

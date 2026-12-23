@@ -1,115 +1,131 @@
-// Conservación de la energía en una pista en U (half-pipe). Barras de energía
-// potencial, cinética, mecánica y calor perdido por rozamiento.
-import { useEffect, useRef, useState } from 'react';
-import { Sim, Stage, Slider, PlayBar, Readouts, Graph, Toggle, Verdict, useFrame, useTx, num, INK, COLORS } from './SimKit.jsx';
+// Loma en bici sin pedalear: la energía potencial se vuelve cinética (y, con
+// rozamiento, una parte termina como calor).
+import { useMemo, useState } from 'react';
+import { Choice, num, useTx } from './SimKit.jsx';
+import { LineChart, RunButtons, Scene, SimShell, StepSlider, Tag, useReport, useRun } from './RouteKit.jsx';
+import { BikeRider, C, Person, RoundTree } from './art.jsx';
+import { loma, lomaReading, tiemposLoma, xEnTiempo } from './physics/energy.js';
 
-const G = 9.8;
-const X_HALF = 6, H_TRACK = 5; // metros
-const trackY = x => H_TRACK * (x / X_HALF) ** 2;
-const slope = x => (2 * H_TRACK * x) / (X_HALF * X_HALF);
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const sceneHeight = w => clamp(Math.round(w * 0.86), 270, 390);
+const FLAT = 1.25; // se dibuja hasta 1,25 veces el largo de la bajada
+const STOP = 1.1; // la escena termina un poco antes, todavía en el llano
 
-export default function EnergySim() {
+function Bars({ x, y, sim, at, height = 74 }) {
   const tx = useTx();
-  const [h0, setH0] = useState(4);
-  const [m, setM] = useState(50);
-  const [friction, setFriction] = useState(false);
-  const [mu, setMu] = useState(0.05);
-  const x0 = -X_HALF * Math.sqrt(h0 / H_TRACK);
-  const sim = useRef({ x: x0, v: 0, t: 0, heat: 0, log: [] });
-  const [, force] = useState(0);
-  const [running, setRunning] = useState(false);
+  const energies = sim.energias(at);
+  const items = [
+    { key: 'Ep', value: energies.potencial, color: C.azul, text: C.azulTexto },
+    { key: 'Ec', value: energies.cinetica, color: C.verde, text: C.verdeTexto },
+    { key: tx('calor', 'haku'), value: energies.termica, color: C.naranja, text: C.tierra },
+  ];
+  return <g>
+    <Tag x={x + 48} y={y - 6} small>{tx('Energía', 'Energía')}</Tag>
+    {items.map((item, i) => {
+      const k = sim.energiaInicial ? clamp(item.value / sim.energiaInicial, 0, 1) : 0;
+      const left = x + i * 36;
+      return <g key={item.key}>
+        <rect x={left} y={y} width="24" height={height} rx="4" fill={C.arena} />
+        <rect x={left} y={y + height * (1 - k)} width="24" height={height * k} rx="3" fill={item.color} />
+        <Tag x={left + 12} y={y + height + 15} color={item.text}>{item.key}</Tag>
+      </g>;
+    })}
+  </g>;
+}
 
-  const reset = () => { sim.current = { x: x0, v: 0, t: 0, heat: 0, log: [] }; setRunning(false); force(n => n + 1); };
-  useEffect(reset, [h0, m, friction, mu]); // eslint-disable-line react-hooks/exhaustive-deps
+function Hill({ w, h, sim, at, giro }) {
+  const total = FLAT * sim.largo;
+  const left = 0.16 * sim.largo; // meseta de arriba
+  const ground = h - 30;
+  const s = Math.min((w - 16) / (total + left), (ground - 70) / (sim.altura + 1.8));
+  const X = m => 8 + (m + left) * s;
+  const Y = m => ground - m * s;
+  const rider = Math.max(20, s); // la bici se dibuja un poco más grande si la loma es alta
+  const curve = Array.from({ length: 41 }, (_, i) => { const x = (i / 40) * sim.largo; return `L${X(x)} ${Y(sim.y(x))}`; }).join('');
+  const angle = -(Math.atan(sim.pendiente(at)) * 180) / Math.PI;
+  const rx = X(at), ry = Y(sim.y(at));
+  return <g>
+    <path d={`M0 ${Y(sim.altura)}H${X(0)}${curve}L${X(total)} ${ground}H${w}V${h}H0z`} fill={C.tierra} />
+    <path d={`M0 ${Y(sim.altura)}H${X(0)}${curve}H${w}`} fill="none" stroke={C.noche} strokeWidth="2.5" />
+    {s >= 9 && <Person x={X(total - 0.02 * sim.largo)} y={ground} s={s} shirt={C.violeta} />}
+    <RoundTree x={X(sim.largo * 0.93)} y={ground} s={Math.min(s, 14)} />
+    <g transform={`rotate(${angle} ${rx} ${ry})`}><BikeRider x={rx} y={ry} s={rider} giro={giro} /></g>
+    {/* altura */}
+    <path d={`M${X(-left * 0.5)} ${Y(sim.altura)}V${ground}M${X(-left * 0.5) - 5} ${Y(sim.altura)}h10M${X(-left * 0.5) - 5} ${ground}h10`} stroke={C.crema} strokeWidth="1.5" />
+    <Tag x={X(-left * 0.5) + 8} y={(Y(sim.altura) + ground) / 2 + 5} anchor="start" color={C.crema} plain>{num(sim.altura, 1)} m</Tag>
+    <Bars x={w - 108} y={26} sim={sim} at={at} />
+  </g>;
+}
 
-  useFrame(dt => {
-    const s = sim.current;
-    const sub = 20, h = dt / sub;
-    for (let i = 0; i < sub; i += 1) {
-      const phi = Math.atan(slope(s.x));
-      let at = -G * Math.sin(phi);
-      if (friction && Math.abs(s.v) > 1e-4) at -= Math.sign(s.v) * mu * G * Math.cos(phi);
-      const vNew = s.v + at * h;
-      const ds = vNew * h;
-      if (friction) s.heat += mu * m * G * Math.cos(phi) * Math.abs(ds);
-      s.v = vNew;
-      s.x += ds * Math.cos(phi);
-      if (Math.abs(s.x) > X_HALF) { s.x = Math.sign(s.x) * X_HALF; s.v = 0; }
-    }
-    s.t += dt;
-    if (s.log.length === 0 || s.t - s.log.at(-1)[0] > 0.05) s.log.push([s.t, m * G * trackY(s.x), 0.5 * m * s.v * s.v]);
-    if (s.t > 30) setRunning(false);
-    force(n => n + 1);
-  }, running);
+export default function EnergySim({ onReading, simple = true }) {
+  const tx = useTx();
+  const [altura, setAltura] = useState(5);
+  const [masa, setMasa] = useState(60);
+  const [friction, setFriction] = useState('sin');
+  const [percent, setPercent] = useState(20);
+  const fraccion = friction === 'con' ? percent / 100 : 0;
+  const sim = useMemo(() => loma({ altura, masa, fraccion }), [altura, masa, fraccion]);
+  const table = useMemo(() => tiemposLoma(sim), [sim]);
+  const downTime = table.at(-1).t;
+  const flatTime = ((STOP - 1) * sim.largo) / Math.max(sim.velocidadAbajo, 0.1);
+  const total = downTime + flatTime;
 
-  const s = sim.current;
-  const Ep = m * G * trackY(s.x);
-  const Ec = 0.5 * m * s.v * s.v;
-  const E0 = m * G * h0;
-  const W = 640, Hs = 330, L = 60, R = 580, BOTTOM = 290, TOP = 50;
-  const sx = x => L + ((x + X_HALF) / (2 * X_HALF)) * (R - L);
-  const sy = y => BOTTOM - (y / H_TRACK) * (BOTTOM - TOP);
-  const trackPath = Array.from({ length: 61 }, (_, i) => { const x = -X_HALF + (i / 60) * 2 * X_HALF; return `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(trackY(x)).toFixed(1)}`; }).join(' ');
-  const bar = (label, value, color, index) => {
-    const height = (value / E0) * 180;
-    return <g key={label} transform={`translate(${W + 20 + index * 46} 0)`}>
-      <rect x="0" y={260 - 180} width="30" height="180" rx="4" fill="#f1f5f9" stroke="#cbd5e1" />
-      <rect x="0" y={260 - Math.min(180, height)} width="30" height={Math.min(180, height)} rx="4" fill={color} />
-      <text x="15" y="280" textAnchor="middle" className="sim-label sim-label-small" fill={INK}>{label}</text>
-    </g>;
-  };
+  const report = useReport(onReading);
+  const run = useRun({ duration: total, playback: clamp(total, 1.8, 6), onFinish: () => report(lomaReading(sim)), onReset: report.clear });
+  const t = run.time;
+  const at = t <= downTime ? xEnTiempo(table, t) : sim.largo + (t - downTime) * sim.velocidadAbajo;
+  const speed = run.phase === 'idle' ? 0 : sim.v(Math.min(at, sim.largo));
+  const change = setter => value => { run.reset(); setter(value); };
+  const energies = sim.energias(Math.min(at, sim.largo));
+  const giro = (at / 0.31) * (180 / Math.PI);
+  const V = num(sim.velocidadAbajo, 1);
 
-  return <Sim
-    title={tx('Energía en la pista', 'Energía pista-pe')}
-    subtitle={tx('Arriba tiene energía potencial; abajo, cinética. Sin rozamiento la suma (mecánica) no cambia.', 'Yvate oguereko energía potencial; yvýpe, cinética. Rozamiento’ỹre suma (mecánica) ndokambiái.')}
+  const sentence = run.phase === 'idle'
+    ? tx('Soltá la bici desde arriba, sin pedalear.', 'Eheja bici yvate guive, repedalea’ỹre.')
+    : !run.done
+      ? friction === 'sin'
+        ? tx('Baja cada vez más rápido…', 'Oguejy pya’eve ohóvo…')
+        : tx('Baja, y el rozamiento va convirtiendo energía en calor…', 'Oguejy, ha fricción omoambue ohóvo energía haku-ramo…')
+      : friction === 'sin'
+        ? tx(`Abajo va a ${V} m/s: la energía potencial se volvió cinética.`, `Iguýpe oho ${V} m/s-pe: energía potencial oiko cinética-ramo.`)
+        : tx(`Abajo va a ${V} m/s. El ${num(percent)} % se volvió calor por el rozamiento: no se perdió, cambió de forma.`, `Iguýpe oho ${V} m/s-pe. ${num(percent)} % oiko haku-ramo fricción rupi: nokañýi, ambue forma-pe oiko.`);
+
+  const sample = key => Array.from({ length: 41 }, (_, i) => { const x = (i / 40) * sim.largo; return [x, sim.energias(x)[key] / 1000]; });
+  const kJ = value => num(value / 1000, value < 10000 ? 2 : 1);
+
+  return <SimShell
+    simple={simple}
+    label={tx('Bajada en bici', 'Bici oguejýva loma-gui')}
+    scene={<Scene height={sceneHeight} label={tx(
+      `Una bici baja sin pedalear una loma de ${num(altura, 1)} m. Ahora va a ${num(speed, 1)} m/s.`,
+      `Peteĩ bici oguejy opedalea’ỹre loma ${num(altura, 1)} m-gui. Ko’ág̃a oho ${num(speed, 1)} m/s-pe.`)}>
+      {({ w, h }) => <Hill w={w} h={h} sim={sim} at={run.phase === 'idle' ? 0 : at} giro={giro} />}
+    </Scene>}
+    sentence={sentence}
+    facts={[
+      { label: tx('Velocidad', 'Velocidad'), value: num(speed, 1), unit: 'm/s' },
+      { label: tx('Energía arriba', 'Yvatépe energía'), value: kJ(sim.energiaInicial), unit: 'kJ' },
+      { label: tx('Mecánica ahora', 'Mecánica ko’ág̃a'), value: kJ(energies.potencial + energies.cinetica), unit: 'kJ' },
+    ]}
+    actions={<RunButtons run={run} label={tx('Soltar la bici', 'Eheja bici')} />}
     controls={<>
-      <PlayBar running={running} onToggle={() => setRunning(value => !value)} onReset={reset} time={s.t} />
-      <Slider label={tx('Altura de salida', 'Osẽhápe yvatekue')} value={h0} min={1} max={5} step={0.5} unit="m" onChange={setH0} />
-      <Slider label={tx('Masa', 'Masa')} value={m} min={20} max={90} step={5} unit="kg" onChange={setM} />
-      <Toggle label={tx('Con rozamiento', 'Rozamiento reheve')} checked={friction} onChange={setFriction} />
-      {friction && <Slider label="μ" value={mu} min={0.01} max={0.2} step={0.01} onChange={setMu} />}
+      <StepSlider label={tx('Altura de la loma', 'Loma yvatekue')} value={altura} min={2} max={20} step={0.5} unit="m" onChange={change(setAltura)} />
+      <StepSlider label={tx('Masa (bici y persona)', 'Masa (bici ha tapicha)')} value={masa} min={40} max={120} step={5} unit="kg" onChange={change(setMasa)} />
+      <Choice label={tx('Rozamiento', 'Fricción')} value={friction} options={[{ id: 'sin', label: tx('Sin rozamiento', 'Fricción’ỹre') }, { id: 'con', label: tx('Con rozamiento', 'Fricción reheve') }]} onChange={change(setFriction)} />
     </>}
-    readouts={<>
-      <Readouts items={[
-        { label: tx('Altura', 'Yvatekue'), value: trackY(s.x), unit: 'm', tone: 'blue' },
-        { label: tx('Rapidez', 'Rapidez'), value: Math.abs(s.v), unit: 'm/s', tone: 'green' },
-        { label: 'Ep', value: Ep, unit: 'J', tone: 'blue' },
-        { label: 'Ec', value: Ec, unit: 'J', tone: 'green' },
-        { label: tx('Mecánica', 'Mecánica'), value: Ep + Ec, unit: 'J', tone: 'violet' },
-        { label: tx('Calor perdido', 'Calor okañýva'), value: s.heat, unit: 'J', tone: 'red' },
-      ]} />
-      <Verdict tone={friction ? 'warn' : 'good'}>{friction ? tx('Con rozamiento la energía mecánica disminuye: se transforma en calor.', 'Rozamiento reheve energía mecánica oguejy: oiko calor-ramo.') : tx(`Sin rozamiento: abajo llega a √(2gh) = ${num(Math.sqrt(2 * G * h0))} m/s.`, `Rozamiento’ỹre: yvýpe og̃uahẽ √(2gh) = ${num(Math.sqrt(2 * G * h0))} m/s.`)}</Verdict>
+    advanced={<StepSlider label={tx('Parte que se vuelve calor', 'Oikóva haku-ramo')} value={percent} min={5} max={50} step={5} unit="%" onChange={change(setPercent)} disabled={friction === 'sin'} hint={friction === 'sin' ? tx('Se usa con rozamiento.', 'Ojepuru fricción reheve.') : undefined} />}
+    sums={<>
+      <p><b>Ep = m·g·h</b> = {num(masa)} · 9,8 · {num(altura, 1)} = {num(sim.energiaInicial, 0)} J</p>
+      {friction === 'con' && <p><b>{tx('Calor', 'Haku')}</b> = {num(percent)} % = {num(sim.termicaAbajo, 0)} J</p>}
+      <p><b>Ec {tx('abajo', 'iguýpe')} = ½·m·v²</b> = {num(sim.energiaMecanica, 0)} J</p>
+      <p><b>v = √(2·g·h{friction === 'con' ? tx('·parte que queda', '·hembýva') : ''})</b> = {num(sim.velocidadAbajo, 2)} m/s</p>
     </>}
-    graphs={<Graph title={tx('Energía en el tiempo', 'Energía tiempo-pe')} xLabel="t (s)" yLabel="E (J)" yMin={0} yMax={E0 * 1.05} xMax={Math.max(6, s.t)}
+    graphs={<LineChart title={tx('Energía a lo largo de la bajada', 'Energía oguejy aja')} xLabel="x (m)" yLabel="E (kJ)" xMax={sim.largo} upTo={run.phase === 'idle' ? 0 : at}
       series={[
-        { points: s.log.map(p => [p[0], p[1]]), color: COLORS.blue, label: tx('Potencial', 'Potencial') },
-        { points: s.log.map(p => [p[0], p[2]]), color: COLORS.green, label: tx('Cinética', 'Cinética') },
-        { points: s.log.map(p => [p[0], p[1] + p[2]]), color: COLORS.violet, label: tx('Mecánica', 'Mecánica'), dashed: true },
+        { points: sample('potencial'), color: C.azul, label: tx('Potencial', 'Potencial') },
+        { points: sample('cinetica'), color: C.verde, label: tx('Cinética', 'Cinética') },
+        ...(friction === 'con' ? [{ points: sample('termica'), color: C.naranja, label: tx('Calor', 'Haku') }] : []),
       ]} />}
-    footer="Ep = m·g·h ; Ec = ½·m·v² ; Em = Ep + Ec"
-  >
-    <Stage width={W + 200} height={Hs} label={tx('Pista en U', 'Pista U')}>
-      <path d={`${trackPath} L${R} ${BOTTOM + 30} L${L} ${BOTTOM + 30} Z`} fill="#e9dcc4" />
-      <path d={trackPath} fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-      {[1, 2, 3, 4, 5].map(h => <g key={h}><line x1={L - 10} y1={sy(h)} x2={L - 2} y2={sy(h)} stroke={INK} /><text x={L - 14} y={sy(h) + 4} textAnchor="end" className="sim-tick">{h} m</text></g>)}
-      <line x1={sx(x0)} y1={sy(h0)} x2={sx(-x0)} y2={sy(h0)} stroke={COLORS.amber} strokeDasharray="6 5" strokeWidth="1.5" />
-      <text x={sx(-x0) + 6} y={sy(h0) - 6} className="sim-label sim-label-small" fill="#92400e">{tx('altura de salida', 'osẽhápe yvatekue')}</text>
-      {(() => {
-        // Inclinación en pantalla (y hacia abajo) y normal hacia afuera de la pista.
-        const kScale = ((BOTTOM - TOP) / H_TRACK) / ((R - L) / (2 * X_HALF));
-        const rot = Math.atan(-slope(s.x) * kScale);
-        const cx = sx(s.x) + Math.sin(rot) * 2, cy = sy(trackY(s.x)) - Math.cos(rot) * 2;
-        return <g transform={`translate(${cx} ${cy}) rotate(${(rot * 180) / Math.PI})`}>
-          <circle cx="-10" cy="-5" r="5" fill={INK} /><circle cx="10" cy="-5" r="5" fill={INK} />
-          <rect x="-17" y="-24" width="34" height="16" rx="5" fill={COLORS.red} stroke={INK} strokeWidth="2" />
-          <circle cx="0" cy="-32" r="7" fill="#f2c7a5" stroke={INK} strokeWidth="1.8" />
-        </g>;
-      })()}
-      <line x1={W} y1="40" x2={W} y2="300" stroke="#e2e8f0" />
-      {bar('Ep', Ep, COLORS.blue, 0)}
-      {bar('Ec', Ec, COLORS.green, 1)}
-      {bar(tx('Calor', 'Calor'), s.heat, COLORS.red, 2)}
-      <text x={W + 20} y="64" className="sim-tick">{tx('Energía total al inicio', 'Energía total ñepyrũme')}: {num(E0)} J</text>
-    </Stage>
-  </Sim>;
+    note={tx('La bici baja sin pedalear. La masa cambia la energía, no la velocidad de abajo.', 'Bici oguejy opedalea’ỹre. Masa omoambue energía, ndaha’éi velocidad iguypegua.')}
+  />;
 }

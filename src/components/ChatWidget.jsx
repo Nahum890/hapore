@@ -3,7 +3,7 @@ import { createLaunch, evaluateTrajectory, maxHeight, positionAt, range, timeOfF
 import { planFlight } from '../simulator/flightPlan.js';
 import { drawScene } from '../simulator/projectileRenderer.js';
 import Trajectory3D, { seriesFromLaunch, TRAJECTORY_COLORS } from '../simulator/Trajectory3D.jsx';
-import { checkPractice, fmt, solveNotebook, widgetLaunch } from '../ai/chatTools.js';
+import { checkPractice, cuadernoDePractica, fmt, widgetLaunch } from '../ai/chatTools.js';
 import { Formula } from './MathText.jsx';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
 import './ChatWidget.css';
@@ -246,7 +246,7 @@ function PracticeWidget({ widget, onOpenLab }) {
     const result = checkPractice(widget, Number(String(value).replace(',', '.')));
     if (result) setVerdict(result);
   };
-  const notebook = useMemo(() => solveNotebook(`v0 = ${widget.params.v0} angulo ${widget.params.angle} ${problem.asked === 'range' ? 'alcance' : problem.asked === 'height' ? 'altura maxima' : 'tiempo'}`, language), [widget.params.v0, widget.params.angle, problem.asked, language]);
+  const notebook = useMemo(() => cuadernoDePractica(widget, language), [widget, language]);
   return <div className="chatw-card chatw-practice">
     <header className="chatw-head"><span className="chatw-icon" aria-hidden="true">✏️</span><strong>{t('chatw.practiceTitle')}</strong></header>
     <p className="chatw-problem">{problem.text}</p>

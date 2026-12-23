@@ -10,19 +10,12 @@ export default function ParabolicGames({ language = 'gn-jopara', onProgress }) {
   const t = GAMES_I18N[langKey] || GAMES_I18N.es;
 
   const [activeGame, setActiveGame] = useState(null);
-  const [totalScore, setTotalScore] = useState(0);
-
-  const handleGameProgress = (data) => {
-    if (data?.score) setTotalScore((prev) => prev + data.score);
-    onProgress?.(data);
-  };
 
   return (
     <section className="pgame-container" aria-label={t.title}>
       <header className="pgame-header">
         <div className="pgame-title-row">
           <h2 className="pgame-title">{t.title}</h2>
-          <span className="pgame-score-badge">{t.scoreLabel}: {totalScore} XP</span>
         </div>
         <p className="pgame-subtitle">{t.subtitle}</p>
       </header>
@@ -72,9 +65,9 @@ export default function ParabolicGames({ language = 'gn-jopara', onProgress }) {
             {t.backToChallenges}
           </button>
           <div className="pgame-content-area">
-            {activeGame === 'bball' && <BasketballChallenge langKey={langKey} onProgress={handleGameProgress} />}
-            {activeGame === 'freekick' && <FreeKickChallenge langKey={langKey} onProgress={handleGameProgress} />}
-            {activeGame === 'comp' && <ComplementaryChallenge langKey={langKey} onProgress={handleGameProgress} />}
+            {activeGame === 'bball' && <BasketballChallenge langKey={langKey} onProgress={onProgress} />}
+            {activeGame === 'freekick' && <FreeKickChallenge langKey={langKey} onProgress={onProgress} />}
+            {activeGame === 'comp' && <ComplementaryChallenge langKey={langKey} onProgress={onProgress} />}
           </div>
         </>
       )}

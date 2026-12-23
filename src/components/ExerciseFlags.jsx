@@ -35,12 +35,12 @@ export default function ExerciseFlags({ exercises = [] }) {
   };
 
   return <div className="teacher-block exercise-flags">
-    <h3>⚑ {t('flags.title')}</h3>
+    <h3>{t('flags.title')}</h3>
     <p className="field-help">{t('flags.lead')}</p>
 
     <div className="flag-chips" aria-label={t('flags.available')}>
       {flags.map(flag => <span key={flag.id} className="flag-chip" style={{ '--flag': flag.color }}>
-        <span aria-hidden="true">⚑</span>{labelOf(flag)}
+        <span aria-hidden="true" />{labelOf(flag)}
         {!flag.builtin && <button type="button" aria-label={t('flags.delete', { name: flag.name })} onClick={() => { if (window.confirm(t('flags.deleteConfirm', { name: flag.name }))) deleteFlag(flag.id); }}>×</button>}
       </span>)}
     </div>
@@ -50,7 +50,7 @@ export default function ExerciseFlags({ exercises = [] }) {
       <div className="flag-colors" role="radiogroup" aria-label={t('pdfo.color')}>
         {FLAG_COLORS.map(value => <button key={value} type="button" role="radio" aria-checked={color === value} aria-label={value} className={color === value ? 'is-active' : ''} style={{ background: value }} onClick={() => setColor(value)} />)}
       </div>
-      <button type="submit" className="btn btn-primary" disabled={!name.trim()}>{t('flags.create')}</button>
+      <button type="submit" className="btn btn-secondary" disabled={!name.trim()}>{t('flags.create')}</button>
     </form>
 
     <div className="flag-filter">
@@ -61,7 +61,7 @@ export default function ExerciseFlags({ exercises = [] }) {
     </div>
     <ul className="flag-list">
       {rows.map(({ item, own, auto, current }) => <li key={item.id} style={{ '--flag': flagById.get(current)?.color ?? '#94a3b8' }}>
-        <span className="flag-mark" aria-hidden="true">⚑</span>
+        <svg className="flag-mark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V4h12l-2.5 4.5L18 13H6" fill="currentColor" stroke="currentColor" strokeWidth="2" /></svg>
         <div className="flag-question">
           <MathText text={item.question} />
           <small>{item.custom ? t('slides.ownExercise') : t('flags.catalog')} · {item.difficulty}</small>
@@ -70,7 +70,7 @@ export default function ExerciseFlags({ exercises = [] }) {
           <span className="sr-only">{t('flags.assign')}</span>
           <select className="quiz-input" value={own ?? ''} onChange={event => setExerciseFlag(item.id, event.target.value)} aria-label={t('flags.assign')}>
             <option value="">{t('flags.auto', { name: auto ? labelOf(flagById.get(auto)) : '—' })}</option>
-            {flags.map(flag => <option key={flag.id} value={flag.id}>⚑ {labelOf(flag)}</option>)}
+            {flags.map(flag => <option key={flag.id} value={flag.id}>{labelOf(flag)}</option>)}
           </select>
         </label>
       </li>)}

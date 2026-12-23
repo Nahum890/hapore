@@ -6,7 +6,6 @@ import { createAIProvider } from '../ai/AIProvider.js';
 import { getTutorQuota, DAILY_TUTOR_LIMIT } from '../ai/tutorQuota.js';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
 import { translate } from '../i18n/messages.js';
-import { parseWidgetTags, widgetForMessage } from '../ai/chatTools.js';
 
 export const QUIZ_MIN_QUANTITY = 5;
 export const QUIZ_MAX_QUANTITY = 50;
@@ -411,7 +410,7 @@ export function useQuiz(flashcards, { onMoveToQuiz, onQuizAnswer, classConfig, i
   const askFreeQuestion = useCallback(async () => {
     const text = charlaText.trim();
     const image = charlaImage;
-    if ((!text && !image) || requestLock.current || tutorQuota.remaining <= 0) return;
+    if ((!text && !image) || requestLock.current) return;
     requestLock.current = true;
     const generation = generationRef.current;
     setBusy(true);
@@ -444,14 +443,10 @@ export function useQuiz(flashcards, { onMoveToQuiz, onQuizAnswer, classConfig, i
         response = { message: translate(language, 'quiz.fallbackError'), available: false, source: null };
       }
       if (generation !== generationRef.current) return;
-      // Herramientas del chat: la IA puede pedir una con [[simular …]] y, si
-      // no, se agrega la que corresponde a lo que pidió el estudiante
-      // (cuaderno, gráfico paso a paso, simulación 2D/3D, práctica…).
-      const tagged = parseWidgetTags(response.message, language);
-      const widget = response.widget
-        ?? tagged.widget
-        ?? (response.available !== false && !image ? widgetForMessage(displayText, charlaLog, language) : null);
-      const finalLog = [...nextLog, { role: 'tutor', text: tagged.text || response.message, source: response.source ?? null, reason: response.reason ?? null, available: response.available !== false, ...(widget ? { widget } : {}) }];
+      // La tarjeta (cuaderno, gráfico, simulación, práctica…) viene con la
+      // respuesta: así muestra los mismos datos y la misma cuenta que el texto.
+      const widget = response.widget ?? null;
+      const finalLog = [...nextLog, { role: 'tutor', text: response.message, source: response.source ?? null, reason: response.reason ?? null, available: response.available !== false, ...(widget ? { widget } : {}) }];
       setCharlaLog(finalLog);
       persistFreeConversation(finalLog.map(({ image: _drop, ...rest }) => rest));
       setTutorQuota(getTutorQuota());
@@ -462,7 +457,7 @@ export function useQuiz(flashcards, { onMoveToQuiz, onQuizAnswer, classConfig, i
         setBusy(false);
       }
     }
-  }, [charlaText, charlaImage, tutorQuota.remaining, charlaLog, persistFreeConversation, language]);
+  }, [charlaText, charlaImage, charlaLog, persistFreeConversation, language]);
 
   const newFreeConversation = useCallback(() => {
     if (requestLock.current) return;

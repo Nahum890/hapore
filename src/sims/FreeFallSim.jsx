@@ -1,112 +1,162 @@
-// Movimiento vertical en el vacío: tiro hacia arriba o caída libre desde una
-// torre, con marcas cada 0,5 s y gráficos y–t / v–t. Opción "con aire" para
-// comparar una pluma y una piedra (en el vacío caen juntas).
-import { useEffect, useMemo, useState } from 'react';
-import { Sim, Stage, Slider, Choice, PlayBar, Readouts, Graph, Verdict, Toggle, Arrow, useSimClock, useTx, num, INK, COLORS, VECTOR } from './SimKit.jsx';
+// Movimiento vertical: un mango y una hoja caen desde la misma altura, sin aire
+// o con aire. Las marcas muestran dónde estaba cada uno en los mismos instantes.
+import { useRef, useState } from 'react';
+import { Choice, niceStep, num, useTx } from './SimKit.jsx';
+import { LineChart, RunButtons, Scene, SimShell, StepSlider, Tag, Vector, useReport, useRun } from './RouteKit.jsx';
+import { C, Leaf, Mango, Person, Terere } from './art.jsx';
+import { GRAVEDADES, caida, caidaReading } from './physics/freefall.js';
 
-const G = 9.8;
-const GROUND = 300, TOP = 24;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const sceneHeight = w => clamp(Math.round(w * 0.95), 300, 390);
 
-export default function FreeFallSim() {
-  const tx = useTx();
-  const [mode, setMode] = useState('up');
-  const [h0, setH0] = useState(20);
-  const [v0, setV0] = useState(15);
-  const [air, setAir] = useState(false);
-  const launchV = mode === 'drop' ? 0 : v0;
-  const hMax = h0 + (launchV > 0 ? launchV * launchV / (2 * G) : 0);
-  const scaleTop = Math.max(25, Math.ceil(hMax / 5) * 5 + 5);
-  const sy = h => GROUND - (h / scaleTop) * (GROUND - TOP);
-  const tLand = (launchV + Math.sqrt(launchV * launchV + 2 * G * h0)) / G;
-  const clock = useSimClock({ maxTime: Math.max(tLand, air ? 8 : 0) });
-  const t = clock.time;
+/** Instantes de las marcas, iguales para los dos (a lo sumo 16 por cuerpo). */
+function ghostTimes(t, flight, delta) {
+  const count = Math.floor(Math.min(t, flight) / delta + 1e-9);
+  const skip = Math.max(1, Math.ceil(count / 16));
+  return Array.from({ length: Math.floor(count / skip) }, (_, index) => (index + 1) * skip * delta);
+}
 
-  const state = time => {
-    const tt = Math.min(time, tLand);
-    return { y: h0 + launchV * tt - 0.5 * G * tt * tt, v: time >= tLand ? 0 : launchV - G * tt };
+function Orchard({ w, h, altura, fall, t, air, tx }) {
+  const ground = h - 30;
+  const top = Math.max(altura, fall.mango.alturaMaxima, 2.5);
+  const s = (ground - 92) / top; // deja lugar para la copa arriba
+  const Y = meters => ground - meters * s;
+  const branch = Y(altura) - 24;
+  const trunk = w * 0.14;
+  const mangoX = w * 0.42, leafX = w * 0.62;
+  const delta = niceStep(fall.mango.tiempo, 6);
+  const crown = clamp(altura * s * 0.22, 20, 36);
+  const ruler = w - 38;
+  const step = niceStep(top, 5);
+  const marks = [];
+  for (let m = 0; m <= top + 1e-9; m += step) marks.push(Number(m.toFixed(6)));
+  const object = (body, x, draw, key) => {
+    const y = body.y(t), v = body.v(t);
+    const speed = y > 0 ? Math.abs(v) : 0;
+    const length = Math.min(56, speed * 4.5);
+    const dir = v > 0 ? -1 : 1;
+    const cy = Y(y) - 10;
+    return <g key={key}>
+      {ghostTimes(t, body.tiempo, delta).map(time => <circle key={time} cx={x} cy={Y(body.y(time)) - 10} r="3.5" fill={key === 'mango' ? C.tierra : C.verdeTexto} opacity=".55" />)}
+      {draw(x, cy)}
+      {length > 6 && <Vector x1={x + 17} y1={cy} x2={x + 17} y2={cy + dir * length} color={C.verdeTexto} width={3} head={8} />}
+      {speed > 0.05 && <Tag x={x + 24} y={cy + dir * (length / 2) + 4} anchor="start" color={C.verdeTexto} small>{num(speed, 1)}</Tag>}
+    </g>;
   };
-  // Pluma con resistencia del aire: velocidad límite de 1,2 m/s (integración simple).
-  const feather = useMemo(() => {
-    const points = [[0, h0]];
-    let y = h0, v = launchV, s = 0;
-    const dt = 0.01, k = G / (1.2 * 1.2);
-    while (y > 0 && s < 12) { const a = -G + (v < 0 ? k * v * v : -k * v * v); v += a * dt; y += v * dt; s += dt; points.push([s, Math.max(0, y)]); }
-    return points;
-  }, [h0, launchV]);
-  const featherY = time => { const index = Math.min(feather.length - 1, Math.round(time / 0.01)); return feather[index][1]; };
+  return <g>
+    <rect x="0" y={ground} width={w} height={h - ground} fill={C.tierra} />
+    <path d={`M${trunk - 9} ${ground}L${trunk - 4} ${branch}H${trunk + 5}L${trunk + 10} ${ground}Z`} fill={C.noche} />
+    <path d={`M${trunk} ${branch + 6}Q${w * 0.3} ${branch - 8} ${leafX + 14} ${branch}`} fill="none" stroke={C.noche} strokeWidth="6" strokeLinecap="round" />
+    <g fill={C.verde}>
+      <circle cx={trunk - crown * 0.55} cy={branch - crown * 0.1} r={crown} />
+      <circle cx={trunk + crown * 0.6} cy={branch - crown * 0.35} r={crown} />
+      <circle cx={trunk} cy={branch - crown * 0.85} r={crown * 1.05} />
+    </g>
+    <Mango x={trunk - crown * 0.4} y={branch + crown * 0.45} r={7} />
+    <Mango x={trunk + crown * 0.9} y={branch} r={7} />
+    <Person x={w * 0.8} y={ground} s={s} shirt={C.violeta} flip />
+    <Terere x={trunk + 26} y={ground} s={Math.max(s, 22)} />
+    <path d={`M${ruler} ${ground}V${Y(top)}`} stroke={C.noche} strokeWidth="2.5" />
+    {marks.map(m => <g key={m}>
+      <path d={`M${ruler - 6} ${Y(m)}H${ruler}`} stroke={C.noche} strokeWidth="2" />
+      <Tag x={ruler + 5} y={Y(m) + 4} anchor="start" small plain>{num(m)}</Tag>
+    </g>)}
+    <Tag x={ruler + 5} y={Y(top) - 14} anchor="start" small plain>m</Tag>
+    <path d={`M${trunk + 14} ${Y(altura)}H${ruler}`} stroke={C.azul} strokeWidth="1.5" strokeDasharray="5 5" />
+    <Tag x={ruler - 10} y={Y(altura) - 7} anchor="end" color={C.azulTexto}>h = {num(altura, 1)} m</Tag>
+    {object(fall.mango, mangoX, (x, y) => <Mango x={x} y={y} r={10} />, 'mango')}
+    {object(fall.hoja, leafX, (x, y) => <Leaf x={x} y={y} r={13} angle={air ? Math.sin(t * 5) * 22 : -12} />, 'hoja')}
+    <Tag x={mangoX} y={ground + 19} color={C.crema} plain>{tx('mango', 'mango')}</Tag>
+    <Tag x={leafX} y={ground + 19} color={C.crema} plain>{tx('hoja', 'hogue')}</Tag>
+  </g>;
+}
 
-  const now = state(t);
-  const samples = useMemo(() => Array.from({ length: 121 }, (_, index) => {
-    const time = (index / 120) * tLand; const s = state(time); return [time, s.y, s.v];
-  }), [tLand, h0, launchV]);
-  const shown = samples.filter(point => point[0] <= t + 1e-9);
-  const strobe = []; for (let s = 0; s <= Math.min(t, tLand) + 1e-9; s += 0.5) strobe.push({ s, ...state(s) });
+export default function FreeFallSim({ mode, onReading, simple = true }) {
+  const tx = useTx();
+  // Fuera del recorrido (tema de caída y tiro vertical) el lanzamiento hacia
+  // arriba queda a la vista y con más altura y rapidez.
+  const libre = mode !== 'drop';
+  const [altura, setAltura] = useState(5);
+  const [air, setAir] = useState(false);
+  const [v0, setV0] = useState(0);
+  const [place, setPlace] = useState('tierra');
+  const moon = place === 'luna';
+  const aire = air && !moon;
+  const g = GRAVEDADES[place];
+  const fall = caida({ altura, v0, aire, g });
+  const duration = Math.max(fall.mango.tiempo, fall.hoja.tiempo);
+  const playback = Math.min(duration, 10);
+  const report = useReport(onReading);
+  const reported = useRef(false);
+  // La lectura es la del mango: se avisa apenas llega, sin esperar a la hoja.
+  const tell = () => { if (!reported.current) { reported.current = true; report(caidaReading(fall)); } };
+  const run = useRun({ duration, playback, onTick: time => { if (time >= fall.mango.tiempo) tell(); }, onFinish: tell, onReset: report.clear });
+  const start = () => { reported.current = false; run.start(); };
+  const t = run.time;
+  const change = setter => value => { setter(value); run.reset(); };
+  const { mango, hoja } = fall;
+  const landed = run.done || (run.phase !== 'idle' && t >= mango.tiempo);
 
-  const change = setter => value => { setter(value); clock.reset(); };
-  useEffect(() => { clock.reset(); }, [air]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sentence = run.done
+    ? aire
+      ? tx(`Con aire: el mango llegó en ${num(mango.tiempo)} s y la hoja en ${num(hoja.tiempo)} s.`, `Aire reheve: mango og̃uahẽ ${num(mango.tiempo)} s-pe ha hogue ${num(hoja.tiempo)} s-pe.`)
+      : v0 > 0
+        ? tx(`Subieron hasta ${num(mango.alturaMaxima)} m y llegaron juntos a los ${num(mango.tiempo)} s.`, `Ojupi ${num(mango.alturaMaxima)} m peve ha og̃uahẽ oñondive ${num(mango.tiempo)} s-pe.`)
+        : tx(`Llegaron juntos: los dos tardaron ${num(mango.tiempo)} s.`, `Og̃uahẽ oñondive: mokõive oipuru ${num(mango.tiempo)} s.`)
+    : run.phase === 'idle'
+      ? v0 > 0
+        ? tx('Tirá los dos hacia arriba con la misma velocidad.', 'Emombo mokõivéva yvate gotyo peteĩchagua velocidad reheve.')
+        : tx('Soltá el mango y la hoja desde la misma altura.', 'Eheja mango ha hogue peteĩchagua yvatekue-gui.')
+      : landed
+        ? tx(`El mango ya llegó, en ${num(mango.tiempo)} s. La hoja sigue bajando.`, `Mango og̃uahẽma, ${num(mango.tiempo)} s-pe. Hogue oguejy gueteri.`)
+        : tx('Mirá las marcas: son los mismos instantes para los dos.', 'Ehecha marca-kuéra: peteĩchagua tiempo mokõivévape g̃uarã.');
 
-  const towerTop = sy(h0);
-  const ballX = 300;
+  // Cada línea termina cuando ese cuerpo toca el suelo: el golpe ya no es parte de la caída.
+  const samples = body => Array.from({ length: 61 }, (_, index) => (index / 60) * body.tiempo).map(time => [time, body.y(time), body.v(time)]);
+  const series = [samples(mango), samples(hoja)];
+  const chart = column => [
+    { points: series[0].map(p => [p[0], p[column]]), color: C.tierra, label: tx('mango', 'mango') },
+    { points: series[1].map(p => [p[0], p[column]]), color: C.verdeTexto, label: tx('hoja', 'hogue') },
+  ];
+  const speed = t > 0 && t < mango.tiempo ? Math.abs(mango.v(t)) : run.phase === 'idle' ? v0 : mango.velocidadFinal;
 
-  return <Sim
-    title={tx('Movimiento vertical en el vacío', 'Movimiento vertical vacío-pe')}
-    subtitle={tx('La gravedad cambia la velocidad 9,8 m/s cada segundo. Arriba, en la altura máxima, v = 0.', 'Gravedad omoambue velocidad 9,8 m/s káda segundo. Yvatevehápe, v = 0.')}
-    actions={<Choice options={[{ id: 'up', label: tx('Tiro hacia arriba', 'Yvate gotyo') }, { id: 'drop', label: tx('Caída libre', 'Caída libre') }]} value={mode} onChange={change(setMode)} />}
+  const vertical = <StepSlider label={tx('Tirar hacia arriba a', 'Emombo yvate gotyo')} value={v0} min={0} max={libre ? 30 : 15} step={1} unit="m/s" onChange={change(setV0)} />;
+
+  return <SimShell
+    simple={simple}
+    label={tx('Caída de un mango y una hoja', 'Mango ha hogue ho’a')}
+    scene={<Scene height={sceneHeight} label={run.phase === 'idle'
+      ? tx(`Un mango y una hoja a ${num(altura, 1)} m de altura, ${aire ? 'con aire' : 'sin aire'}.`, `Mango ha hogue ${num(altura, 1)} m yvate, ${aire ? 'aire reheve' : 'aire’ỹre'}.`)
+      : tx(`Mango a ${num(mango.y(t), 1)} m y hoja a ${num(hoja.y(t), 1)} m del piso.`, `Mango ${num(mango.y(t), 1)} m ha hogue ${num(hoja.y(t), 1)} m yvy ári.`)}>
+      {({ w, h }) => <Orchard w={w} h={h} altura={altura} fall={fall} t={t} air={aire} tx={tx} />}
+    </Scene>}
+    sentence={sentence}
+    facts={[
+      { label: tx('Tiempo', 'Tiempo'), value: num(t, run.done ? 2 : 1), unit: 's' },
+      { label: tx('Altura del mango', 'Mango yvatekue'), value: num(mango.y(t), 1), unit: 'm' },
+      { label: landed ? tx('Rapidez al llegar', 'Og̃uahẽvo pya’ekue') : tx('Rapidez del mango', 'Mango pya’ekue'), value: num(speed, 1), unit: 'm/s' },
+    ]}
+    actions={<RunButtons run={run} onStart={start} label={v0 > 0 ? tx('Tirar', 'Emombo') : tx('Soltar', 'Eheja')} />}
     controls={<>
-      <PlayBar running={clock.running} onToggle={clock.toggle} onReset={clock.reset} time={t} />
-      <Slider label={tx('Altura de la torre', 'Torre yvatekue')} value={h0} min={0} max={60} step={5} unit="m" onChange={change(setH0)} />
-      {mode === 'up' && <Slider label={tx('Velocidad inicial (hacia arriba)', 'Velocidad inicial (yvate gotyo)')} value={v0} min={2} max={30} step={1} unit="m/s" onChange={change(setV0)} />}
-      <Toggle label={tx('Comparar con una pluma (con aire)', 'Ñambojoja pluma ndive (aire reheve)')} checked={air} onChange={setAir} />
+      <StepSlider label={tx('Altura', 'Yvatekue')} value={altura} min={1} max={libre ? 30 : 20} step={0.1} unit="m" onChange={change(setAltura)} />
+      {libre && vertical}
+      <Choice label={tx('¿Hay aire?', '¿Oĩ aire?')} value={aire ? 'con' : 'sin'} onChange={value => { setAir(value === 'con'); run.reset(); }}
+        options={moon ? [{ id: 'sin', label: tx('Sin aire (Luna)', 'Aire’ỹre (Jasy)') }] : [{ id: 'sin', label: tx('Sin aire', 'Aire’ỹre') }, { id: 'con', label: tx('Con aire', 'Aire reheve') }]} />
     </>}
-    readouts={<>
-      <Readouts items={[
-        { label: tx('Altura', 'Yvatekue'), value: now.y, unit: 'm', tone: 'blue' },
-        { label: tx('Velocidad', 'Velocidad'), value: now.v, unit: 'm/s', tone: 'green' },
-        { label: tx('Altura máx.', 'Altura máx.'), value: hMax, unit: 'm', tone: 'amber' },
-        { label: tx('Llega al suelo', 'Og̃uahẽ yvýpe'), value: tLand, unit: 's', tone: 'red' },
-      ]} />
-      {mode === 'up' && h0 + launchV * t - 0.5 * G * t * t >= hMax - 0.05 && t > 0 && t < tLand && <Verdict tone="good">{tx('¡Altura máxima! Acá la velocidad vale cero.', '¡Altura máxima! Ko’ápe velocidad ha’e cero.')}</Verdict>}
-      {air && <Verdict tone="info">{tx('Con aire, la pluma llega a una velocidad límite y tarda mucho más. En el vacío caerían juntas.', 'Aire reheve, pluma og̃uahẽ velocidad límite-pe ha oipuru hetave tiempo. Vacío-pe ho’áta oñondive.')}</Verdict>}
+    advanced={<>
+      {!libre && vertical}
+      <Choice label={tx('¿Dónde?', '¿Moõpa?')} value={place} onChange={change(setPlace)}
+        options={[{ id: 'tierra', label: tx('Tierra (g = 9,8)', 'Yvy (g = 9,8)') }, { id: 'luna', label: tx('Luna (g = 1,62)', 'Jasy (g = 1,62)') }]} />
     </>}
+    sums={aire
+      ? <p>{tx('Con aire no alcanza una cuenta corta: la resistencia cambia con la velocidad.', 'Aire reheve ndaha’éi cuenta mbyky: resistencia iñambue velocidad ndive.')}</p>
+      : v0 > 0
+        ? <><p><b>h_máx = h + v₀² ÷ (2·g)</b></p><p>{num(altura, 1)} + {num(v0)}² ÷ (2 · {num(g)}) = {num(mango.alturaMaxima)} m</p><p><b>v_final = √(v₀² + 2·g·h)</b> = {num(mango.velocidadFinal)} m/s</p></>
+        : <><p><b>t = √(2·h ÷ g)</b></p><p>t = √(2 · {num(altura, 1)} ÷ {num(g)}) = {num(mango.tiempo)} s</p><p><b>v = g·t</b> = {num(mango.velocidadFinal)} m/s</p></>}
     graphs={<>
-      <Graph title={tx('Altura en el tiempo (y–t)', 'Yvatekue tiempo-pe (y–t)')} xLabel="t (s)" yLabel="y (m)" xMax={Math.max(tLand, 0.5)} yMin={0} series={[{ points: shown.map(p => [p[0], p[1]]), color: COLORS.blue }]} marker={[t, now.y]} />
-      <Graph title={tx('Velocidad en el tiempo (v–t)', 'Velocidad tiempo-pe (v–t)')} xLabel="t (s)" yLabel="v (m/s)" xMax={Math.max(tLand, 0.5)} series={[{ points: shown.map(p => [p[0], p[2]]), color: COLORS.green }]} marker={[t, now.v]} markerColor={COLORS.green} />
+      <LineChart title={tx('Altura y tiempo', 'Yvatekue ha tiempo')} xLabel="t (s)" yLabel="y (m)" xMax={duration} yMax={mango.alturaMaxima * 1.1} series={chart(1)} upTo={t} marker={[[t, mango.y(t), C.tierra], [t, hoja.y(t), C.verdeTexto]]} />
+      <LineChart title={tx('Velocidad y tiempo (positivo: hacia arriba)', 'Velocidad ha tiempo (positivo: yvate)')} xLabel="t (s)" yLabel="v (m/s)" xMax={duration} yMin={-mango.velocidadFinal * 1.1} yMax={Math.max(v0, 1) * 1.1} series={chart(2)} upTo={t} />
     </>}
-    footer={tx('Signo: positivo hacia arriba. La pendiente del gráfico v–t es −9,8 m/s² todo el tiempo.', 'Signo: positivo yvate gotyo. Gráfico v–t pendiente ha’e −9,8 m/s² akóinte.')}
-  >
-    <Stage width={640} height={340} label={tx('Torre y pelota', 'Torre ha pelota')}>
-      <rect x="0" y="0" width="640" height={GROUND} fill="#e6f3fa" />
-      <rect x="0" y={GROUND} width="640" height="10" fill={COLORS.grass} />
-      <rect x="0" y={GROUND + 10} width="640" height="30" fill={COLORS.earth} />
-      {/* Regla de alturas */}
-      {Array.from({ length: Math.floor(scaleTop / 5) + 1 }, (_, index) => index * 5).map(h => <g key={h}>
-        <line x1="34" y1={sy(h)} x2={h % 10 === 0 ? 46 : 42} y2={sy(h)} stroke={INK} strokeWidth="1.2" />
-        {h % 10 === 0 && <text x="30" y={sy(h) + 4} textAnchor="end" className="sim-tick">{h}</text>}
-      </g>)}
-      <line x1="46" y1={sy(0)} x2="46" y2={sy(scaleTop)} stroke={INK} strokeWidth="1.2" />
-      <text x="50" y={TOP - 6} className="sim-tick sim-tick-unit">y (m)</text>
-      {/* Torre */}
-      {h0 > 0 && <g>
-        <rect x={ballX - 70} y={towerTop} width="60" height={GROUND - towerTop} fill="#e2d6c3" stroke={INK} strokeWidth="2" />
-        {Array.from({ length: Math.floor((GROUND - towerTop) / 26) }, (_, row) => <g key={row}>{[0, 1].map(col => <rect key={col} x={ballX - 62 + col * 26} y={towerTop + 10 + row * 26} width="16" height="12" rx="2" fill="#bfe3f2" stroke={INK} strokeWidth="1" />)}</g>)}
-        <rect x={ballX - 74} y={towerTop - 4} width="68" height="6" fill={INK} />
-      </g>}
-      {/* Altura máxima */}
-      {mode === 'up' && <g>
-        <line x1={ballX - 30} y1={sy(hMax)} x2={ballX + 120} y2={sy(hMax)} stroke={COLORS.amber} strokeWidth="1.6" strokeDasharray="6 5" />
-        <text x={ballX + 124} y={sy(hMax) + 4} className="sim-label sim-label-small" fill="#92400e">H_máx = {num(hMax)} m</text>
-      </g>}
-      {/* Estroboscopio */}
-      {strobe.map(item => <circle key={item.s} cx={ballX} cy={sy(item.y) - 9} r="8" fill={COLORS.amber} opacity=".28" />)}
-      {/* Pluma */}
-      {air && <g transform={`translate(${ballX + 70} ${sy(featherY(t)) - 12})`}>
-        <path d="M0 12 C -6 2 -2 -10 8 -14 C 6 -4 6 4 0 12 Z" fill="#fff" stroke={INK} strokeWidth="1.5" />
-        <path d="M0 12 L6 -8" stroke={INK} strokeWidth="1" />
-      </g>}
-      {/* Pelota y vector velocidad */}
-      <circle cx={ballX} cy={sy(now.y) - 9} r="9" fill={COLORS.amber} stroke={INK} strokeWidth="2.2" />
-      {Math.abs(now.v) > 0.3 && <Arrow x1={ballX + 16} y1={sy(now.y) - 9} x2={ballX + 16} y2={sy(now.y) - 9 - now.v * 3} color={VECTOR.v} label="v" />}
-      <Arrow x1={ballX - 18} y1={sy(now.y) - 9} x2={ballX - 18} y2={sy(now.y) + 19} color={VECTOR.accel} label="g" labelDx={-14} labelDy={6} width={2.4} />
-    </Stage>
-  </Sim>;
+    note={tx('El mango y la hoja están dibujados más grandes. Sin aire, la masa no cambia el tiempo de caída.', 'Mango ha hogue ojedibuha tuichave. Aire’ỹre, masa ndomoambuéi ho’a tiempo.')}
+  />;
 }

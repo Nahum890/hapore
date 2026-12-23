@@ -1,16 +1,14 @@
 {
   "greetings": {
     "jopara": [
-      "¡Mba'éichapa! PyFis IA-pe jahechami movimiento parabólico de forma sencilla, paso a paso.",
-      "¡Mba'éichapa! Ko'ápe ñañepyrũta a entender la trayectoria parabólica con ejemplos claros.",
-      "¡Maitei! Ani rekyhyje rejavýgui: cada ejercicio reheve jaaprende porãve.",
-      "¡Jaha! Eñepractica con un dron, básquetbol térã paredón; eiporavo pe situación reipotáva."
+      "¡Mba'éichapa! Eporandu chéve mba'e Física-gua reikuaaséva, térã ehai peteĩ problema umi dato reheve ha jaresolve paso a paso.",
+      "¡Maitei! Roipytyvõkuaa Física-pe: ikatu amyesakã peteĩ tema, aresolve peteĩ problema térã ahecha nde resultado. ¿Mba'épepa reime?",
+      "¡Maitei! Ani rekyhyje rejavýgui: ápe ikatu rejavy ha reñeha'ã jey. ¿Mba'e tema-pa rehecháta ko'ág̃a?"
     ],
     "es": [
-      "¡Hola! Bienvenido/a a PyFis IA. Vamos a ver movimiento parabólico sin miedo a equivocarnos.",
-      "¡Hola! Acá empezamos a trabajar con trayectorias parabólicas.",
-      "¡Qué bueno verte! Cada ejercicio que resolvamos nos ayuda a entender mejor.",
-      "¡Vamos! Podés practicar con el dron, el básquetbol o la pelota sobre el paredón: elegí la situación que quieras."
+      "¡Hola! Preguntame lo que quieras de Física, o escribime un problema con sus datos y lo resolvemos paso a paso.",
+      "¡Hola! Te ayudo con Física: puedo explicarte un tema, resolver un problema o revisar tu resultado. ¿En qué andás?",
+      "¡Hola! Acá podés equivocarte sin problema y volver a probar. ¿Qué tema estás viendo?"
     ]
   },
   "sectionGreetings": {
@@ -165,11 +163,11 @@
     { "search": "que es movimiento parabolico definicion trayectoria parabola", "jopara": "Pe movimiento parabólico combina avance horizontal constante ha caída acelerada por gravedad. Upéicha se forma una trayectoria con forma de parábola.", "es": "El movimiento parabólico combina un avance horizontal constante con una caída acelerada por la gravedad. El resultado es una trayectoria en forma de parábola." },
     { "search": "componente horizontal vertical vx vy velocidad se divide", "jopara": "Pe velocidad inicial oñemboja'o en dos componentes: vx = v0 * cos(ángulo) para el eje horizontal, ha v0y = v0 * sen(ángulo) para el vertical.", "es": "La velocidad inicial se separa en dos partes: vx = v0 * cos(ángulo) para lo horizontal, y v0y = v0 * sen(ángulo) para lo vertical." },
     { "search": "gravedad cae rapido baja ho a por que cae", "jopara": "La gravedad omba'apo siempre hacia abajo en el eje vertical, con g ≈ 9,8 m/s² (térã 10 m/s² aula-pe). Upéva omboguejy el proyectil ha curva su trayectoria.", "es": "La gravedad actúa siempre hacia abajo con g ≈ 9,8 m/s² (o 10 m/s² en el aula). Eso hace que el proyectil baje y su trayectoria se curve." },
-    { "search": "tiempo de vuelo cuanto dura mboy tiempo aire", "jopara": "Pe tiempo de vuelo se calcula T = (2 * v0y) / g cuando sale y cae al mismo nivel. Si aumenta el impulso hacia arriba, hetave segundo opyta el aire-pe.", "es": "El tiempo de vuelo es T = (2 * v0y) / g: cuanto mayor es el impulso hacia arriba, más segundos permanece en el aire." },
-    { "search": "alcance horizontal distancia mombyry lejos llega cuanto avanza", "jopara": "Pe alcance horizontal, para salida y llegada al mismo nivel, es R = (v0² * sen(2 * ángulo)) / g. Odepende de la velocidad inicial ha del ángulo de lanzamiento.", "es": "El alcance es R = (v0² * sen(2 * ángulo)) / g: depende de la velocidad al cuadrado y del ángulo de lanzamiento." },
-    { "search": "angulo optimo mejor iporave 45 grados mayor alcance", "jopara": "Sin resistencia del aire y con salida y llegada al mismo nivel, el ángulo de 45° ome'ẽ el mayor alcance, porque sen(90°) = 1.", "es": "Sin resistencia del aire, el ángulo de 45° da el mayor alcance posible, porque sen(2 * 45°) = sen(90°) = 1." },
-    { "search": "altura maxima punto mas alto cuspide yvate og̃uahe", "jopara": "Pe altura máxima Hmax = (v0² * sen²(ángulo)) / (2 * g) se alcanza cuando vy = 0; ese punto está a la mitad del vuelo si sale y cae al mismo nivel.", "es": "La altura máxima Hmax = (v0² * sen²(ángulo)) / (2 * g) ocurre en el punto donde vy = 0, a la mitad del tiempo de vuelo." },
-    { "search": "30 60 mismo alcance angulos complementarios iguales", "jopara": "30° ha 60° suman 90°, por eso son complementarios. Como sen(2*30°) = sen(2*60°), los dos tiros llegan a la misma distancia si parten y caen al mismo nivel.", "es": "30° y 60° suman 90°: son ángulos complementarios. Como sen(2*30°) = sen(2*60°), ambos llegan a la misma distancia." },
+    { "search": "tiempo de vuelo cuanto dura mboy tiempo aire", "jopara": "Pe tiempo de vuelo se calcula T = (2 * v0y) / g cuando sale y cae al mismo nivel. Tuichavéramo velocidad yvate gotyo, hetave segundo opyta el aire-pe.", "es": "El tiempo de vuelo es T = (2 * v0y) / g: cuanto mayor es la velocidad hacia arriba, más segundos permanece en el aire. Vale si sale y llega a la misma altura." },
+    { "search": "alcance horizontal distancia mombyry lejos llega cuanto avanza", "jopara": "Pe alcance horizontal, para salida y llegada al mismo nivel, es R = (v0² * sen(2 * ángulo)) / g. Odepende de la velocidad inicial ha del ángulo de lanzamiento.", "es": "El alcance es R = (v0² * sen(2 * ángulo)) / g, si sale y llega a la misma altura: depende de la velocidad al cuadrado y del ángulo de lanzamiento." },
+    { "search": "angulo optimo mejor iporave 45 grados mayor alcance", "jopara": "Sin resistencia del aire y con salida y llegada al mismo nivel, el ángulo de 45° ome'ẽ el mayor alcance, porque sen(90°) = 1.", "es": "Sin resistencia del aire, y si sale y llega a la misma altura, el ángulo de 45° da el mayor alcance posible, porque sen(2 * 45°) = sen(90°) = 1." },
+    { "search": "altura maxima punto mas alto cuspide yvate og̃uahe", "jopara": "Pe altura máxima Hmax = (v0² * sen²(ángulo)) / (2 * g) se alcanza cuando vy = 0; ese punto está a la mitad del vuelo si sale y cae al mismo nivel.", "es": "La altura máxima Hmax = (v0² * sen²(ángulo)) / (2 * g) se cuenta desde donde sale y ocurre cuando vy = 0, a la mitad del vuelo si llega a la misma altura de la que salió." },
+    { "search": "30 60 mismo alcance angulos complementarios iguales", "jopara": "30° ha 60° suman 90°, por eso son complementarios. Como sen(2*30°) = sen(2*60°), los dos tiros llegan a la misma distancia si parten y caen al mismo nivel.", "es": "30° y 60° suman 90°: son ángulos complementarios. Como sen(2*30°) = sen(2*60°), los dos llegan a la misma distancia si salen y caen a la misma altura." },
     { "search": "resistencia del aire ideal supuestos modelo real", "jopara": "Pe modelo que usamos ha'e ideal: no considera resistencia del aire ni rebotes. Péicha ikatu ñaaprende primero la física base antes de mirar casos más complejos.", "es": "El modelo que usamos acá es ideal: no considera la resistencia del aire ni rebotes. Sirve para aprender la física de base antes de casos más complejos." }
   ]
 }

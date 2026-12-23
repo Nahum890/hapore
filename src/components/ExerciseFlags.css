@@ -3,26 +3,26 @@
 .flag-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .flag-chip {
   display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.65rem; border-radius: 999px;
-  background: color-mix(in srgb, var(--flag) 12%, #fff); border: 1px solid color-mix(in srgb, var(--flag) 40%, #fff);
-  color: color-mix(in srgb, var(--flag) 75%, #0f172a); font-weight: 700; font-size: 0.82rem;
+  background: color-mix(in srgb, var(--flag) 14%, var(--pf-papel, #fff)); border: 1px solid color-mix(in srgb, var(--flag) 45%, var(--pf-papel, #fff));
+  color: var(--pf-tinta, #15233f); font-weight: 700; font-size: 15px;
 }
-.flag-chip > span { color: var(--flag); }
+.flag-chip > span { width: 10px; height: 10px; border-radius: 2px; background: var(--flag); }
 .flag-chip button { border: 0; background: transparent; cursor: pointer; font-size: 1rem; line-height: 1; color: inherit; padding: 0 0 0 0.15rem; opacity: 0.7; }
 .flag-chip button:hover { opacity: 1; }
-.flag-create { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; padding: 0.7rem; border: 1px dashed #cbd5e1; border-radius: 0.8rem; }
-.flag-create label, .flag-filter label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; font-weight: 600; color: #334155; flex: 1 1 200px; }
+.flag-create { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; padding: 0.7rem; border: 1px dashed var(--pf-borde-fuerte, #8c8269); border-radius: 10px; }
+.flag-create label, .flag-filter label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 15px; font-weight: 700; color: var(--pf-tinta, #15233f); flex: 1 1 200px; }
 .flag-colors { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.flag-colors button { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; cursor: pointer; }
-.flag-colors button.is-active { box-shadow: 0 0 0 2px #0f172a; transform: scale(1.1); }
+.flag-colors button { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--pf-fondo, #fff); box-shadow: 0 0 0 1px var(--pf-borde-fuerte, #8c8269); cursor: pointer; }
+.flag-colors button.is-active { box-shadow: 0 0 0 3px var(--pf-tinta, #15233f); }
 .flag-filter { max-width: 320px; }
 .flag-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; max-height: 520px; overflow: auto; }
 .flag-list li {
   display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(150px, 220px); gap: 0.6rem; align-items: center;
-  padding: 0.55rem 0.7rem; border: 1px solid #e2e8f0; border-left: 4px solid var(--flag); border-radius: 0.65rem; background: #fff;
+  padding: 10px 12px; border: 1px solid var(--pf-borde, #e4dac4); border-left: 6px solid var(--flag); border-radius: 8px; background: var(--pf-papel, #fff);
 }
 .flag-mark { color: var(--flag); font-size: 1.15rem; }
-.flag-question { min-width: 0; font-size: 0.88rem; line-height: 1.4; }
-.flag-question small { display: block; color: #64748b; margin-top: 0.15rem; }
+.flag-question { min-width: 0; font-size: 16px; line-height: 1.4; }
+.flag-question small { display: block; color: var(--pf-texto-2, #4a566e); margin-top: 2px; font-size: 14px; }
 .dash-flag { margin-right: 0.35rem; }
 @media (max-width: 600px) {
   .flag-list li { grid-template-columns: auto minmax(0, 1fr); }

@@ -7,11 +7,11 @@ Con Supabase:
 - **Cuentas en la nube**: el usuario y la contraseña sirven en cualquier dispositivo. El nombre de usuario es único entre todos los dispositivos. Una contraseña cambiada en un dispositivo deja de valer en los demás. Para poder entrar sin internet, cada dispositivo guarda una copia local (solo el hash PBKDF2 de la clave).
 
 - El docente crea una clase con un código de 6 caracteres. Elige las situaciones, las tarjetas que va a compartir (incluidas las que creó) y sus ejercicios propios.
-- El alumno escribe el código y toca **Descargar clase**. Necesita internet solo esa vez; después resuelve y repasa sin conexión.
-- El avance del alumno (XP, nivel, ejercicios correctos, tarjetas dominadas, confianza) se guarda en su dispositivo y se sube solo cuando hay internet.
-- El docente ve la lista de sus alumnos con su avance y sus datos de contacto en **Aula → Compartir clase → Tus clases y alumnos**. El alumno ve el teléfono y el correo de su docente en **Mi clase**.
+- El alumno escribe el código y toca **Unirme a la clase**. Necesita internet solo esa vez; después resuelve y repasa sin conexión.
+- El avance del alumno (intentos y aciertos por tema, tarjetas dominadas y tipo de error que se repite) se guarda en su dispositivo y se sube solo cuando hay internet. Los puntos, el nivel y la confianza no se envían.
+- El docente ve la lista de sus alumnos con su avance y sus datos de contacto en **Mi grupo → Estudiantes**. El alumno ve el teléfono y el correo de su docente en **Mi clase**.
 - **Mensajes**: chat grupal de la clase y chats privados alumno ↔ docente y alumno ↔ alumno de la misma clase. El docente además puede enviar imágenes, clases de «Mis clases» (el alumno toca **Abrir clase**) y actividades (el alumno toca **Resolver actividad** y el resultado suma a su avance). Los últimos mensajes quedan guardados para leerlos sin conexión; para enviar hace falta internet.
-- **Reuniones**: en **Aula → Programar reunión**, el docente elige un grupo, fecha y hora, y pega un enlace creado en Google Meet. Cada integrante lo ve en el icono de avisos junto a los ajustes.
+- **Reuniones**: en **Crear → Reunión**, el docente elige un grupo, fecha y hora, y pega un enlace creado en Google Meet. Cada integrante lo ve en la campana de avisos.
 
 ## Configuración (una sola vez, unos 10 minutos)
 

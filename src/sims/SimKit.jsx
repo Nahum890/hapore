@@ -1,17 +1,18 @@
 // Kit común de los simuladores de PyFis: escena, controles, lecturas y
-// gráficos con la misma estética (hoja cuadriculada, trazo de tinta, paleta
-// de la app). Cada simulador solo describe su física y su dibujo.
+// gráficos con la misma estética (cielo crema plano, tierra colorada y la
+// paleta de la app, ver ui/pyfis.css). Cada simulador solo describe su física
+// y su dibujo. Los 13 del recorrido usan además RouteKit.jsx.
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
 import './sims.css';
 
-export const INK = '#1b2a41';
+export const INK = '#15233F';
 export const COLORS = {
-  blue: '#1d5bd8', sky: '#2f80c1', red: '#e11d48', earth: '#c8552f', amber: '#f59e0b', sun: '#eba431',
-  green: '#0e7c66', violet: '#7047eb', grass: '#6aa66f', paper: '#fbfcfe', water: '#3b9ad9', muted: '#64748b',
+  blue: '#2F6FD1', sky: '#2459AD', red: '#B5430F', earth: '#B5430F', amber: '#E8A93A', sun: '#FFD166',
+  green: '#1E6B41', violet: '#6B4FC8', grass: '#3BA56A', paper: '#FBF8F1', water: '#2BA7B0', muted: '#657089',
 };
-// Colores fijos de los vectores físicos (ver docs/ESTETICA_PYFIS_IA.txt).
-export const VECTOR = { v: '#0e7c66', vx: '#e4572e', vy: '#2f80c1', force: '#e11d48', accel: '#7047eb' };
+// Colores fijos de los vectores físicos (la paleta del rediseño).
+export const VECTOR = { v: '#1E6B41', vx: '#B5430F', vy: '#2459AD', force: '#B5430F', accel: '#6B4FC8' };
 
 /** Elige el texto del idioma activo: tx('Velocidad', 'Velocidad'). */
 export function useTx() {
@@ -25,7 +26,9 @@ const formatter = digits => {
   if (!FORMATTERS.has(digits)) FORMATTERS.set(digits, new Intl.NumberFormat('es-PY', { maximumFractionDigits: digits }));
   return FORMATTERS.get(digits);
 };
-const spaced = (value, digits) => formatter(digits).formatToParts(value).map(part => (part.type === 'group' ? ' ' : part.value)).join('');
+// Signo menos tipográfico, y nada de «-0» cuando el número se redondea a cero.
+const spaced = (value, digits) => formatter(digits).formatToParts(value).map(part => (part.type === 'group' ? ' ' : part.value)).join('')
+  .replace(/^-(?=0(,0*)?$)/, '').replace(/^-/, '−');
 export function num(value, digits = 2) {
   if (!Number.isFinite(value)) return '—';
   if (Math.abs(value) < 1e-9) value = 0; // evita "−0" en ejes y lecturas
@@ -97,17 +100,10 @@ export function Sim({ title, subtitle, children, controls, readouts, graphs, foo
   </section>;
 }
 
-/** Escena SVG con hoja cuadriculada de fondo. */
+/** Escena SVG con fondo crema plano (`grid={false}` la deja sin fondo). */
 export function Stage({ width = 640, height = 360, children, grid = true, label, className = '' }) {
-  const id = useId().replace(/:/g, '');
   return <svg className={`sim-svg ${className}`} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
-    {grid && <>
-      <defs>
-        <pattern id={`g${id}`} width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(29,91,216,.07)" strokeWidth="1" /></pattern>
-      </defs>
-      <rect width={width} height={height} fill={COLORS.paper} />
-      <rect width={width} height={height} fill={`url(#g${id})`} />
-    </>}
+    {grid && <rect width={width} height={height} fill={COLORS.paper} />}
     {children}
   </svg>;
 }
@@ -217,8 +213,8 @@ export function Ruler({ x, y, length, from = 0, to = 100, step = 10, unit = 'm',
   const ticks = Array.from({ length: count + 1 }, (_, index) => from + index * step);
   return <g className="sim-ruler">
     {vertical
-      ? <rect x={x - 14} y={y - length} width="14" height={length} rx="3" fill="#fff7e0" stroke={INK} strokeWidth="1.2" />
-      : <rect x={x} y={y} width={length} height="14" rx="3" fill="#fff7e0" stroke={INK} strokeWidth="1.2" />}
+      ? <rect x={x - 14} y={y - length} width="14" height={length} rx="3" fill="#FFF3D6" stroke={INK} strokeWidth="1.2" />
+      : <rect x={x} y={y} width={length} height="14" rx="3" fill="#FFF3D6" stroke={INK} strokeWidth="1.2" />}
     {ticks.map((value, index) => {
       const pos = (index / count) * length;
       const major = index % 2 === 0 || count <= 6;
@@ -232,7 +228,7 @@ export function Ruler({ x, y, length, from = 0, to = 100, step = 10, unit = 'm',
 
 /* ---------- Gráficos ---------- */
 
-function niceStep(range, target = 5) {
+export function niceStep(range, target = 5) {
   const raw = range / target;
   const power = 10 ** Math.floor(Math.log10(raw || 1));
   const n = raw / power;
@@ -240,8 +236,8 @@ function niceStep(range, target = 5) {
 }
 
 /**
- * Gráfico de líneas en hoja cuadriculada. series: [{ points: [[x,y]], color,
- * label, dashed }]. marker: [x,y] punto actual. Ejes con unidades.
+ * Gráfico de líneas. series: [{ points: [[x,y]], color, label, dashed }].
+ * marker: [x,y] punto actual. Ejes con unidades.
  */
 export function Graph({ title, series, xLabel, yLabel, xMin = 0, xMax, yMin, yMax, marker, markerColor = COLORS.red, height = 170, area = false }) {
   const W = 420, H = height, L = 46, R = 14, T = 16, B = 30;
@@ -262,9 +258,9 @@ export function Graph({ title, series, xLabel, yLabel, xMin = 0, xMax, yMin, yMa
   return <figure className="sim-graph">
     {title && <figcaption>{title}</figcaption>}
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
-      <rect x={L} y={T} width={W - L - R} height={H - T - B} fill="#fff" stroke="#e2e8f0" />
-      {xTicks.map(v => <g key={`x${v}`}><line x1={sx(v)} y1={T} x2={sx(v)} y2={H - B} stroke="rgba(29,91,216,.08)" /><text x={sx(v)} y={H - B + 13} textAnchor="middle" className="sim-tick">{num(v)}</text></g>)}
-      {yTicks.map(v => <g key={`y${v}`}><line x1={L} y1={sy(v)} x2={W - R} y2={sy(v)} stroke="rgba(29,91,216,.08)" /><text x={L - 5} y={sy(v) + 3.5} textAnchor="end" className="sim-tick">{num(v)}</text></g>)}
+      <rect x={L} y={T} width={W - L - R} height={H - T - B} fill="#fff" stroke="#E4DAC4" />
+      {xTicks.map(v => <g key={`x${v}`}><line x1={sx(v)} y1={T} x2={sx(v)} y2={H - B} stroke="#F3EDE0" /><text x={sx(v)} y={H - B + 13} textAnchor="middle" className="sim-tick">{num(v)}</text></g>)}
+      {yTicks.map(v => <g key={`y${v}`}><line x1={L} y1={sy(v)} x2={W - R} y2={sy(v)} stroke="#F3EDE0" /><text x={L - 5} y={sy(v) + 3.5} textAnchor="end" className="sim-tick">{num(v)}</text></g>)}
       {y0 < 0 && y1 > 0 && <line x1={L} y1={sy(0)} x2={W - R} y2={sy(0)} stroke={INK} strokeOpacity=".45" />}
       {series.map((item, index) => {
         if (!item.points.length) return null;
@@ -293,9 +289,9 @@ export function Plot({ x, y, width, height, series, xMin = 0, xMax, yMin = 0, yM
   const xTicks = []; for (let v = Math.ceil(xMin / xStep) * xStep; v <= x1 + 1e-9; v += xStep) xTicks.push(v);
   const yTicks = []; for (let v = Math.ceil(yMin / yStep) * yStep; v <= y1 + 1e-9; v += yStep) yTicks.push(v);
   return <g className="sim-plot">
-    <rect x={x} y={y} width={width} height={height} fill="#fff" stroke="#e2e8f0" />
-    {xTicks.map(v => <g key={`x${v}`}><line x1={sx(v)} y1={y} x2={sx(v)} y2={y + height} stroke="rgba(29,91,216,.08)" /><text x={sx(v)} y={y + height + 13} textAnchor="middle" className="sim-tick">{num(v)}</text></g>)}
-    {yTicks.map(v => <g key={`y${v}`}><line x1={x} y1={sy(v)} x2={x + width} y2={sy(v)} stroke="rgba(29,91,216,.08)" /><text x={x - 5} y={sy(v) + 3.5} textAnchor="end" className="sim-tick">{num(v)}</text></g>)}
+    <rect x={x} y={y} width={width} height={height} fill="#fff" stroke="#E4DAC4" />
+    {xTicks.map(v => <g key={`x${v}`}><line x1={sx(v)} y1={y} x2={sx(v)} y2={y + height} stroke="#F3EDE0" /><text x={sx(v)} y={y + height + 13} textAnchor="middle" className="sim-tick">{num(v)}</text></g>)}
+    {yTicks.map(v => <g key={`y${v}`}><line x1={x} y1={sy(v)} x2={x + width} y2={sy(v)} stroke="#F3EDE0" /><text x={x - 5} y={sy(v) + 3.5} textAnchor="end" className="sim-tick">{num(v)}</text></g>)}
     {series.map((item, index) => {
       if (!item.points.length) return null;
       const d = item.points.map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' ');

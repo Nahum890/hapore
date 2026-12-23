@@ -19,8 +19,8 @@ function versionFilePlugin() {
   };
 }
 
-// Endpoint /api/chat seguro: la API key vive solo del lado servidor
-// (variable de entorno GEMINI_API_KEY, nunca en el bundle del cliente).
+// Endpoint /api/chat seguro: las claves viven solo del lado servidor
+// (NVIDIA_API_KEY y GEMINI_API_KEY, nunca en el bundle del cliente).
 export function apiChatPlugin(apiKey, primaryModel, options = {}) {
   const handler = createApiChatHandler(apiKey, primaryModel, options);
   return { name: 'guarania-api-chat', configureServer(server) { server.middlewares.use('/api/chat', handler); }, configurePreviewServer(server) { server.middlewares.use('/api/chat', handler); } };
@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
       react(),
       versionFilePlugin(),
       apiChatPlugin(apiKey, primaryModel, {
+        nvidia: { clave: env.NVIDIA_API_KEY ?? '', modelo: env.NVIDIA_MODEL ?? '' },
         supabaseUrl: env.SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? '',
         supabaseAnonKey: env.SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_ANON_KEY ?? '',
         // Servidor local: la IP sale del socket, nunca de cabeceras inventables.
@@ -59,10 +60,12 @@ export default defineConfig(({ mode }) => {
           // Incluye ttf/woff2: sin esto, la fuente NotoSans del PDF (y
           // cualquier otro recurso de fuente) no quedaba precacheada, y la
           // ficha PDF podía fallar la primera vez que se generaba sin conexión.
-          globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json,ttf,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,webmanifest,json,ttf,woff,woff2}'],
           // La presentación (capturas) y el APK solo se usan con internet.
           // version.json nunca se cachea: es el que avisa que hay versión nueva.
-          globIgnores: ['**/landing/**', '**/downloads/**', '**/videos/**', 'version.json'],
+          // html2canvas, canvg (index.es) y purify vienen con jsPDF para pasar HTML o
+          // SVG a PDF: la app no usa esas funciones y así cada celular baja 385 KB menos.
+          globIgnores: ['**/landing/**', '**/downloads/**', '**/videos/**', 'version.json', '**/html2canvas*.js', '**/index.es-*.js', '**/purify.es-*.js'],
           // Las páginas van "primero la red": con internet siempre se ve la
           // última versión publicada; el index.html precacheado queda solo como
           // respaldo sin conexión. (Antes se servía desde la caché y algunos

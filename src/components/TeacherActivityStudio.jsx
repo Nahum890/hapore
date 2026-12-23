@@ -5,7 +5,6 @@ import { isCloudConfigured } from '../cloud/cloudClient.js';
 import { listTeacherClasses } from '../cloud/classCloud.js';
 import { activityPayload, sendMessage } from '../cloud/chatCloud.js';
 import { createCustomFlashcard, getCustomFlashcards } from '../utils/customFlashcards.js';
-import { getCustomExercises } from '../utils/customExercises.js';
 import { readJSON, writeJSON } from '../utils/storage.js';
 
 const ACTIVITIES_KEY = 'guarania:teacherActivities';
@@ -123,9 +122,7 @@ export default function TeacherActivityStudio({ exercises = exerciseCatalog }) {
   const allCardsSelected = selectedCards.length === cards.length && cards.length > 0;
   const allExercisesSelected = selectedExercises.length === allExercises.length && allExercises.length > 0;
 
-  return <section className="card teacher-tool-panel teacher-activity-studio" aria-labelledby="teacher-activity-title">
-    <span className="panel-eyebrow">{t('teacher.activityEyebrow')}</span>
-    <h2 id="teacher-activity-title">{t('teacher.activityTitle')}</h2>
+  return <section className="card teacher-tool-panel teacher-activity-studio" aria-label={t('teacher.activityTitle')}>
     <p className="teacher-note">{t('teacher.activityLead')}</p>
     <form className="teacher-activity-form" onSubmit={saveActivity}>
       <label className="teacher-field">{t('teacher.activityName')}<input className="quiz-input" value={title} onChange={event => setTitle(event.target.value)} maxLength={80} /></label>
@@ -147,7 +144,7 @@ export default function TeacherActivityStudio({ exercises = exerciseCatalog }) {
       <ul className="teacher-activity-list">{activities.map(activity => <li key={activity.id}>
         <div><strong>{activity.title}</strong><small>{t('teacher.activityCounts', { cards: activity.cards.length, exercises: activity.exercises.length })}</small>{activity.description && <p>{activity.description}</p>}</div>
         <div className="teacher-activity-actions">
-          <button type="button" className="btn btn-primary" onClick={() => openSend(activity)} disabled={busyId === activity.id}>{t('teacher.activitySendToGroup')}</button>
+          <button type="button" className="btn btn-secondary" onClick={() => openSend(activity)} disabled={busyId === activity.id}>{t('teacher.activitySendToGroup')}</button>
           {confirmDeleteId === activity.id
             ? <><button type="button" className="btn btn-danger" onClick={() => { removeActivity(activity.id); setConfirmDeleteId(null); }}>{t('teacher.activityConfirmDelete')}</button><button type="button" className="btn btn-secondary" onClick={() => setConfirmDeleteId(null)}>{t('common.cancel')}</button></>
             : <button type="button" className="btn btn-secondary" onClick={() => setConfirmDeleteId(activity.id)}>{t('teacher.activityDelete')}</button>}
@@ -157,7 +154,7 @@ export default function TeacherActivityStudio({ exercises = exerciseCatalog }) {
             ? <><p className="field-help">{t('teacher.activityNoGroups')}</p><button type="button" className="btn btn-secondary" onClick={() => loadGroups(activity)} disabled={busyId === activity.id}>{t('teacher.lessonShareRefresh')}</button></>
             : <div className="lesson-share-controls"><label className="teacher-field">{t('teacher.activityChooseGroup')}
               <select className="quiz-input" value={groupId} onChange={event => setGroupId(event.target.value)}>{groups.map(group => <option key={group.id} value={group.id}>{group.title} · {group.code}</option>)}</select>
-            </label><button type="button" className="btn btn-primary" onClick={() => sendToGroup(activity)} disabled={!groupId || busyId === activity.id}>{t('teacher.activitySend')}</button></div>}
+            </label><button type="button" className="btn btn-secondary" onClick={() => sendToGroup(activity)} disabled={!groupId || busyId === activity.id}>{t('teacher.activitySend')}</button></div>}
         </div>}
       </li>)}</ul>
     </section>

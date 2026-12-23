@@ -6,6 +6,7 @@ import { validateAnswer } from '../physics/physicsValidator.js';
 import { isNumericAnswer } from '../components/ExerciseCard.jsx';
 import { useTranslation } from '../i18n/LanguageProvider.jsx';
 import ParabolicGames from '../games/parabolic/ParabolicGames.jsx';
+import { conComa } from '../games/parabolic/numeros.js';
 import './PredictLaunchGame.css';
 
 // Pestaña "Desafíos de Física": primero los desafíos completos (básquet con
@@ -136,9 +137,9 @@ export default function PredictLaunchGame() {
             <p>{t(phase === 'predicting' ? 'game.instructionPredict' : phase === 'flying' ? 'game.instructionFlight' : 'game.instructionCompare')}</p>
           </div>
           <div className="values-chips">
-            <span className="chip chip-data"><small>{t('value.v0')}</small><strong>{round.v0} m/s</strong></span>
-            <span className="chip chip-data"><small>{t('value.angle')}</small><strong>{round.angle}°</strong></span>
-            <span className="chip chip-data"><small>{t('value.gravity')}</small><strong>{round.gravity} m/s²</strong></span>
+            <span className="chip chip-data"><small>{t('value.v0')}</small><strong>{conComa(round.v0)} m/s</strong></span>
+            <span className="chip chip-data"><small>{t('value.angle')}</small><strong>{conComa(round.angle)}°</strong></span>
+            <span className="chip chip-data"><small>{t('value.gravity')}</small><strong>{conComa(round.gravity)} m/s²</strong></span>
             <span className="chip chip-topic">{scenarioName}</span>
           </div>
           <div className="predict-canvas-frame">

@@ -16,7 +16,7 @@ export default class AppErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('PyFis IA: error de la interfaz', error, info?.componentStack);
+    console.error('PyFis: error de la interfaz', error, info?.componentStack);
   }
 
   render() {

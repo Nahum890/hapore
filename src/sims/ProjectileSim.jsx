@@ -1,101 +1,171 @@
-// Movimiento parabólico con escala igual en x e y (la parábola no se deforma).
-// Vectores vx (constante) y vy (cambia) en vivo, marcas a tiempos iguales,
-// comparación con el ángulo complementario y gravedad de otros astros.
-import { useEffect, useMemo, useState } from 'react';
-import { Sim, Stage, Slider, Choice, PlayBar, Readouts, Toggle, Arrow, Verdict, useSimClock, useTx, num, INK, COLORS, VECTOR } from './SimKit.jsx';
+// Movimiento parabólico sin aire, con la misma escala en x e y (la curva no se
+// deforma). Modo `penal`: el problema del penal (PenaltySim.jsx).
+import { useState } from 'react';
+import { Choice, Toggle, niceStep, num, useTx } from './SimKit.jsx';
+import { LineChart, RunButtons, Scene, SimShell, StepSlider, Tag, Vector, useReport, useRun } from './RouteKit.jsx';
+import { Ball, C, Person } from './art.jsx';
+import PenaltySim from './PenaltySim.jsx';
+import { G } from './physics/common.js';
+import { alcanceMaximo, tiro, tiroReading } from './physics/projectile.js';
 
-const W = 640, LEFT = 46, TOPPAD = 24, MAX_PLOT_H = 280;
-const PLANETS = { tierra: 9.8, luna: 1.62, marte: 3.71 };
+const PLANETS = { tierra: G, luna: 1.62, marte: 3.71 };
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const sceneHeight = w => clamp(Math.round(w * 0.68), 226, 350);
+const shotKey = shot => `${shot.velocidad}-${shot.angulo}-${shot.altura}-${shot.g}`;
 
-function flight(v0, angle, g, h0) {
-  const rad = (angle * Math.PI) / 180;
-  const vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad);
-  const T = (vy + Math.sqrt(vy * vy + 2 * g * h0)) / g;
-  return { vx, vy, T, range: vx * T, hMax: h0 + (vy > 0 ? vy * vy / (2 * g) : 0), at: t => ({ x: vx * t, y: h0 + vy * t - 0.5 * g * t * t, vyNow: vy - g * t }) };
+function Field({ w, h, flight, t, done, shots, compare, parts, planet, running }) {
+  const tx = useTx();
+  const ground = h - 34;
+  const left = 40;
+  const reach = Math.max(alcanceMaximo(flight.velocidad, flight.altura, flight.g) * 1.06, 6);
+  const rise = Math.max(flight.altura + (flight.velocidad ** 2) / (2 * flight.g), 2.6);
+  const s = Math.min((w - left - 14) / reach, (ground - 24) / rise);
+  const X = m => left + m * s;
+  const Y = m => ground - m * s;
+  const trace = (f, until = f.tiempo) => Array.from({ length: 61 }, (_, i) => (i / 60) * until)
+    .map((time, i) => `${i ? 'L' : 'M'}${X(f.x(time)).toFixed(1)} ${Y(Math.max(0, f.y(time))).toFixed(1)}`).join('');
+  const now = { x: flight.x(t), y: Math.max(0, flight.y(t)), vy: flight.vyEn(t) };
+  const gridStep = niceStep(reach, w < 420 ? 4 : 7);
+  const marks = [];
+  for (let m = gridStep; m <= (w - left - 20) / s + 1e-9; m += gridStep) marks.push(Number(m.toFixed(6)));
+  const groundColor = planet === 'tierra' ? C.verde : planet === 'marte' ? C.tierra : C.borde;
+  const personScale = Math.max(s, 15);
+  const rad = (flight.angulo * Math.PI) / 180;
+  const launch = 20 + flight.velocidad * 1.6;
+  const k = 46 / Math.max(flight.velocidad, 10);
+  const idle = !running && !done && t === 0;
+  const ball = { x: X(now.x), y: Y(now.y) };
+  const apex = flight.vy > 0 ? flight.vy / flight.g : 0;
+  const other = compare ? tiro({ ...flight, angulo: 90 - flight.angulo }) : null;
+  // Marcas a intervalos iguales de tiempo: a lo ancho quedan parejas; a lo alto, no.
+  const every = niceStep(flight.tiempo, 8);
+  const strobe = [];
+  for (let i = 1; i * every <= t + 1e-9 && i * every < flight.tiempo; i += 1) strobe.push(i * every);
+  return <g>
+    <rect x="0" y={ground} width={w} height={h - ground} fill={groundColor} />
+    {marks.map(m => <g key={m}>
+      <path d={`M${X(m)} ${ground}v7`} stroke={C.noche} strokeWidth="2" />
+      <Tag x={X(m)} y={ground + 23} small color={C.noche}>{num(m)} m</Tag>
+    </g>)}
+    {flight.altura > 0 && <g>
+      <rect x="0" y={Y(flight.altura)} width={X(0) + 4} height={ground - Y(flight.altura)} fill={C.tierra} />
+      <path d={`M0 ${(Y(flight.altura) + ground) / 2}H${X(0) + 4}`} stroke={C.durazno} strokeWidth="2" />
+      <Tag x={4} y={Y(flight.altura) - personScale * 1.75 - 8} anchor="start" small>{num(flight.altura)} m</Tag>
+    </g>}
+    <Person x={X(0) - personScale * 0.5} y={Y(flight.altura)} s={personScale} pose="patea" albirroja shirt={C.tierra} pants={C.azul} />
+    {shots.map(shot => {
+      const f = tiro(shot);
+      return <g key={shotKey(shot)}>
+        <path d={trace(f)} fill="none" stroke={C.noche} strokeWidth="2" strokeDasharray="2 6" strokeLinecap="round" opacity=".45" />
+        <Tag x={X(f.alcance)} y={ground - 8} small color={C.texto2}>{num(shot.angulo)}°</Tag>
+      </g>;
+    })}
+    {other && !idle && <path d={trace(other)} fill="none" stroke={C.violeta} strokeWidth="3" strokeDasharray="8 6" />}
+    {other && done && <Tag x={X(other.x(other.vy / other.g))} y={Y(other.alturaMaxima) - 7} color={C.violetaTexto} small>{num(other.angulo)}°</Tag>}
+    {t > 0 && <path d={trace(flight, t)} fill="none" stroke={C.noche} strokeWidth="3" strokeLinecap="round" />}
+    {strobe.map(time => <circle key={time} cx={X(flight.x(time))} cy={Y(Math.max(0, flight.y(time)))} r="4.5" fill={C.azul} stroke={C.crema} strokeWidth="1.5" />)}
+    {done && strobe.length > 0 && <Tag x={w - 8} y={18} anchor="end" small color={C.texto2}>{tx('una marca cada', 'peteĩ marca káda')} {num(every)} s</Tag>}
+    {idle && <g>
+      <path d={`M${X(0) + 30} ${Y(flight.altura) - 8}A30 30 0 0 0 ${X(0) + 30 * Math.cos(rad)} ${Y(flight.altura) - 8 - 30 * Math.sin(rad)}`} fill="none" stroke={C.noche} strokeWidth="2" />
+      <Vector x1={X(0)} y1={Y(flight.altura) - 8} x2={X(0) + launch * Math.cos(rad)} y2={Y(flight.altura) - 8 - launch * Math.sin(rad)} color={C.verdeTexto} />
+      <Tag x={X(0) + launch * Math.cos(rad) + 6} y={Y(flight.altura) - 14 - launch * Math.sin(rad)} anchor="start" color={C.verdeTexto}>{num(flight.angulo)}° · {num(flight.velocidad)} m/s</Tag>
+    </g>}
+    {done && <g>
+      {flight.alturaMaxima > flight.altura + 0.05 && <>
+        <path d={`M${X(flight.x(apex))} ${Y(flight.alturaMaxima)}V${ground}`} stroke={C.ambar} strokeWidth="2" strokeDasharray="4 4" />
+        <Tag x={X(flight.x(apex))} y={Y(flight.alturaMaxima) - 14} color={C.ambarTexto}>H = {num(flight.alturaMaxima, 1)} m</Tag>
+      </>}
+      <path d={`M${X(flight.alcance)} ${ground}v-26`} stroke={C.noche} strokeWidth="2.5" />
+      <path d={`M${X(flight.alcance)} ${ground - 26}h-16l4 6-4 6h16z`} fill={C.naranja} />
+      <Tag x={Math.min(X(flight.alcance), w - 6)} y={ground - 32} anchor={X(flight.alcance) > w - 50 ? 'end' : 'middle'} color={C.tierra}>R = {num(flight.alcance, 1)} m</Tag>
+    </g>}
+    <Ball x={ball.x} y={ball.y - 6} r={6.5} spin={t * 300} />
+    {running && <g>
+      {parts && <Vector x1={ball.x} y1={ball.y - 6} x2={ball.x + flight.vx * k} y2={ball.y - 6} color={C.tierra} width={3} head={8} label="vx" at={{ x: ball.x + flight.vx * k + 4, y: ball.y - 2, anchor: 'start' }} />}
+      {parts && Math.abs(now.vy) > 0.4 && <Vector x1={ball.x} y1={ball.y - 6} x2={ball.x} y2={ball.y - 6 - now.vy * k} color={C.azulTexto} width={3} head={8} label="vy" at={{ x: ball.x - 6, y: ball.y - 6 - now.vy * k + (now.vy > 0 ? 0 : 8), anchor: 'end' }} />}
+      <Vector x1={ball.x} y1={ball.y - 6} x2={ball.x + flight.vx * k} y2={ball.y - 6 - now.vy * k} color={C.verdeTexto} width={3.5} head={9} label="v" at={{ x: ball.x + flight.vx * k + 9, y: ball.y - 10 - now.vy * k }} />
+    </g>}
+  </g>;
 }
 
-export default function ProjectileSim() {
+function Free({ onReading, simple }) {
   const tx = useTx();
-  const [v0, setV0] = useState(18);
-  const [angle, setAngle] = useState(40);
-  const [h0, setH0] = useState(0);
+  const [angulo, setAngulo] = useState(35);
+  const [velocidad, setVelocidad] = useState(15);
+  const [altura, setAltura] = useState(0);
   const [planet, setPlanet] = useState('tierra');
   const [compare, setCompare] = useState(false);
+  const [parts, setParts] = useState(false);
+  const [shots, setShots] = useState([]);
   const g = PLANETS[planet];
-  const main = useMemo(() => flight(v0, angle, g, h0), [v0, angle, g, h0]);
-  const other = useMemo(() => flight(v0, 90 - angle, g, h0), [v0, angle, g, h0]);
-  const tMax = compare ? Math.max(main.T, other.T) : main.T;
-  const clock = useSimClock({ maxTime: tMax });
-  const t = clock.time;
+  const flight = tiro({ velocidad, angulo, altura, g });
+  const shot = { velocidad, angulo, altura, g };
+  const report = useReport(onReading);
+  const run = useRun({
+    duration: flight.tiempo,
+    playback: Math.min(flight.tiempo, 8),
+    onFinish: () => {
+      report(tiroReading(flight));
+      setShots(list => [...list.filter(item => shotKey(item) !== shotKey(shot)), shot].slice(-3));
+    },
+    onReset: report.clear,
+  });
+  const t = run.time;
+  const change = setter => value => { setter(value); run.reset(); };
+  const previous = shots.filter(item => item.g === g && !(run.phase !== 'idle' && shotKey(item) === shotKey(shot)));
 
-  // Escala única: entra todo el vuelo (y el del ángulo complementario si se compara).
-  const xSpan = Math.max(main.range, compare ? other.range : 0, 5) * 1.08;
-  const ySpan = Math.max(main.hMax, compare ? other.hMax : 0, 3) * 1.18;
-  const scale = Math.min((W - LEFT - 24) / xSpan, MAX_PLOT_H / ySpan);
-  // La altura de la escena se ajusta a la trayectoria (sin cielo vacío).
-  const BOTTOM = TOPPAD + Math.max(150, ySpan * scale);
-  const H = BOTTOM + 44;
-  const sx = x => LEFT + x * scale, sy = y => BOTTOM - y * scale;
-  const path = f => Array.from({ length: 81 }, (_, i) => { const p = f.at((i / 80) * f.T); return `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(Math.max(0, p.y)).toFixed(1)}`; }).join(' ');
-  const now = main.at(Math.min(t, main.T));
-  const nowOther = other.at(Math.min(t, other.T));
-  const step = main.T / 8;
-  const strobe = Array.from({ length: 9 }, (_, i) => i * step).filter(s => s <= t + 1e-9).map(s => main.at(s));
-  const gridStep = [1, 2, 5, 10, 20, 50, 100].find(value => xSpan / value <= 10) ?? 100;
-  const vecScale = Math.min(4.2, 60 / Math.max(v0, 1));
-  const change = setter => value => { setter(value); clock.reset(); };
-  useEffect(() => { clock.reset(); }, [compare]); // eslint-disable-line react-hooks/exhaustive-deps
-  const complementary = Math.abs(main.range - other.range) < 0.05 * main.range && h0 === 0;
+  const sentence = run.done
+    ? tx(`Con ${num(angulo)}°, la pelota cayó a ${num(flight.alcance, 1)} m y subió hasta ${num(flight.alturaMaxima, 1)} m.`, `${num(angulo)}° reheve, pelota ho’a ${num(flight.alcance, 1)} m-pe ha ojupi ${num(flight.alturaMaxima, 1)} m peve.`)
+    : run.phase === 'idle'
+      ? tx('Elegí el ángulo y la rapidez, y lanzá la pelota.', 'Eiporavo ángulo ha rapidez, ha emombo pelota.')
+      : tx('Hacia adelante avanza siempre igual; hacia arriba se frena y al bajar se acelera.', 'Tenonde gotyo oho peteĩcha; ojupi aja mbegueve, oguejy aja pya’eve.');
 
-  return <Sim
-    title={tx('Movimiento parabólico', 'Movimiento parabólico')}
-    subtitle={tx('Horizontal: MRU (vx no cambia). Vertical: MRUV (vy cambia por la gravedad).', 'Horizontal: MRU (vx ndokambiái). Vertical: MRUV (vy okambia gravedad rupi).')}
-    actions={<Choice options={[{ id: 'tierra', label: tx('Tierra', 'Yvy') }, { id: 'luna', label: tx('Luna', 'Jasy') }, { id: 'marte', label: 'Marte' }]} value={planet} onChange={change(setPlanet)} />}
+  const samples = Array.from({ length: 61 }, (_, i) => (i / 60) * flight.tiempo);
+  const rows = samples.map(time => [time, flight.y(time), flight.vyEn(time)]);
+
+  return <SimShell
+    simple={simple}
+    label={tx('Pelota lanzada en parábola', 'Pelota oñemombóva parábola-pe')}
+    scene={<Scene height={sceneHeight} label={run.done
+      ? tx(`La pelota cayó a ${num(flight.alcance, 1)} m.`, `Pelota ho’a ${num(flight.alcance, 1)} m-pe.`)
+      : tx(`Pelota lanzada a ${num(angulo)} grados y ${num(velocidad)} m/s${t > 0 ? `; va a ${num(flight.x(t), 1)} m y ${num(flight.y(t), 1)} m de altura` : ''}.`, `Pelota ${num(angulo)} grado ha ${num(velocidad)} m/s reheve${t > 0 ? `; oĩ ${num(flight.x(t), 1)} m-pe, ${num(flight.y(t), 1)} m yvate` : ''}.`)}>
+      {({ w, h }) => <Field w={w} h={h} flight={flight} t={t} done={run.done} running={run.running || run.phase === 'paused'} shots={previous} compare={compare} parts={parts} planet={planet} />}
+    </Scene>}
+    sentence={compare && run.done && altura === 0 && angulo !== 45
+      ? <>{sentence} {tx(`Con ${num(90 - angulo)}° cae en el mismo lugar.`, `${num(90 - angulo)}° reheve ho’a upépe avei.`)}</>
+      : sentence}
+    facts={[
+      { label: run.done ? tx('Alcance', 'Alcance') : tx('Distancia', 'Distancia'), value: num(flight.x(t), 1), unit: 'm' },
+      { label: run.done ? tx('Altura máxima', 'Altura máxima') : tx('Altura', 'Yvatekue'), value: num(run.done ? flight.alturaMaxima : Math.max(0, flight.y(t)), 1), unit: 'm' },
+      { label: run.done ? tx('Tiempo de vuelo', 'Ovevekue') : tx('Tiempo', 'Tiempo'), value: num(t, run.done ? 2 : 1), unit: 's' },
+    ]}
+    actions={<RunButtons run={run} label={tx('Lanzar', 'Emombo')} again={tx('Lanzar otra vez', 'Emombo jey')} />}
     controls={<>
-      <PlayBar running={clock.running} onToggle={clock.toggle} onReset={clock.reset} time={t} />
-      <Slider label={tx('Velocidad inicial', 'Velocidad inicial')} value={v0} min={5} max={35} step={1} unit="m/s" onChange={change(setV0)} />
-      <Slider label={tx('Ángulo', 'Ángulo')} value={angle} min={5} max={85} step={1} unit="°" onChange={change(setAngle)} />
-      <Slider label={tx('Altura de salida', 'Osẽhápe yvatekue')} value={h0} min={0} max={20} step={1} unit="m" onChange={change(setH0)} />
-      <Toggle label={tx(`Comparar con ${90 - angle}° (complementario)`, `Ñambojoja ${90 - angle}° ndive (complementario)`)} checked={compare} onChange={setCompare} />
+      <StepSlider label={tx('Ángulo', 'Ángulo')} value={angulo} min={5} max={85} step={1} unit="°" onChange={change(setAngulo)} />
+      <StepSlider label={tx('Rapidez al salir', 'Rapidez osẽvo')} value={velocidad} min={5} max={35} step={1} unit="m/s" hint={tx(`Son ${num(velocidad * 3.6, 0)} km/h.`, `Ha’e ${num(velocidad * 3.6, 0)} km/h.`)} onChange={change(setVelocidad)} />
     </>}
-    readouts={<>
-      <Readouts items={[
-        { label: tx('Alcance', 'Alcance'), value: main.range, unit: 'm', tone: 'red' },
-        { label: tx('Altura máx.', 'Altura máx.'), value: main.hMax, unit: 'm', tone: 'amber' },
-        { label: tx('Tiempo de vuelo', 'Tiempo de vuelo'), value: main.T, unit: 's', tone: 'blue' },
-        { label: 'vx', value: main.vx, unit: 'm/s', tone: 'red' },
-        { label: tx('vy ahora', 'vy ko’ág̃a'), value: t <= main.T ? now.vyNow : 0, unit: 'm/s', tone: 'blue' },
-        { label: 'g', value: g, unit: 'm/s²' },
-      ]} />
-      {compare && complementary && <Verdict tone="good">{tx(`${angle}° y ${90 - angle}° llegan igual de lejos (${num(main.range)} m): son complementarios.`, `${angle}° ha ${90 - angle}° og̃uahẽ peteĩcha mombyry (${num(main.range)} m): ha’e complementario.`)}</Verdict>}
-      {!compare && angle === 45 && h0 === 0 && <Verdict tone="good">{tx('45°: el mayor alcance posible con esta velocidad.', '45°: alcance tuichavéva ko velocidad reheve.')}</Verdict>}
+    advanced={<>
+      <StepSlider label={tx('Altura de salida', 'Osẽhápe yvatekue')} value={altura} min={0} max={20} step={1} unit="m" onChange={change(setAltura)} />
+      <Choice label={tx('¿Dónde?', '¿Moõpa?')} value={planet} onChange={change(setPlanet)} options={[{ id: 'tierra', label: tx('Tierra', 'Yvy') }, { id: 'luna', label: tx('Luna', 'Jasy') }, { id: 'marte', label: 'Marte' }]} />
+      {angulo !== 45 && <Toggle label={tx(`Comparar con ${num(90 - angulo)}°`, `Ñambojoja ${num(90 - angulo)}° ndive`)} checked={compare} onChange={setCompare} />}
+      <Toggle label={tx('Ver vx y vy', 'Ehecha vx ha vy')} checked={parts} onChange={setParts} />
+      {shots.length > 0 && <button type="button" className="sim-btn" onClick={() => { setShots([]); run.reset(); }}>{tx('Borrar los tiros anteriores', 'Embogue umi tiro tenondegua')}</button>}
     </>}
-    footer={tx('Modelo ideal: sin resistencia del aire. Mismas escalas en x e y.', 'Modelo ideal: aire’ỹre. Peteĩ escala x ha y-pe.')}
-  >
-    <Stage width={W} height={H} label={tx('Trayectoria parabólica', 'Trayectoria parabólica')}>
-      <rect x="0" y="0" width={W} height={BOTTOM} fill={planet === 'tierra' ? '#e6f3fa' : planet === 'luna' ? '#eef0f5' : '#f8e9df'} />
-      {Array.from({ length: Math.floor(xSpan / gridStep) + 1 }, (_, i) => i * gridStep).map(x => <g key={x}>
-        <line x1={sx(x)} y1={BOTTOM} x2={sx(x)} y2={BOTTOM + 7} stroke={INK} strokeWidth="1.2" />
-        <text x={sx(x)} y={BOTTOM + 20} textAnchor="middle" className="sim-tick">{x}</text>
-      </g>)}
-      <text x={W - 10} y={BOTTOM + 34} textAnchor="end" className="sim-tick sim-tick-unit">x (m)</text>
-      <rect x="0" y={BOTTOM} width={W} height={H - BOTTOM} fill={planet === 'tierra' ? COLORS.earth : planet === 'luna' ? '#9ca3af' : '#b45309'} opacity=".25" />
-      <line x1="0" y1={BOTTOM} x2={W} y2={BOTTOM} stroke={INK} strokeWidth="2" />
-      {h0 > 0 && <rect x={LEFT - 30} y={sy(h0)} width="30" height={BOTTOM - sy(h0)} fill="#e2d6c3" stroke={INK} strokeWidth="1.8" />}
-      {compare && <path d={path(other)} fill="none" stroke={COLORS.violet} strokeWidth="2.4" strokeDasharray="7 6" opacity=".8" />}
-      <path d={path(main)} fill="none" stroke={INK} strokeWidth="2" strokeDasharray="5 7" opacity=".55" />
-      <line x1={sx(0)} y1={sy(main.hMax)} x2={sx(main.vx * (main.vy / g))} y2={sy(main.hMax)} stroke={COLORS.amber} strokeDasharray="4 4" strokeWidth="1.4" />
-      <text x={sx(0) + 4} y={sy(main.hMax) - 6} className="sim-label sim-label-small" fill="#92400e">H = {num(main.hMax)} m</text>
-      <line x1={sx(main.range)} y1={BOTTOM - 26} x2={sx(main.range)} y2={BOTTOM} stroke={COLORS.red} strokeWidth="2" />
-      <path d={`M${sx(main.range)} ${BOTTOM - 26} l16 6 -16 6z`} fill={COLORS.red} />
-      {strobe.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="5" fill={COLORS.blue} opacity=".25" />)}
-      {compare && <circle cx={sx(nowOther.x)} cy={sy(Math.max(0, nowOther.y))} r="7" fill={COLORS.violet} stroke={INK} strokeWidth="1.8" />}
-      {t < main.T && <>
-        <Arrow x1={sx(now.x)} y1={sy(now.y)} x2={sx(now.x) + main.vx * vecScale} y2={sy(now.y)} color={VECTOR.vx} label="vx" labelDy={16} />
-        <Arrow x1={sx(now.x)} y1={sy(now.y)} x2={sx(now.x)} y2={sy(now.y) - now.vyNow * vecScale} color={VECTOR.vy} label="vy" labelDx={-22} />
-        <Arrow x1={sx(now.x)} y1={sy(now.y)} x2={sx(now.x) + main.vx * vecScale} y2={sy(now.y) - now.vyNow * vecScale} color={VECTOR.v} label="v" width={3.4} />
-      </>}
-      <circle cx={sx(now.x)} cy={sy(Math.max(0, now.y))} r="9" fill={COLORS.amber} stroke={INK} strokeWidth="2.2" />
-    </Stage>
-  </Sim>;
+    sums={altura === 0
+      ? <><p><b>R = v² · sen(2θ) ÷ g</b></p><p>R = {num(velocidad)}² · sen({num(2 * angulo)}°) ÷ {num(g)} = {num(flight.alcance, 2)} m</p><p><b>H = (v · sen θ)² ÷ (2·g)</b> = {num(flight.alturaMaxima, 2)} m</p></>
+      : <><p><b>y = h + v·sen θ·t − ½·g·t²</b></p><p>{tx('Llega al piso cuando y = 0:', 'Og̃uahẽ yvýpe y = 0 jave:')} t = {num(flight.tiempo, 2)} s</p><p><b>R = v·cos θ·t</b> = {num(flight.alcance, 2)} m</p></>}
+    graphs={<>
+      <LineChart title={tx('Altura y tiempo', 'Yvatekue ha tiempo')} xLabel="t (s)" yLabel="y (m)" xMax={flight.tiempo} yMax={Math.max(flight.alturaMaxima, 1) * 1.12} series={[{ points: rows.map(r => [r[0], r[1]]), color: C.azul }]} upTo={t} marker={[[t, Math.max(0, flight.y(t)), C.azul]]} />
+      <LineChart title={tx('vx no cambia; vy sí', 'vx ndokambiái; vy okambia')} xLabel="t (s)" yLabel="v (m/s)" xMax={flight.tiempo} yMin={Math.min(flight.vyEn(flight.tiempo), 0) * 1.1} yMax={Math.max(flight.vx, flight.vy, 1) * 1.15} upTo={t}
+        series={[{ points: rows.map(r => [r[0], flight.vx]), color: C.tierra, label: 'vx' }, { points: rows.map(r => [r[0], r[2]]), color: C.azul, label: 'vy' }]} />
+    </>}
+    note={altura > 0
+      ? tx('Saliendo desde arriba, el ángulo de mayor alcance es menor que 45°. Modelo sin aire.', 'Yvate guive osẽrõ, mombyryvéva ha’e peteĩ ángulo 45°-gui michĩva. Aire’ỹre.')
+      : tx('45° da el mayor alcance solo si sale y llega a la misma altura, sin aire y con la misma rapidez.', '45° ome’ẽ alcance tuichavéva: osẽ ha og̃uahẽ peteĩ yvatekuépe, aire’ỹre ha peteĩ rapidez reheve.')}
+  />;
+}
+
+export default function ProjectileSim({ mode, onReading, simple = true }) {
+  if (mode === 'penal') return <PenaltySim onReading={onReading} simple={simple} />;
+  return <Free onReading={onReading} simple={simple} />;
 }

@@ -35,7 +35,7 @@
     "targetX": 34.64,
     "targetY": 0,
     "hints": [
-      "La velocidad vertical es el impulso que hace subir al dron antes de que la gravedad lo frene.",
+      "La velocidad vertical es la que hace subir al dron, hasta que la gravedad lo frena.",
       "Para la parte vertical se usa el seno del ángulo, no el coseno.",
       "vy = v0 * sen(ángulo).",
       "vy = 20 * sen(30°) = 20 * 0,5 = 10 m/s."
@@ -226,7 +226,7 @@
     "obstacle": { "x": 8, "height": 1.5 },
     "hints": [
       "La pelota necesita ganar altura para pasar por encima del paredón.",
-      "El impulso hacia arriba se calcula con el seno del ángulo.",
+      "La velocidad hacia arriba se calcula con el seno del ángulo.",
       "vy = v0 * sen(ángulo).",
       "vy = 15 * sen(40°) ≈ 15 * 0,6428 = 9,64 m/s."
     ]

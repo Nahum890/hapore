@@ -60,7 +60,7 @@ export const ONDAS_OPTICA = [
     },
     formulas: [
       { f: 'n_{1} · sen θ_{1} = n_{2} · sen θ_{2}', es: 'Ley de Snell.', gn: 'Snell ley.' },
-      { f: 'sen θ_{c} = n_{2} / n_{1}', es: 'Ángulo crítico (reflexión total).', gn: 'Ángulo crítico (reflexión total).' },
+      { f: 'sen θ_{c} = n_{2} / n_{1}', es: 'Ángulo crítico (reflexión total), si n₁ es mayor que n₂.', gn: 'Ángulo crítico (reflexión total), n₁ tuichavéramo n₂-gui.' },
     ],
     example: { es: 'Una bombilla en el vaso de tereré parece quebrada en la superficie del agua.', gn: 'Bombilla tereré vaso-pe ojehecha ipe’ẽva y ape ári.' },
     mistake: { es: 'Medir los ángulos desde la superficie en vez de desde la normal.', gn: 'Ñamedi ángulo superficie-gui normal-gui rangue.' },

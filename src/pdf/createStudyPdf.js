@@ -54,7 +54,7 @@ export async function createStudyPdf({ config = null, language = DEFAULT_LANGUAG
   const isJopara = language !== 'es';
   const label = key => translate(language, key);
   const title = options.title.trim() || label('pdf.title');
-  doc.setProperties({ title, subject: label('pdf.subtitle'), author: options.teacher.trim() || 'PyFis IA · Kyre’y-devs', creator: 'PyFis IA' });
+  doc.setProperties({ title, subject: label('pdf.subtitle'), author: options.teacher.trim() || 'PyFis · Kyre’y Devs', creator: 'PyFis' });
 
   let y = 0;
   const contentWidth = PAGE.width - PAGE.margin * 2;
@@ -72,7 +72,7 @@ export async function createStudyPdf({ config = null, language = DEFAULT_LANGUAG
     doc.setFillColor(255, 255, 255); doc.circle(arc[12][0], arc[12][1], 1.4, 'F');
     doc.setLineWidth(0.2);
     setText(first ? 19 : 12, [255, 255, 255]);
-    doc.text(first ? title : `${title} · PyFis IA`, PAGE.margin, first ? 15 : 12.5);
+    doc.text(first ? title : `${title} · PyFis`, PAGE.margin, first ? 15 : 12.5);
     if (first) {
       setText(9, [203, 213, 225]);
       doc.text(label('pdf.subtitle'), PAGE.margin, 22);
