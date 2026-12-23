@@ -2,7 +2,7 @@
 // contesta el motor con la cuenta comprobada, o se dice qué falta. Ninguna otra
 // parte del bot puede poner un número en un problema.
 import { completar } from './completar.js';
-import { confirmado, conversacion, esProblema, leerMensaje, revisar, seguir } from './conversar.js';
+import { coincide, confirmado, conversacion, esProblema, leerMensaje, revisar, seguir } from './conversar.js';
 import { resolverLectura } from './index.js';
 import { avisar, conUnidad, escribir, resultados } from './texto.js';
 
@@ -49,6 +49,22 @@ function sinPregunta(mensaje, l, lang, presentar, salida) {
   return salida({ estado: 'sin-pregunta', message: lang === 'es' ? `Leí estos datos: ${leidos}. ¿Qué te piden calcular? Escribime la pregunta y lo resolvemos.` : `Amoñe’ẽ ko’ã dato: ${leidos}. ¿Mba’épa ojejerure recalcula hag̃ua? Ehai chéve porandu ha jaresolve.` });
 }
 
+// «¿Está bien que sea 21 m?», «¿es cierto que tarda 5 s?»: es su resultado, dicho de otra
+// forma. Solo si el mensaje termina ahí: «¿es verdad que la luz…?» es otra pregunta.
+const ES_ASI = /[,;:]?\s*¿?\s*(?:est[aá]r?[ií]?a?\s+bien|es\s+(?:correcto|cierto|verdad|posible)|puede\s+ser)\s+(?:que|si)\s+(?:(?:me|le|nos|te)\s+)?(?:sean?|es|son|den?|dan?|salg?an?|salen?|tard[ae]n?|recorr[ae]n?|llegu?[ae]n?|sub[ae]n?|baj[ae]n?|ca(?:e|en|iga|igan)|pes[ae]n?|mid[ae]n?|qued[ae]n?|val(?:e|en|ga|gan)|ha(?:ce|cen|ga|gan))\s+((?:(?:a|de|en|como|unos|unas|casi|solo)\s+)*[-−]?\d[^¿?]{0,28}?)\s*(?:\?|$)\s*$/i;
+const comoResultado = mensaje => mensaje.replace(ES_ASI, (todo, valor) => `, me dio ${valor}, ¿está bien?`);
+
+/** Compara lo que da el motor con la respuesta que trae el ejercicio («Rta: 5 m/s²»). */
+function notaDelLibro(l, r) {
+  const suyas = l.traida?.filter(q => r.c.resultados.some(x => q.letra === leerMensaje(`1 ${x.unidad}`).datos[0]?.letra));
+  if (!suyas?.length) return;
+  const da = (q, c) => c.resultados.some(x => coincide(q, x.valor, x)), dicen = suyas.map(q => conUnidad(q.valor, q.unidad, 4)).join(', '), nota = (es, gn) => { r.c.notas.push([es, gn]); };
+  if (suyas.every(q => da(q, r.c))) return nota(`Coincide con la respuesta que trae tu ejercicio: ${dicen}.`, `Ojoaju nde ejercicio ñembohovái ndive: ${dicen}.`);
+  const diez = resolverLectura(Object.assign(leerMensaje(`${l.t} usa g = 10 m/s2`), { pide: l.pide }));
+  if (diez.estado === 'resuelto' && suyas.every(q => da(q, diez.c))) return nota(`Tu ejercicio trae ${dicen}: eso sale usando g = 10 m/s². Fijate cuál te pide tu profe.`, `Nde ejercicio he’i ${dicen}: upéva osẽ reipurúramo g = 10 m/s². Ehecha mávapa ojerure nde mbo’ehára.`);
+  return nota(`Ojo: tu ejercicio trae otra respuesta (${dicen}). Fijate si los datos están bien copiados. Si están bien, mostrale las dos cuentas a tu profe: a veces la respuesta del libro tiene un error.`, `Ema’ẽ porã: nde ejercicio oguereko ambue ñembohovái (${dicen}). Ehecha umi dato ojekopia porãpa. Oĩ porãramo, ehechauka mokõive cuenta nde mbo’ehárape: sapy’ánte libro ñembohovái ojavy.`);
+}
+
 const SIN_RESOLVER = new Set(['falta', 'duda', 'nose', 'sin-pregunta']);
 const PIDE_ALGO = /\?|\b(?:cuant[oa]s?|cual(?:es)?|que|tirame|sacame|decime|dame|hallame|halla|calcul\w+|contame|resolv\w+|mboy|mba'?e\w*|ere|eme'e)\b/;
 
@@ -57,7 +73,7 @@ const PIDE_ALGO = /\?|\b(?:cuant[oa]s?|cual(?:es)?|que|tirame|sacame|decime|dame
  * problema ni sigue a uno, o { message, estado, tema, widget }.
  */
 export function respuestaDelMotor(texto, lang, presentar, history = []) {
-  const mensaje = confirmado(texto, history) ?? String(texto ?? '').slice(0, 2000);
+  const mensaje = comoResultado(confirmado(texto, history) ?? String(texto ?? '').slice(0, 2000));
   // `releer`: el motor no pudo con el enunciado tal como está escrito. Lo que dice
   // es cierto, pero si hay conexión la IA puede leerlo de nuevo.
   const salida = x => ({ message: x.message, estado: x.estado, releer: x.releer ?? (SIN_RESOLVER.has(x.estado) && l.datos.length > 0 && PIDE_ALGO.test(l.t)), tema: x.r?.c?.tema ?? x.r?.tema ?? null, widget: x.r?.c && x.estado === 'resuelto' ? cuadernoDeLanzamiento(x.r, lang, presentar(x.r.c.tema).nombre) : null, motor: x.r ?? null });
@@ -71,7 +87,7 @@ export function respuestaDelMotor(texto, lang, presentar, history = []) {
     return salida({ estado: completo.r.estado, r: completo.r, message: listo ? `${lang === 'es' ? 'Con ese dato ya se puede.' : 'Upe dato reheve ikatúma.'} ${escribir(completo.r, lang, presentar(completo.r.c.tema))}` : `${lang === 'es' ? 'Anotado.' : 'Amoĩma.'} ${avisar(completo.r, lang)}` });
   }
   const r = resolverLectura(l);
-  if (r.estado === 'resuelto' && (esProblema(l) || r.c.conversion)) return salida({ estado: 'resuelto', r, message: escribir(r, lang, presentar(r.c.tema)) });
+  if (r.estado === 'resuelto' && (esProblema(l) || r.c.conversion || r.c.pregunta)) { notaDelLibro(l, r); return salida({ estado: 'resuelto', r, message: escribir(r, lang, presentar(r.c.tema)) }); }
   const sigue = seguir(mensaje, conversacion(history), lang, presentar);
   if (sigue) return salida(sigue);
   if (!l.pide.length) return sinPregunta(mensaje, l, lang, presentar, salida);

@@ -33,9 +33,10 @@ const CANTIDADES = [
 ];
 
 const JOPARA = [
-  [/\bpetei lado(?: gotyo)?\b/g, 'en el mismo sentido'], [/(?<![\d.,])(\d[\d.,]*) ?-?gui (\d[\d.,]* ?[a-z/]+) (?:peve|meve)\b/g, 'de $1 a $2'],
+  [/\bpetei lado(?: gotyo)?\b/g, 'en el mismo sentido'], [/\bpetei tenda (?:guive|-?gui)\b/g, 'desde el mismo lugar'], [/\bpetei tiempo ?-?pe\b/g, 'al mismo tiempo'], [/\bmokoi (auto|moto|colectivo|ciclista|persona|piedra|pelota|bola|bloque|caja|bicicleta|chico|chica)s?(?:kuera)?\b/g, 'dos $1s'], [/(?<![\d.,])(\d[\d.,]*) ?-?gui (\d[\d.,]* ?[a-z/]+) (?:peve|meve)\b/g, 'de $1 a $2'],
   [/\b(?:amombo|alanza|atira|omombo|ojemombo)\b((?: \w+){0,3}?) yvate\b(?! ?-?(?:gui|guive|gotyo))/g, 'lanza$1 hacia arriba'], [/\b(?:amombo|alanza|atira)\b/g, 'lanza'],
   [/\baguejy(?:vo)?\b/g, 'baja'], [/\baguahe(?:vo)?\b/g, 'llega'], [/\b(?:aha|aguata|aviaja)\b/g, 'va'], [/\bajupi\b/g, 'sube'], [/\b(?:amyana|aempuja)\b/g, 'empuja'], [/\bahupi\b/g, 'levanta'], [/\b(?:aguapy|oguapy)\b/g, 'se sienta'],
+  [/\bopesa\b/g, 'pesa'], [/\bonemongu'?e(?:vo)?\b/g, 'se mueve'], [/\b(?:ndoguata(?:i|iri)?|nonemongu'?ei|nonemyi|nomyi)\b/g, 'esta quieto'], [/\bojoavy\b/g, 'se separan'], [/\bambue\b/g, 'otro'], [/\by ryru\b/g, 'tanque de agua'], [/\bi?pypuku(?:kue)?\b/g, 'profundidad'], [/\biguy(?:pe)?\b(?! gotyo)/g, 'en el fondo'],
   [/\bho'?ata\b/g, 'caera'], [/\bho'?ava\b/g, 'que cae'], [/\bojapo\b/g, 'hace'], [/\bipeso\b/g, 'peso'],
   [/\bmba'?eicha(?:pa|piko|iko|ta|tapa)?\b/g, 'como'], [/\bmba'?ere(?:pa|piko|iko)?\b/g, 'por que'],
   [/\bmba'?e(?:ichagua)?(?:pa|piko|iko|ta|tapa)?(?: piko| iko| pa)?\b/g, 'que'],
@@ -111,7 +112,9 @@ const corregir = t => t.replace(/[a-z]{3,}/g, palabra => {
   const suena = POR_SONIDO.get(comoSuena(palabra));
   if (suena) return suena;
   if (palabra.length < 6) return palabra;
-  const cerca = OFICIO.filter(o => o.length >= 5 && esErrorDe(palabra, o));
+  let cerca = OFICIO.filter(o => o.length >= 5 && esErrorDe(palabra, o));
+  // «segundso»: dos letras cambiadas de lugar antes que una letra de más.
+  if (cerca.length > 1) { const mismas = cerca.filter(o => [...o].sort().join('') === [...palabra].sort().join('')); if (mismas.length) cerca = mismas; }
   // «empujar» frente a «empuja» es otra forma del verbo, no un error.
   return cerca.length === 1 && tronco(palabra) !== tronco(cerca[0]) && !cerca[0].startsWith(palabra) && !palabra.startsWith(cerca[0]) && palabra.slice(0, -1) !== cerca[0].slice(0, -1) ? cerca[0] : palabra;
 });
@@ -145,19 +148,21 @@ const ROTULOS = [
 // Números que no son datos del problema.
 const RUIDO_ANTES = /(?:ejercicio|problema|numero|nro\.?|n°|item|punto|pregunta|curso|grado|pagina|pag\.?|capitulo|unidad|tema|ruta|linea|calle|paso|inciso|figura|tabla|grupo|aula|ley|parte|intento|opcion|colectivo|kilometro|km|siempre)\s*(?:n°|numero)?\s*$/;
 const RUIDO_DESPUES = /^\s*(?:anos?\b|anitos|°?\s*(?:er|ro|do|to|ta|da|ra|vo|mo)\b|\)|\.?°|° (?:curso|ley|grado|ano)|(?:ra|da|er) ley|pasos?\b|preguntas?\b|ejercicios?\b|veces que|puntos?\b|dibujos?\b)/;
+// «(μ = 0,2)» y «(g = 10)» son datos; «1)» es el número de un inciso.
+const ENTRE_PARENTESIS = /\((?=[^()]*[a-zθμρ])[^()]*$/;
 const PALABRA_N = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20 };
 
-/** «sale a las 8:00 y llega a las 10:30» → «sale y llega en 9000 s». */
+/** «sale a las 8:00 y llega a las 10:30» → «sale y llega en 9000 s». Devuelve también las horas leídas, en minutos. */
 function relojes(t) {
   const re = /\b(?:a |desde |hasta )?las? (\d{1,2})(?:(?::|\.| y )(\d{2}|media))?(?: ?(?:hs?|horas?|am|pm|a\.m\.|p\.m\.)\b)?(?: de la (?:manana|tarde|noche|madrugada))?/g;
   const todos = [...t.matchAll(re)].filter(m => Number(m[1]) <= 24 && (m[2] || /\bla(?:s)? \d/.test(m[0])));
-  if (!todos.length) return t;
+  if (!todos.length) return { t, horas: [] };
   const minutos = m => { const tarde = /tarde|noche|pm|p\.m/.test(m[0]) && Number(m[1]) < 12; return (Number(m[1]) + (tarde ? 12 : 0)) * 60 + (m[2] === 'media' ? 30 : Number(m[2] ?? 0)); };
   if (todos.length === 2) {
     const delta = minutos(todos[1]) - minutos(todos[0]);
-    if (delta > 0) return `${t.slice(0, todos[0].index)}${t.slice(todos[0].index + todos[0][0].length, todos[1].index)}en ${delta} minutos${t.slice(todos[1].index + todos[1][0].length)}`.replace(/ {2,}/g, ' ');
+    if (delta > 0) return { horas: todos.map(minutos), t: `${t.slice(0, todos[0].index)}${t.slice(todos[0].index + todos[0][0].length, todos[1].index)}en ${delta} minutos${t.slice(todos[1].index + todos[1][0].length)}`.replace(/ {2,}/g, ' ') };
   }
-  return t.replace(re, 'a cierta hora');
+  return { t: t.replace(re, 'a cierta hora'), horas: todos.length === 1 ? todos.map(minutos) : [] };
 }
 
 /* ---------- Lo que se pregunta ---------- */
@@ -167,6 +172,8 @@ const PIDE = [
   ['energia-cinetica', 'energias? cineticas?|\\bec\\b'], ['energia-elastica', 'energias? (?:potencial )?elasticas?'], ['energia-potencial', 'energias? potencial(?:es)?|\\bep\\b'],
   ['energia-perdida', '(?:cuanta |que )?energia (?:mecanica |cinetica |total )?(?:perdida|disipada|(?:que )?(?:se )?(?:pierd\\w+|perdio|disip\\w+|convirt\\w+ en calor|transform\\w+ en calor))'], ['energia-mecanica', 'energias? (?:mecanicas?|total(?:es)?)|\\bem\\b'],
   ['calor', '(?:cantidad de |cuanto )?calor(?! especifico)'], ['energia', '(?:cuanta )?energia|cuantos (?:joules|kwh)'],
+  // «¿Cuánto le cambió la rapidez cada segundo?» nombra la rapidez y pide la aceleración.
+  ['aceleracion', 'que tan rapido agarra (?:viada|velocidad)|cuanto (?:le |se )?(?:baj|sub|cambi|aument|gan|perd|pierd)\\w+(?: (?:la|su|de) (?:velocidad|rapidez))? (?:por|en|cada)(?: cada)? segundo'],
   ['velocidad-angular', '(?:velocidad|rapidez) angular|omega|ω'], ['velocidad-tangencial', '(?:velocidad|rapidez) (?:tangencial|lineal)'],
   ['velocidad-media', '(?:velocidad|rapidez) (?:media|promedio)'], ['componentes', 'componentes?(?: de (?:la )?velocidad)?|\\bvx\\b(?: y vy)?'],
   ['velocidad-inicial', '(?:velocidad|rapidez) (?:inicial|de (?:lanzamiento|salida|disparo|partida))|\\bv0\\b|\\bvi\\b'], ['velocidad-final', '(?:velocidad|rapidez) final|\\bvf\\b|(?:a )?cuanto va corriendo'],
@@ -179,7 +186,7 @@ const PIDE = [
   ['altura-maxima', '(?:altura|altitud) (?:maxima|mayor|mas alta)|maxima altura|punto mas alto|que tan alto|cuanto (?:\\w+ )?(?:sube|subio|subira|asciende)\\b|cuantos metros (?:\\w+ )?(?:sube|subio|subira)|hasta (?:donde|que altura) (?:\\w+ )?(?:sube|subio|subira|llega|asciende|alcanza)'],
   ['altura', '(?:que |a que |de que |desde que |cual es la )?(?:altura|altitud|alto)|a cuantos metros (?:de altura|del suelo|sobre el suelo|del agua)|cuanto mide de alto'],
   ['profundidad', 'profundidad'],
-  ['alcance', 'alcance(?: horizontal| maximo)?|(?:a que|que) distancia horizontal|(?:donde|a que distancia|que tan lejos|cuan lejos) (?:\\w+ ){0,3}?(?:cae|cayo|caera|aterriza|toca (?:el )?suelo|pica)'],
+  ['alcance', 'alcance(?: horizontal| maximo)?|cuanto lejos (?:\\w+ ){0,3}?(?:cae|cayo|caera|llega)|(?:a que|que) distancia horizontal|(?:donde|a que distancia|que tan lejos|cuan lejos) (?:\\w+ ){0,3}?(?:cae|cayo|caera|aterriza|toca (?:el )?suelo|pica)'],
   ['caida', 'cuanto (?:\\w+ )?(?:cae|cayo|caera|baja|bajo|bajara|desciende|descendio)\\b'],
   ['brazo', '(?:a que distancia|donde|en que (?:lugar|punto|posicion)|a cuantos (?:metros|cm|centimetros)) (?:\\w+ ){0,3}?(?:sent\\w+|sient\\w+|ubic\\w+|pon\\w+|coloc\\w+|colg\\w+|apoy\\w+|equilibr\\w+)|(?:a que distancia|a cuantos (?:metros|cm)) (?:\\w+ ){0,3}?(?:eje|apoyo|centro|pivote|punto de apoyo)|brazo'],
   ['longitud-onda', 'longitud de onda'],
@@ -192,11 +199,13 @@ const PIDE = [
   ['peso', '\\bpeso\\b|cuanto (?:\\w+ )?pesa\\w*|cuanto (?:seria|es) su peso'], ['masa', '\\bmasa\\b|cuantos (?:kilos|kg|kilogramos)'],
   ['trabajo', 'trabajo'], ['potencia', 'potencia(?: util| total)?|cuantos (?:watts?|vatios|kw|kilowatts|hp|cv)'], ['rendimiento', 'rendimiento|eficiencia'],
   ['presion', 'presion(?:es)?'],
-  ['angulo', '(?:que |con que |cual es el |a que )?(?:angulo|inclinacion)|a cuantos grados'],
+  ['angulo', '(?:que |con que |cual es el |a que )?(?:angulo|inclinacion|peralte\\b)|a cuantos grados'],
   ['radio', 'radio'], ['diametro', 'diametro'], ['area', 'area|superficie|seccion|cuantos (?:m\\^2|metros cuadrados)'], ['densidad', 'densidad'], ['volumen', 'volumen|cuantos (?:litros|m\\^3|metros cubicos|cm\\^3)'],
   ['razon', 'cuantas veces|(?:que |cual es la )?relacion entre|que porcentaje|que (?:parte|fraccion)'], ['resorte', 'constante(?: elastica| del resorte)?'], ['estiramiento', '(?:cuanto (?:\\w+ )?(?:se )?)?(?:estir\\w+|alarg\\w+|comprim\\w+|deform\\w+)'],
   ['resistencia', 'resistencia(?: equivalente| total)?'], ['corriente', '(?:intensidad(?: de (?:la )?corriente)?|corriente)'], ['voltaje', 'voltaje|tension electrica|diferencia de potencial|cuantos voltios'],
-  ['temperatura', 'temperatura'], ['caudal', 'caudal'],
+  ['temperatura', 'temperatura'], ['caudal', 'caudal'], ['indice', 'indices?(?: de refraccion)?'],
+  // Estas dos solo valen con sus datos al lado (ver `leer`): «carga» también es un peso y «cuánto hace», un tiempo.
+  ['carga', '(?:que |cuanta )?(?:cantidad de )?carga(?: electrica)?|cuantos coulombs?'], ['distancia', 'cuanto (?:hace|hizo|hara)(?=\\s*(?:\\?|$|en\\b))'],
 ].map(([que, re], orden) => ({ que, orden, re: new RegExp(`(?<![a-z])(?:${re})`, 'g') }));
 
 const SIMBOLO = { v0: 'velocidad-inicial', vo: 'velocidad-inicial', vi: 'velocidad-inicial', vf: 'velocidad-final', v: 'velocidad', a: 'aceleracion', t: 'tiempo', d: 'distancia', x: 'distancia', h: 'altura', f: 'fuerza', m: 'masa', w: 'trabajo', r: 'radio', fr: 'fuerza-rozamiento', ec: 'energia-cinetica', ep: 'energia-potencial', em: 'energia-mecanica', q: 'calor', i: 'corriente' };
@@ -242,7 +251,7 @@ export function pedidos(s) {
       re.lastIndex = 0;
       for (let m = re.exec(frase); m; m = re.exec(frase)) { if (!m[0]) { re.lastIndex += 1; continue; } if (m.index + m[0].length > desde) hallados.push({ que, prioridad, ini: m.index, fin: m.index + m[0].length }); }
     }
-    for (const m of bruto.matchAll(/(?:^|[\s,;.(])(v0|vo|vi|vf|v|a|t|d|h|f|m|w|r|fr|ec|ep|em|x|[fdvmt][12])\s*=?\s*(?:\?|(?<=(?:cuanto|cual) (?:es|vale|seria) (?:la |el )?[a-z]\d?)$)/g)) hallados.push({ que: SIMBOLO[m[1]] ?? SIMBOLO[m[1][0]], prioridad: 99, ini: m.index, fin: m.index + m[0].length - 1 });
+    for (const m of bruto.matchAll(/(?:^|[\s,;.(])(v0|vo|vi|vf|v|a|t|d|h|f|m|w|r|fr|ec|ep|em|x|[fdvmt][12])\s*=?\s*(?:\?|(?<=(?:cuanto|cual) (?:es|vale|seria) (?:la |el )?[a-z]\d?)(?=$| (?:para|si|en|cuando)\b))/g)) hallados.push({ que: SIMBOLO[m[1]] ?? SIMBOLO[m[1][0]], prioridad: 99, ini: m.index, fin: m.index + m[0].length - 1 });
     // «¿Cuánto vale?» se refiere a la última magnitud nombrada.
     if (!hallados.length && conSigno && /\b(?:cuanto|cual) (?:vale|es|seria|fue|sera)\b/.test(frase.slice(inicio))) {
       const previo = (x => x.replace(DADO, m => ' '.repeat(m.length)))(s.slice(0, s.indexOf(bruto.replace(/^\.?¿\s*/, '').slice(0, 12)))), nombrada = PIDE.flatMap(({ que, re }) => { re.lastIndex = 0; return [...previo.matchAll(re)].filter(m => m[0] && (que !== 'resorte' || /resorte/.test(s))).map(m => ({ que, fin: m.index + m[0].length })); }).sort((a, b) => b.fin - a.fin)[0];
@@ -302,7 +311,7 @@ const LISA = /\b(superficie|mesa|piso|suelo|pista|plano|rampa|hielo|horizontal) 
 /** Marca que queda en el texto donde decía «sin rozamiento». */
 export const LISO = /\(liso\)/;
 // El rozamiento también se dice sin nombrarlo: «piso áspero», «sobre la arena», «el piso lo frena».
-const ASPERO = /\b(?:rugos|asper|raspos|irregular)\w*|\braspa(?:n|ba)?\b|\broza(?:n|ba|ndo)?\b|\b(?:sobre|en|por) (?:la |el |una? )?(?:arena|pasto|cesped|barro|ripio|alfombra|empedrado)\b|\b(?:piso|suelo|camino|calle|sobre) (?:de )?tierra\b|\b(?:el|la) (?:aire|piso|suelo|superficie|pasto|agua|viento|mesa)(?: y (?:el|la) \w+)? (?:lo|la|los|las|le) (?:frena|retiene|ataja|hace resistencia)\w*|\botro tanto en contra\b/;
+const ASPERO = /\b(?:rugos|asper|raspos|irregular)\w*|\braspa(?:n|ba)?\b|\broza(?:n|ba|ndo)?\b|\b(?:sobre|en|por) (?:la |el |una? )?(?:arena|pasto|cesped|barro|ripio|alfombra|empedrado)\b|\b(?:piso|suelo|camino|calle|sobre) (?:de )?tierra\b|\b(?:el|la) (?:aire|piso|suelo|superficie|pasto|agua|viento|mesa|arena|barro|camino|calle|ripio|tierra)(?: y (?:el|la) \w+)? (?:lo|la|los|las|le|me|nos|te) (?:frena|retiene|ataja|hace resistencia|tira\w* (?:para|hacia) atras|hace fuerza en contra)\w*|\botro tanto en contra\b/;
 const SE_RESISTE = /\bse (?:le )?resist\w+|\bhace fuerza para (?:el otro lado|atras)/;
 
 /** Ayudas que trae el enunciado: «sen 37° = 0,6», «π = 3,14», «1 CV = 735 W». */
@@ -353,7 +362,7 @@ const enPalabras = texto => String(texto ?? '').replace(/([¿:.]\s*)((?:[A-Za-z�
 export function leer(texto) {
   const { t: base, guarani } = parejo(enPalabras(texto).slice(0, 4000));
   const { t: conAyudas, extra } = ayudas(base);
-  const t = mojones(relojes(conAyudas)).replace(/ {2,}/g, ' ');
+  const { t: sinReloj, horas } = relojes(conAyudas), t = mojones(sinReloj).replace(/ {2,}/g, ' ');
   const qs = cantidades(t);
   const antes = q => t.slice(Math.max(0, q.desde - 60), q.desde), despues = q => t.slice(q.hasta, q.hasta + 60);
   const poner = (q, dim, unidad, factor = 1) => Object.assign(q, { dim, unidad, si: q.valor * factor, supuesta: true });
@@ -369,6 +378,8 @@ export function leer(texto) {
     if (q.unidad === 'g/cm³' && q.miles && q.valor > 50) { q.valor /= 1000; q.si /= 1000; }
     // «pintado hace 2 días»: no es el tiempo del movimiento.
     if (q.dim === 'tiempo' && /\bhace\s*$/.test(antes(q)) && /dia|semana|mes|ano/.test(q.texto + despues(q).slice(0, 8))) { q.ruido = true; return; }
+    // «en un día hace 41 °C»: cuándo, no cuánto dura.
+    if (q.dim === 'tiempo' && /\ben\s*$/.test(antes(q)) && /^\s*(?:(?:de|muy|bastante|normal|cualquiera) (?:\w+ )?)?(?:hace|hizo|hacia|calor|frio|la temperatura|verano|invierno)\b/.test(despues(q))) { q.ruido = true; return; }
     // «con 40 litros de nafta en el tanque»: adorno, salvo que pregunten por el consumo.
     if (q.dim === 'volumen' && /^\s*(?:de )?(?:nafta|combustible|gasoil|diesel|naftero)/.test(despues(q)) && !/consum|gast|rend|energia|calor|litros? por/.test(t)) { q.ruido = true; return; }
     // «va a 20 ms»: nadie viaja a 20 milisegundos; quiso escribir m/s.
@@ -377,7 +388,11 @@ export function leer(texto) {
     const a = antes(q), d = despues(q);
     // «modelo 2015», «en 2019»: un año, no un dato.
     if (Number.isInteger(q.valor) && q.valor >= 1800 && q.valor <= 2100 && !q.miles && /\b(?:modelo|ano|en|desde|del?|hasta)\s*$/.test(a) && !/^\s*[a-z]{4,}s\b/.test(d)) { q.ruido = true; return; }
-    if (RUIDO_ANTES.test(a) || RUIDO_DESPUES.test(d)) { q.ruido = true; return; }
+    if (RUIDO_ANTES.test(a) || (RUIDO_DESPUES.test(d) && !(/^\s*\)/.test(d) && ENTRE_PARENTESIS.test(a)))) { q.ruido = true; return; }
+    // «rozamiento de 0,3», «roza 0,3»: sin unidad y menor que uno es el coeficiente, no una fuerza.
+    if (q.valor > 0 && q.valor < 1 && !/^\s*n\b/.test(d) && !/\bfuerza (?:de |del )?(?:rozamiento|friccion|roce)(?: \w+){0,3}\s*[=:]?\s*$/.test(a) && /\b(?:rozamiento|friccion|roce)(?: \w+){0,2}\s*[=:]?\s*$|\broza(?:n|ba|ndo)?(?: con| a)?\s*$/.test(a)) { q.dim = 'coeficiente'; return; }
+    // «n = 1,5» hablando de luz: el índice de refracción.
+    if (/\bluz\b|refrac|\brayo/.test(t) && /\bn\d?\s*[=:]\s*$|\bindices?(?: de refraccion)?(?: (?:del?|de la) \w+)?(?: (?:es|vale|de|=|igual a))?(?: de)?\s*$/.test(a)) { q.dim = 'indice'; return; }
     // «de 36 a 72 km/h», «fuerzas de 30 y 40 N»: comparten la unidad.
     const otra = qs[i + 1];
     if (otra?.dim && /^\s*(?:a|y|e|o|u|hasta|,|-)\s*$/.test(t.slice(q.hasta, otra.desde))) { Object.assign(q, { dim: otra.dim, unidad: otra.unidad, si: q.valor * (otra.valor ? otra.si / otra.valor : 1), heredada: true }); return; }
@@ -423,10 +438,11 @@ export function leer(texto) {
     contadores.push({ n: nEn(m[1]), que: m[2], marca: m[1], pos: m.index, inofensivo: INOFENSIVO.test(m[2]) && !/^ (?:(?:\w+ )?de (?:masa )?M\d|que pesan|iguales|identic\w+|empuj\w+|tir\w+|juntas|levant\w+|carg\w+|sostien\w+)|\bcada (?:un[oa]|persona)/.test(s.slice(m.index + m[0].length)) });
   }
   // «¿Hasta dónde llega?» de un tiro con ángulo es el alcance, no la altura.
-  const pide = pedidos(s), conAngulo = (datos.some(q => q.letra === 'G') || /\bhorizontal\b/.test(s)) && !/\bplano\b|\brampa\b|\bpendulo\b/.test(s);
+  const hay = letra => datos.some(q => q.letra === letra);
+  const pide = pedidos(s).filter(p => (p.que !== 'carga' || hay('I')) && (!/^cuanto h(?:ace|izo|ara)$/.test(p.nombre) || (hay('V') && hay('T')))), conAngulo = (datos.some(q => q.letra === 'G') || /\bhorizontal\b/.test(s)) && !/\bplano\b|\brampa\b|\bpendulo\b/.test(s);
   for (const p of pide) if (conAngulo && p.que === 'altura-maxima' && /^hasta donde (?:\w+ )?(?:llega|alcanza)/.test(p.nombre)) p.que = 'alcance';
   const lectura = {
-    t, s, datos: null, contadores, guarani,
+    t, s, datos: null, contadores, guarani, horas,
     sueltos: datos.filter(q => q.dim === null),
     planeta: PLANETAS.find(p => p.re.test(t)) ?? null,
     trig: extra.trig, pi: extra.pi, raro: extra.raro, equivale: extra.equivale, sinRoz: LISO.test(s),

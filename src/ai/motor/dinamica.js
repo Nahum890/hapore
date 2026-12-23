@@ -65,6 +65,7 @@ export function peso(l) {
   if (!l.pide.every(p => /^(?:peso|masa|fuerza-normal|gravedad)$/.test(p.que) || (p.que === 'fuerza' && /gravedad|peso|atrae|tierra|luna|sostener|normal|mesa|suelo/.test(p.frase)) || (p.que === 'tension' && /cuelg|colg|sostien/.test(l.s)))) return null;
   const c = new Cuaderno(l, 'newton', ['masa y peso', 'masa ha peso']);
   if (l.contadores.length) return null;
+  if (/\b(?:balanza|bascula)\b/.test(l.s) && !/aparente|\bagua\b|sumergid|flota/.test(l.s)) c.maneja.add('aparente');
   if (fs[0]) {
     if (!/pes[aoe]\w*/.test(l.antes(fs[0], 50) + l.despues(fs[0], 20))) return null;
     c.dato('P', fs[0], 'N');
@@ -171,6 +172,8 @@ export function inclinado(l) {
   if (/energia|trabajo|potencia|polea|velocidad inicial|lanz\w+|impuls\w+|horizontal(?:mente)? (?:de|una fuerza)|fuerza horizontal/.test(l.s)) return /fuerza horizontal/.test(l.s) ? duda('newton', 'la fuerza es horizontal, no paralela al plano: esa cuenta es distinta', 'fuerza ha’e horizontal, ndaha’éi paralela plano-pe: iñambue upe cuenta') : null;
   const ang = gs[0].si;
   if (ang < 0 || ang >= 90) return imposible('newton', `un plano de ${ver(ang)}° no es un plano inclinado`, `${ver(ang)}° ndaha’éi plano inclinado`);
+  // Quieto y con el coeficiente estático: el rozamiento no es μ · N (lo resuelve `quietoEnElPlano`).
+  if (us.length && /estatico/.test(l.s) && /en reposo|quiet[oa]|en equilibrio|detenid[oa]|no (?:se )?(?:resbala|desliza|cae|mueve)/.test(l.s) && pide(l, /^fuerza-rozamiento$/)) return null;
   const c = new Cuaderno(l, 'newton', ['plano inclinado', 'plano inclinado']);
   if (l.contadores.length) return null;
   const constante = CONSTANTE.test(l.s) || /en equilibrio|quiet[oa]|en reposo|sin (?:que )?(?:caiga|baje|resbale|acelerar)|para que no (?:caiga|baje|resbale|se deslice)|sostener/.test(l.s);
@@ -260,7 +263,8 @@ export function ascensor(l) {
   if (!contexto || ms.length !== 1 || fs.length > 1 || as.length > 1 || !l.pide.length || /hidraul|piston|trabajo|potencia|energia|polea|altura maxima|\bpozo\b.*\bcae\b/.test(l.s)) return null;
   if (!l.datos.every(q => 'MFAV'.includes(q.letra)) || l.contadores.length) return null;
   const cae = /se corta (?:el cable|la cuerda)|caida libre|cae libremente|en caida/.test(l.s), vs = l.de('V');
-  if (!l.pide.every(p => /^(?:fuerza|tension|fuerza-normal|peso|aceleracion|reacciones|fuerza-neta)$/.test(p.que))) return null;
+  const enKilos = p => p.que === 'masa' && /balanza|bascula/.test(l.s);
+  if (!l.pide.every(p => enKilos(p) || /^(?:fuerza|tension|fuerza-normal|peso|aceleracion|reacciones|fuerza-neta)$/.test(p.que))) return null;
   const sube = /\bsub\w+|hacia arriba|ascien\w+|levant\w+|eleva\w*\b(?!dor)|despeg\w+|iza\w*/.test(l.s), baja = /\bbaj\w+|hacia abajo|descien\w+/.test(l.s), frena = FRENA.test(l.s);
   const constante = CONSTANTE.test(l.s) || /quiet[oa]|en reposo|detenid[oa]|parad[oa]/.test(l.s);
   const c = new Cuaderno(l, 'newton', ['fuerza vertical y peso', 'fuerza vertical ha peso']);
@@ -296,7 +300,7 @@ export function ascensor(l) {
     c.paso(nombre, 'm · g', 'N', { porque: ['Sin aceleración, la fuerza iguala al peso.', 'Aceleración’ỹre, fuerza ojoja peso rehe.'] });
     c.prueba('las fuerzas se equilibran', 'fuerza-kuéra ojojoko', c.v[nombre] / c.v.g, ms[0].si);
   }
-  for (const p of l.pide) if (p.que === 'peso' && !/aparente|balanza|marca/.test(p.frase)) { c.paso('P', 'm · g', 'N'); c.resultado('P', 'P', 'N'); } else c.resultado(nombre, nombre === 'T' ? 'T' : nombre === 'N' ? ['la fuerza que hace el piso (lo que marca la balanza)', 'fuerza ojapóva piso (balanza he’íva)'] : 'F', 'N');
+  for (const p of l.pide) if (enKilos(p)) { c.paso('m_{b}', `${nombre} / g`, 'kg', { porque: ['La balanza mide esa fuerza y la muestra en kg: la divide por g.', 'Balanza omedi upe fuerza ha ohechauka kg-pe: omboja’o g rehe.'] }); c.resultado('m_{b}', ['lo que marca la balanza en kg', 'balanza he’íva kg-pe'], 'kg'); } else if (p.que === 'peso' && !/aparente|balanza|marca/.test(p.frase)) { c.paso('P', 'm · g', 'N'); c.resultado('P', 'P', 'N'); } else c.resultado(nombre, nombre === 'T' ? 'T' : nombre === 'N' ? ['la fuerza que hace el piso (lo que marca la balanza)', 'fuerza ojapóva piso (balanza he’íva)'] : 'F', 'N');
   return c;
 }
 
@@ -306,12 +310,12 @@ function papel(l, q) {
   // «F1 en sentido contrario, F2…» habla de F1; «…F1 y el otro, en sentido contrario, con F2» habla de F2.
   const corte = /,| y | e |;| mientras | pero | contra /;
   const previa = l.antes(q, 90).replace(/^.*[.?;]/, ''), k = previa.search(/F\d+(?!.*F\d)/);
-  const a = (k < 0 ? previa : previa.slice(k).replace(/^F\d+/, '').replace(new RegExp(`^(?:(?!${corte.source}).)*`), '')).replace(/,/g, ' ').replace(/ {2,}/g, ' ');
+  const a = (k < 0 ? previa : previa.slice(k).replace(/^F\d+/, '').replace(new RegExp(`^(?:(?!${corte.source}).)*`), '')).replace(/,|\((?:aspero|liso|resiste)\)/g, ' ').replace(/ {2,}/g, ' ');
   const sigue = l.despues(q, 75).replace(/[.?;].*$/, ''), d = /F\d/.test(sigue) ? sigue.split(corte)[0] : sigue.replace(/,.*$/, '');
   // «con rozamiento se le aplica una fuerza de 50 N»: los 50 N son del que empuja.
   const trasRoce = /(?:rozamiento|friccion|roce)((?: \w+){0,6})\s*$/.exec(a);
   if (trasRoce && !/\b(?:aplic\w+|empuj\w+|tir\w+|jal\w+|arrastr\w+|estir\w+|recib\w+|con)\b/.test(trasRoce[1]) || /^ (?:de |por (?:el )?|debido al? )(?:fuerza de )?(?:rozamiento|friccion|roce)/.test(d)) return 'roz';
-  if (/(?:pesa|peso)(?: \w+){0,3}\s*$/.test(a) || /^ de peso/.test(d)) return 'peso';
+  if (/(?:pesa|peso)(?:(?! (?:y|le|se|lo|la)\b) \w+){0,3}\s*$/.test(a) || /^ de peso/.test(d)) return 'peso';
   if (/(?:neta|resultante)(?:(?! (?:si|cuando|sabiendo|y|con|donde|entre|una|otra)\b) \w+){0,8}\s*$/.test(a) || /^ (?:de fuerza )?(?:neta|netos|resultante)/.test(d)) return 'neta';
   if (/(?:frenado|frenos?|frena con(?: \w+){0,4}|resistencia|oposicion|opon\w+)(?: \w+){0,4}\s*$/.test(a) || /^ (?:de (?:resistencia|oposicion|frenado)\b|que (?:lo|la) frenan?\b)/.test(d)) return 'contra';
   if (/(?:en contra|sentido (?:contrario|opuesto)|direccion (?:contraria|opuesta)|opuesta|contraria|se opone\w*|hacia atras|para el otro lado)(?: \w+){0,6}\s*$/.test(a) || /^(?: \w+){0,4} (?:en contra|en (?:el )?(?:sentido|direccion) (?:contrari|opuest)\w+|opuesta|contraria|hacia atras|para el otro lado|que se opone)/.test(d)) return 'contra';
@@ -384,7 +388,7 @@ export function segundaLey(l) {
     for (const p of l.pide) { if (/^fuerza(?:-neta)?$/.test(p.que)) c.resultado('F_{n}', 'F-neta', 'N'); else if (p.que === 'aceleracion' && m) { c.paso('a', 'F_{n} / m', 'm/s²'); c.resultado('a', 'a', 'm/s²'); c.prueba('fuerza neta = masa por aceleración', 'fuerza neta = masa × aceleración', m.si * c.v.a, c.v['F_{n}']); } else return null; }
     return a || vs.length || ts.length || ls.length ? null : c;
   }
-  if (favor.length > 1) {
+  if (favor.length > 1 && !lados.length) {
     const juntas = /mismo sentido|misma direccion|mismo lado|\bjuntos\b|\bambos\b|entre los dos|entre las dos|ayuda\w*|a favor|en el sentido del movimiento|(?:hacia|para) adelante/.test(l.s) && !contra.length;
     if (!juntas) return duda('newton', 'no me decís si las fuerzas van para el mismo lado o en contra', 'nderejéi fuerza-kuéra ohópa peteĩ gotyo térã ojovái');
   }
@@ -402,6 +406,8 @@ export function segundaLey(l) {
   if (u) c.dato('μ', u, '');
   if (pesos[0]) { c.dato('P', pesos[0].q, 'N'); if (m) return null; ponerG(c, l); c.paso('m', 'P / g', 'kg', { porque: ['El peso está en newtons: primero sale la masa.', 'Peso oĩ newton-pe: raẽ ojejuhu masa.'] }); }
   if (ang) c.dato('θ', ang, '°');
+  // «Contra una resistencia del aire de 20 N»: esa fuerza ya está contada.
+  if (contra.length && /\b(?:resistencia|roce|rozamiento|friccion|fuerza) (?:del|con el) (?:aire|viento)\b/.test(l.s)) c.maneja.add('aire');
   if (gq && !c.tiene('g')) ponerG(c, l);
   const hayRoz = Boolean(roz[0] || u), pideRoz = pide(l, /^(?:fuerza-rozamiento|coeficiente)$/);
   if (/\(resiste\)/.test(l.s) && !contra.length && !roz.length && !neta[0]) return falta('newton', ['la fuerza con que se resiste', 'fuerza orresisti haguã']);
@@ -433,7 +439,7 @@ export function segundaLey(l) {
     if (c.tiene('N')) return true;
     if (!c.tiene('m')) return false;
     gPone();
-    if (ang && /hacia abajo|por debajo/.test(l.s) && c.tiene('F')) c.paso('N', 'm · g + F · sen θ', 'N', { porque: ['Al empujar en diagonal hacia abajo, la caja aprieta más el piso.', 'Oñemuañávo diagonal iguy gotyo, caja ojopyve piso.'] });
+    if (ang && /hacia abajo|por debajo/.test(l.s) && c.tiene('F')) c.paso('N', 'm · g + F · sen θ', 'N', { porque: ['Al empujar en diagonal hacia abajo, la caja aprieta más el piso.', 'Oñemuañávo diagonal iguy gotyo, caja ojopyve piso.'] }), c.maneja.add('bajo-horizontal');
     else if (ang) { if (!/\btir\w+|cuerda|soga|jal\w+|arrastr\w+/.test(l.s) || /empuj\w+/.test(l.s) || !c.tiene('F')) return false; c.paso('N', 'm · g − F · sen θ', 'N', { porque: ['Al tirar hacia arriba en diagonal, la caja aprieta menos el piso.', 'Oñembotyryrývo diagonal yvate gotyo, caja ojopy’i piso.'] }); } else c.paso('N', 'm · g', 'N');
     return true;
   };
@@ -535,7 +541,7 @@ export function estatico(l) {
   if (!/estatico|sin que (?:se )?(?:mueva|deslice)|para (?:que )?(?:empie\w+|comie\w+|empezar|comenzar) a mover|minima para mover/.test(l.s) || PLANO.test(l.s) || ms.length > 1 || fs.length > 1 || us.length < 1 || us.length > 2 || !l.pide.length || l.contadores.length) return null;
   if (!l.datos.every(q => 'MF'.includes(q.letra) || q === gq || us.includes(q))) return null;
   if (!ms.length) return !fs.length && pide(l, /^(?:fuerza|fuerza-rozamiento)$/) ? falta('newton', ['la masa', 'masa']) : null;
-  const est = us.find(q => /estatico(?: \w+){0,4} $/.test(l.antes(q))) ?? (us.length === 1 ? us[0] : null), cin = us.find(q => q !== est && /(?:cinetico|dinamico)(?: \w+){0,4} $/.test(l.antes(q)));
+  const est = us.find(q => /estatico(?: \w+){0,4} ?=? ?$/.test(l.antes(q))) ?? (us.length === 1 ? us[0] : null), cin = us.find(q => q !== est && /(?:cinetico|dinamico)(?: \w+){0,4} ?=? ?$/.test(l.antes(q)));
   if (!est || (us.length === 2 && !cin)) return duda('newton', 'no distingo cuál es el coeficiente estático y cuál el cinético', 'ndaikuaái máva estático ha máva cinético');
   if (/cinetico|dinamico/.test(l.antes(est)) && us.length === 1) return null;
   const c = new Cuaderno(l, 'newton', ['rozamiento estático', 'rozamiento estático']);

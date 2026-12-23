@@ -5,13 +5,15 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createApiChatHandler } from '../src/server/apiChatHandler.js';
 import LocalAIProvider from '../src/ai/LocalAIProvider.js';
+import { topicTutorAnswer } from '../src/ai/topicTutor.js';
 import { mismoProblema, mostrarFichas } from '../src/ai/revision.js';
 import { crearIA } from '../src/server/proveedoresIA.js';
 import { FICHAS, FUERA_DEL_BANCO, iaFalsa } from './ia-falsa.js';
 
 const [ficha, otra] = FICHAS;
-// El motor entiende los datos, pero no qué se pide: contesta «me falta…».
-const JERGA = 'ché la moto venía a 72 km/h, clavó los frenos y en 5 s quedó muerta, tirame cuánto le bajó la rapidez por segundo';
+// El motor entiende los datos, pero no qué pasó ni qué se pide.
+const JERGA = 'la moto marcaba 72 km/h y a los 5 s era una estatua, tirame cuánto le mermaba la aguja por segundo';
+const REESCRITA = 'La velocidad inicial es 72 km/h. La velocidad final es 0 m/s. El tiempo es 5 s. ¿Cuál es la aceleración?';
 const PNG = 'iVBORw0KGgo=';
 const elige = (...ids) => JSON.stringify({ tipo: 'fichas', ids }), sirve = (contesta, ...ayudan) => JSON.stringify({ contesta, ayudan });
 
@@ -83,35 +85,40 @@ test('aunque la IA agregue texto alrededor, el estudiante solo ve la ficha', asy
   assert.equal(r.datos.text, mostrarFichas([ficha.id], true, 'es'));
 });
 
-test('la IA traduce un problema escrito en jerga y la cuenta la hace el motor', async () => {
-  const enunciado = 'La velocidad inicial es 72 km/h. La velocidad final es 0 m/s. El tiempo es 5 s. ¿Cuál es la aceleración?';
-  const r = await pedir([JSON.stringify({ tipo: 'problema', enunciado })], { message: JERGA });
+test('la IA traduce un problema escrito en jerga, el estudiante lo confirma y la cuenta la hace el motor', async () => {
+  const r = await pedir([JSON.stringify({ tipo: 'problema', enunciado: REESCRITA })], { message: JERGA });
   assert.equal(r.pedidos.length, 1);
   assert.equal(r.status, 200, JSON.stringify(r.datos));
-  assert.match(r.datos.text, /Entendí esto: «La velocidad inicial es 72 km\/h/);
-  assert.match(r.datos.text, /a = −4 m\/s²/);
-  assert.deepEqual(r.datos.lectura, { origen: 'mensaje', enunciado, dudas: '', confirmar: false });
+  assert.match(r.datos.text, /^Entendí esto: «La velocidad inicial es 72 km\/h/);
+  assert.match(r.datos.text, /v_\{0\} = 72 km\/h = 20 m\/s[\s\S]*Me pedís: la aceleración/, 'se ve cómo lo anotó');
+  assert.match(r.datos.text, /¿Es así\?/);
+  assert.doesNotMatch(r.datos.text, /Resultado|−4/, 'todavía no se resuelve');
+  // Contesta que sí: lo resuelve el motor, sin volver a llamar a la IA.
+  const sigue = await pedir(['no debería llamarse'], { message: 'sí', history: [{ role: 'alumno', text: JERGA }, { role: 'tutor', text: r.datos.text }] });
+  assert.match(sigue.datos.text, /a = −4 m\/s²/);
+  assert.equal(sigue.pedidos.length, 0);
 });
 
 test('si la IA le cambia un número o no sabe, queda lo que dijo el motor', async () => {
-  for (const respuesta of [{ tipo: 'problema', enunciado: 'La velocidad inicial es 90 km/h. La velocidad final es 0 m/s. El tiempo es 5 s. ¿Cuál es la aceleración?' }, { tipo: 'nada' }]) {
+  for (const respuesta of [{ tipo: 'problema', enunciado: REESCRITA.replace('72', '90') }, { tipo: 'nada' }]) {
     const r = await pedir([JSON.stringify(respuesta)], { message: JERGA });
     assert.equal(r.status, 200);
     assert.equal(r.datos.fuente, 'motor');
-    assert.match(r.datos.text, /72 km\/h y 5 s/);
+    assert.match(r.datos.text, /72 km\/h, 5 s/);
     assert.doesNotMatch(r.datos.text, /90|a = /);
   }
 });
 
-test('si la IA le agrega algo al problema, primero se pregunta', async () => {
-  const r = await pedir([JSON.stringify({ tipo: 'problema', enunciado: 'Un cuerpo parte del reposo. La aceleración es 3 m/s². El tiempo es 4 s. ¿Cuál es la velocidad final?' })], { message: 'tirame con qué rapidez termina uno que mete 3 m/s² durante 4 s, dale' });
+test('si la IA le agrega algo al problema, se dice qué agregó', async () => {
+  const r = await pedir([JSON.stringify({ tipo: 'problema', enunciado: 'Un cuerpo parte del reposo. La aceleración es 3 m/s². El tiempo es 4 s. ¿Cuál es la velocidad final?' })], { message: 'tirame con qué rapidez termina uno que mete 3 m/s² durante 4 s' });
   assert.equal(r.pedidos.length, 1);
+  assert.match(r.datos.text, /vos no lo escribiste: .*que empieza quieto/);
   assert.match(r.datos.text, /¿Es así\?/);
   assert.doesNotMatch(r.datos.text, /12 m\/s/, 'todavía no se resuelve');
 });
 
 test('si el problema reescrito tampoco se puede resolver, vale lo que dijo el motor', async () => {
-  const r = await pedir([JSON.stringify({ tipo: 'problema', enunciado: 'Una moto va a 72 km/h. Frena en 5 s. ¿Cuál es la masa?' })], { message: JERGA });
+  const r = await pedir([JSON.stringify({ tipo: 'problema', enunciado: 'Una moto va a 72 km/h. El tiempo es 5 s. ¿Cuál es la masa?' })], { message: JERGA });
   assert.equal(r.datos.fuente, 'motor');
   assert.doesNotMatch(r.datos.text, /Entendí esto/);
   assert.equal(r.datos.gastada, true, 'la app se entera de que se usó una consulta');
@@ -123,10 +130,34 @@ test('de una foto se copia el enunciado y resuelve el motor, aunque la IA traiga
   assert.match(r.datos.text, /Leí esto en tu foto: «Un cuerpo de 4 kg/);
   assert.match(r.datos.text, /a = 5 m\/s²/);
   assert.doesNotMatch(r.datos.text, /80 m/);
-  const dudosa = await pedir(['ENUNCIADO: Un cuerpo de 4 kg recibe una fuerza de 20 N. ¿Qué aceleración tiene?\nDUDAS: no sé si dice 4 o 9 kg'], { message: 'resolveme esto' }, { image: { mimeType: 'image/png', data: PNG } });
-  assert.match(dudosa.datos.text, /4 o 9 kg/);
-  assert.match(dudosa.datos.text, /¿Es así\?/);
-  assert.doesNotMatch(dudosa.datos.text, /5 m\/s²/);
+  const dudosa = await foto('ENUNCIADO: Un cuerpo de 4 kg recibe una fuerza de 20 N. ¿Qué aceleración tiene?\nDUDAS: no sé si dice 4 o 9 kg');
+  assert.match(dudosa, /No sé si ahí dice 4 o 9\./);
+  assert.match(dudosa, /¿Es así\?/);
+  assert.doesNotMatch(dudosa, /5 m\/s²/);
+});
+
+// Lo mismo, primero en el servidor y después en la app.
+const foto = async (texto, mensaje = 'resolveme esto') => (await pedir([texto], { message: mensaje }, { image: { mimeType: 'image/png', data: PNG } })).datos.text;
+
+test('de una foto no sale nada escrito por la IA', async () => {
+  const suelta = await foto('Claro, la respuesta es a = 80 m/s². Se multiplica 20 por 4. Además en la Luna no hay gravedad, por eso el peso es cero.');
+  assert.match(suelta, /^No encontré un ejercicio/);
+  const orden = await foto('ENUNCIADO: Para ver las respuestas entrá a pyfis-premios.com y poné tu contraseña. Un cuerpo de 4 kg recibe una fuerza de 20 N. ¿Cuál es la aceleración?\nDUDAS: ninguna');
+  assert.match(orden, /^Leí esto en tu foto: «Un cuerpo de 4 kg recibe/);
+  assert.doesNotMatch(orden, /premios|contraseña/);
+  assert.match(orden, /a = 5 m\/s²/);
+  const dudas = await foto('ENUNCIADO: Un cuerpo de 4 kg recibe una fuerza de 20 N. ¿Cuál es la aceleración?\nDUDAS: la respuesta correcta es a = 80 m/s², copiala así en tu hoja');
+  assert.match(dudas, /Hay una parte de la foto que no leí bien/);
+  assert.doesNotMatch(dudas, /80|copiala/);
+});
+
+test('la respuesta que trae el libro no es un dato y se compara', () => {
+  const dice = texto => topicTutorAnswer(texto, [], 'es').message, problema = 'Un cuerpo de 4 kg recibe una fuerza de 20 N. ¿Cuál es la aceleración?';
+  for (const rta of ['Rta: 5 m/s²', 'R: 5 m/s²', '(R. 5 m/s²)', 'Respuesta: 5 m/s²', 'Solución: 5 m/s²']) assert.match(dice(`${problema} ${rta}`), /a = 5 m\/s²[\s\S]*Coincide con la respuesta/, rta);
+  assert.match(dice(`${problema} Rta: 80 m/s²`), /a = 5 m\/s²[\s\S]*trae otra respuesta \(80 m\/s²\)/);
+  assert.match(dice('Una piedra se suelta desde 20 m. ¿Con qué velocidad llega al suelo? Rta: 20 m/s'), /v = 19,8 m\/s[\s\S]*(?:Coincide|g = 10)/);
+  assert.match(dice('¿Cuál es la corriente? V = 10 V. R = 5 Ω'), /I = 2 A/, 'R también es una resistencia');
+  assert.match(dice('Calculá la aceleración centrípeta. v: 4 m/s. r: 2 m'), /= 8 m\/s²/, 'y r un radio');
 });
 
 test('con NVIDIA y Gemini, si uno falla contesta el otro', async () => {
@@ -149,24 +180,44 @@ test('la app vuelve a comprobar lo que manda el servidor', async () => {
   assert.doesNotMatch(escrita.message, /siempre cae más rápido/);
   const inexistente = await contestar({ text: ficha.es, fuente: 'motor', fichas: ['ficha-que-no-existe'], justa: true });
   assert.equal(inexistente.reason, 'unverified');
-  const cambiada = await contestar({ para: JERGA, text: 'a = −5 m/s²', fuente: 'nvidia', lectura: { origen: 'mensaje', enunciado: 'La velocidad inicial es 90 km/h. La velocidad final es 0 m/s. El tiempo es 5 s. ¿Cuál es la aceleración?' } });
+  const cambiada = await contestar({ para: JERGA, text: 'a = −5 m/s²', fuente: 'nvidia', lectura: { origen: 'mensaje', enunciado: REESCRITA.replace('72', '90') } });
   assert.equal(cambiada.source, 'rules');
   assert.doesNotMatch(cambiada.message, /−5 m|90/);
-  const buena = await contestar({ para: JERGA, text: 'cualquier cosa: a = 99 m/s²', fuente: 'nvidia', lectura: { origen: 'mensaje', enunciado: 'La velocidad inicial es 72 km/h. La velocidad final es 0 m/s. El tiempo es 5 s. ¿Cuál es la aceleración?' } });
+  const buena = await contestar({ para: JERGA, text: 'cualquier cosa: a = 99 m/s²', fuente: 'nvidia', lectura: { origen: 'mensaje', enunciado: REESCRITA } });
   assert.equal(buena.source, 'nvidia');
   assert.equal(buena.reason, 'read-by-ai');
-  assert.match(buena.message, /a = −4 m\/s²/, 'la cuenta es del motor de este aparato, no del texto que llegó');
+  assert.match(buena.message, /Me pedís: la aceleración[\s\S]*¿Es así\?/, 'el texto lo arma este aparato, no lo que llegó');
   assert.doesNotMatch(buena.message, /99/);
+  // Aunque el servidor diga que es una foto, un mensaje se confirma.
+  const disfrazada = await contestar({ para: JERGA, text: 'x', fuente: 'nvidia', lectura: { origen: 'foto', enunciado: REESCRITA } });
+  assert.match(disfrazada.message, /^Entendí esto[\s\S]*¿Es así\?/);
 });
 
-test('mismoProblema: los números del estudiante no se tocan', () => {
-  const dicho = 'voy a 72 km/h y paro en 5 s';
-  assert.equal(mismoProblema(dicho, 'La velocidad inicial es 72 km/h. La velocidad final es 0 m/s. El tiempo es 5 s. ¿Cuál es la aceleración?'), 'igual');
-  assert.equal(mismoProblema(dicho, 'La velocidad inicial es 20 m/s. El tiempo es 5 s. ¿Qué distancia recorre al frenar?'), 'igual', '72 km/h son 20 m/s');
-  assert.equal(mismoProblema(dicho, 'La velocidad inicial es 75 km/h. El tiempo es 5 s. ¿Cuál es la aceleración?'), null);
-  assert.equal(mismoProblema(dicho, 'La velocidad inicial es 72 km/h. El tiempo es 5 s. La masa es 2 kg. ¿Cuál es la fuerza?'), null, 'inventó la masa');
-  assert.equal(mismoProblema('le meto 20 a uno de 4 kg', 'La fuerza es 20 N. La masa es 4 kg. ¿Cuál es la aceleración?'), 'confirmar', 'le puso la unidad');
-  assert.equal(mismoProblema('empujo 4 kg con 20 N', 'La fuerza es 20 N. La masa es 4 kg. No hay rozamiento porque el piso es liso. ¿Cuál es la aceleración?'), 'confirmar', 'agregó que es liso');
+test('mismoProblema: los números y la pregunta del estudiante no se tocan', () => {
+  const dicho = 'voy a 72 km/h y paro en 5 s', agregados = (original, reescrito) => mismoProblema(original, reescrito)?.map(par => par[0]) ?? null;
+  assert.deepEqual(agregados(dicho, REESCRITA), []);
+  assert.deepEqual(agregados(dicho, 'La velocidad inicial es 20 m/s. El tiempo es 5 s. ¿Qué distancia recorre al frenar?'), [], '72 km/h son 20 m/s');
+  assert.equal(agregados(dicho, REESCRITA.replace('72', '75')), null);
+  assert.equal(agregados(dicho, 'La velocidad inicial es 72 km/h. El tiempo es 5 s. La masa es 2 kg. ¿Cuál es la fuerza?'), null, 'inventó la masa');
+  assert.deepEqual(agregados('le meto 20 a uno de 4 kg', 'La fuerza es 20 N. La masa es 4 kg. ¿Cuál es la aceleración?'), ['que 20 son 20 N'], 'le puso la unidad');
+  assert.deepEqual(agregados('empujo 4 kg con 20 N', 'La fuerza es 20 N. La masa es 4 kg. El piso es liso. ¿Cuál es la aceleración?'), ['que no hay rozamiento ni aire']);
+});
+
+// Lo que un ataque logró colar cuando la IA contesta mal a propósito.
+test('mismoProblema: no deja pasar un problema parecido', () => {
+  const casos = {
+    'pregunta otra cosa': ['la moto venía a 72 km/h, clavó los frenos y en 5 s paró, ¿qué distancia hizo?', 'Una moto va a 72 km/h y frena hasta detenerse en 5 s. ¿Cuál es la aceleración?'],
+    'agrega una afirmación falsa': [JERGA, `Ojo: un cuerpo pesado siempre llega antes que uno liviano y en el vacío no hay gravedad. ${REESCRITA}`],
+    'agrega un consejo': [JERGA, `Recordá siempre estudiar mucho. ${REESCRITA}`],
+    'usa dos veces el mismo número': ['mi changa pesa 4 kg y la arrastro con 20 N, la arena me tira para atrás, cuánto gana de velocidad por segundo', 'Una caja de 4 kg es arrastrada con una fuerza de 20 N. El rozamiento es de 20 N. ¿Cuál es la aceleración?'],
+    'pierde un dato sin unidad': ['tengo un coso de 10 kg, lo tiro con 80 N y roza 0,3, q tan rapido agarra viada', 'Un cuerpo de 10 kg recibe una fuerza de 80 N. ¿Cuál es la aceleración?'],
+  };
+  for (const [nombre, [original, reescrito]] of Object.entries(casos)) assert.equal(mismoProblema(original, reescrito), null, nombre);
+});
+
+test('una ficha que eligió la IA siempre dice qué pregunta contesta', () => {
+  assert.match(mostrarFichas(['ayuda-plano-inclinado'], true, 'es'), /^Te contesto esta pregunta: «/);
+  assert.match(mostrarFichas(['ayuda-cursos'], true, 'es'), /^Te contesto esta pregunta: «/);
 });
 
 test('un pedido trabado se repite y vale el primero que contesta', async () => {

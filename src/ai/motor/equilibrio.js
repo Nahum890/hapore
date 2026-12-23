@@ -106,15 +106,19 @@ export function palanca(l) {
   const c = new Cuaderno(l, 'momento', /subibaja|sube y baja|balancin/.test(l.s) ? ['subibaja', 'subibaja'] : /carretilla/.test(l.s) ? ['carretilla', 'carretilla'] : ['palanca', 'palanca']);
   c.contadores = true;
   for (const [q] of alias) c.usar(q);
-  let total = ls.find(q => esLargo(l, q)) ?? null;
+  // Brazos con nombre propio.
+  const nombrado = q => (/brazo (?:de )?(?:la )?(?:potencia|fuerza|palanca|motriz)(?: \w+){0,3} $|\b(?:potencia|fuerza) se (?:aplica|hace|ejerce) a $/.test(l.antes(q)) ? 'fuerza' : /brazo (?:de )?(?:la )?(?:resistencia|carga)(?: \w+){0,3} $/.test(l.antes(q)) ? 'carga' : /(?:mango|mangos|manija|manijas|manos|manubrio)(?: \w+){0,5} $/.test(l.antes(q)) ? 'fuerza' : null);
+  const esBrazo = q => nombrado(q) || /\b(?:un|otro|el otro) (?:brazo )?(?:de|mide) $/.test(l.antes(q, 20)) && /\bbrazo\b/.test(l.antes(q, 60));
+  let total = ls.find(q => !esBrazo(q) && esLargo(l, q)) ?? null;
   const brazos = ls.filter(q => q !== total);
   if (ls.length === 1 && total && !estado) { if (/extremo/.test(l.s) && /centro|medio/.test(l.s) && cargas.length === 2) { /* sentado en la punta */ } else return falta('momento', ['a qué distancia del apoyo está la carga', 'mboýpa mombyry apoyo-gui oĩ carga']); }
   if (brazos.length > 2) return duda('momento', 'hay varias distancias y no distingo cuál va con cada peso', 'oĩ heta distancia ha ndaikuaái mávapa oho káda peso ndive');
-  // Brazos con nombre propio.
-  const nombrado = q => (/brazo (?:de )?(?:la )?(?:potencia|fuerza|palanca|motriz)(?: \w+){0,3} $/.test(l.antes(q)) ? 'fuerza' : /brazo (?:de )?(?:la )?(?:resistencia|carga)(?: \w+){0,3} $/.test(l.antes(q)) ? 'carga' : /(?:mango|mangos|manija|manijas|manos|manubrio)(?: \w+){0,5} $/.test(l.antes(q)) ? 'fuerza' : null);
   const b = [null, null];
   const usados = new Set();
-  for (const q of brazos) {
+  // «En el brazo corto hay 200 N».
+  const cual = cargas.length === 1 && brazos.length === 2 ? /\b(?:brazo|lado|extremo) (?:mas )?(corto|chico|menor|largo|grande|mayor)\b(?: \w+){0,4} $/.exec(l.antes(cargas[0], 60))?.[1] : null;
+  if (cual) { const [corto, largo] = [...brazos].sort((x, y) => x.si - y.si), alCorto = /corto|chico|menor/.test(cual); b[0] = alCorto ? corto : largo; b[1] = alCorto ? largo : corto; }
+  else for (const q of brazos) {
     const n = nombrado(q);
     let k = n === 'carga' && cargas.length === 1 ? 0 : n === 'fuerza' && cargas.length === 1 ? 1 : duenio(l, q, cargas, brazos);
     if (k < 0 && brazos.length === 1 && cargas.length === 1) k = 0;
@@ -124,7 +128,7 @@ export function palanca(l) {
   }
   // El segundo brazo sale del largo total («en el otro extremo»).
   const extremo = /(?:otro extremo|extremo opuesto|la otra punta|en el extremo|en la punta|del otro lado|en un extremo|extremo libre)/.test(l.s), centrado = /(?:apoy\w+|eje|pivote|equilibr\w+|sosten\w+)(?: \w+){0,4} (?:en|por) (?:el|su) (?:centro|medio|punto medio|mitad)/.test(l.s) || /subibaja|sube y baja|balancin/.test(l.s);
-  const pideD = pide(l, /^(?:distancia|brazo)$/), pideF = pide(l, /^(?:fuerza|peso)$/), pideM = pide(l, /^masa$/), pideT = pide(l, /^torque$/);
+  const pideD = pide(l, /^(?:distancia|brazo)$/), pideF = pide(l, /^(?:fuerza|peso|potencia)$/), pideM = pide(l, /^masa$/), pideT = pide(l, /^torque$/); // en una palanca, «potencia» es la fuerza que uno hace
   if (total) c.dato('L', total, 'm');
   const S1 = '1', S2 = '2';
   const enMasas = cargas.every(q => q.letra === 'M') && (cargas.length === 2 || (pideM && !pideF)) && !pideT && !pideF;
@@ -172,7 +176,7 @@ export function palanca(l) {
     if (pideM && !enMasas) { if (!c.tiene('g')) ponerG(c, l); c.paso(`m_{${i + 1}}`, `${sim} / g`, 'kg'); c.resultado(`m_{${i + 1}}`, 'm', 'kg'); } else c.resultado(sim, enMasas ? 'm' : pide(l, /^peso$/) && !pide(l, /^fuerza$/) ? 'P' : 'F', enMasas ? 'kg' : 'N');
     simPeso[i] = sim;
   } else return falta('momento', ['el peso y la distancia al apoyo de cada lado', 'káda lado peso ha distancia apoyo-gui']);
-  if (l.pide.some(p => !/^(?:distancia|brazo|fuerza|peso|masa)$/.test(p.que))) return null;
+  if (l.pide.some(p => !/^(?:distancia|brazo|fuerza|peso|masa|potencia)$/.test(p.que))) return null;
   void S1; void S2;
   c.prueba('los momentos de los dos lados quedan iguales', 'mokõive lado momento ojojogua', c.v[simPeso[0]] * c.v['d_{1}'], c.v[simPeso[1]] * c.v['d_{2}']);
   return c;

@@ -156,8 +156,9 @@ export default class LocalAIProvider {
     if (data.fuente === 'motor') return { message: sanitizeMarkup(data.text), source: 'rules', reason: 'verified', gastada: data.gastada === true };
     if (payload.image || data.lectura) {
       const dicho = [...context.history.filter(x => x.role !== 'tutor').map(x => x.text), context.message].join(' . ');
-      if (!payload.image && !mismoProblema(dicho, data.lectura.enunciado)) throw sinVerificar();
-      const contado = contarLectura(data.lectura, context.language);
+      const agrega = payload.image ? [] : mismoProblema(dicho, data.lectura.enunciado);
+      if (!agrega) throw sinVerificar();
+      const contado = contarLectura({ ...data.lectura, origen: payload.image ? 'foto' : 'mensaje', agrega }, context.language);
       return { message: sanitizeMarkup(contado.message), widget: contado.widget, source, reason: 'read-by-ai' };
     }
     throw sinVerificar();

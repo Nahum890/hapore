@@ -24,7 +24,7 @@ export function etapas(l) {
   for (const trozo of sinPregunta(l.s).split(/[.;,()]|\b(?:luego|despues|por ultimo|finalmente|entonces|a continuacion|enseguida)\b|\by\b(?! (?:media|medio))/)) {
     const datos = [...trozo.matchAll(/\b([VTLAM])(\d+)\b/g)].map(m => l.dato(m[0]));
     const para = HASTA_PARAR.test(` ${trozo}`) || REPOSO_FINAL.test(trozo);
-    const tipo = REACCIONA.test(trozo) ? 'reaccion' : FRENA.test(trozo) ? 'frena' : ACELERANDO.test(trozo) ? 'acelera' : (lista.length || v0 || reposo) && PAREJO.test(trozo) ? 'parejo' : null;
+    const tipo = REACCIONA.test(trozo) ? 'reaccion' : FRENA.test(trozo) ? 'frena' : ACELERANDO.test(trozo) || (reposo && !lista.length && /\b(?:alcanz\w+|lleg\w+)(?: \w+){0,4} V\d/.test(trozo)) ? 'acelera' : (lista.length || v0 || reposo || (/\bV\d/.test(trozo) && /\b[TL]\d/.test(trozo))) && PAREJO.test(trozo) ? 'parejo' : null;
     if (!lista.length && REPOSO.test(trozo.replace(REPOSO_FINAL, ' ')) || (!lista.length && /\bsale de (?:la|una) (?:parada|estacion|terminal)|\barranca\b/.test(trozo) && !datos.some(q => q.letra === 'V'))) reposo = true;
     if (tipo && !(lista.at(-1)?.tipo === tipo && !datos.length)) {
       // «mientras tanto sigue a la misma velocidad» explica la reacción, no es otra etapa.
@@ -98,7 +98,7 @@ export function etapas(l) {
 const ORDINAL = { primer: 1, segundo: 2, tercer: 3, cuarto: 4, quinto: 5, sexto: 6, septimo: 7, octavo: 8, noveno: 9, decimo: 10, ultimo: 0 };
 export function unSegundo(l) {
   const m = /(?:en|durante) (?:solo |solamente |unicamente )?el (primer|segundo|tercer|cuarto|quinto|sexto|septimo|octavo|noveno|decimo|ultimo) segundo\b/.exec(l.s);
-  if (!m || l.pide.length !== 1 || !/^(?:distancia|caida|altura)$/.test(l.pide[0].que) || !solo(l, 'VLAM') || OTRO_TEMA.test(l.s) || /arriba|horizontal|\bfren/.test(l.s)) return null;
+  if (!m || l.pide.length !== 1 || !/^(?:distancia|caida|altura|tiempo)$/.test(l.pide[0].que) || !solo(l, 'VLAM') || OTRO_TEMA.test(l.s) || /arriba|horizontal|\bfren/.test(l.s)) return null;
   const cae = CAE.test(l.s), n = ORDINAL[m[1]], [v] = l.de('V'), [h] = l.de('L'), as = l.de('A');
   if (l.de('V').length > 1 || l.de('L').length > 1 || as.length > 1) return null;
   const tema = cae ? 'caida-libre' : 'mruv', c = new Cuaderno(l, tema, ['un solo segundo', 'peteĩ segundo año']);
@@ -107,14 +107,16 @@ export function unSegundo(l) {
   if (v) { if (cae && !/abajo/.test(l.s)) return null; c.dato('v_{0}', v, 'm/s'); } else if (cae || REPOSO.test(l.s)) c.fija('v_{0}', 0, 'm/s', cae ? ['se suelta', 'ojepoi'] : ['parte del reposo', 'osẽ reposo-gui']); else return falta(tema, ['con qué velocidad empieza (o si parte del reposo)', 'mba’e velocidad-pe oñepyrũ (térã osẽpa reposo-gui)']);
   if (cae) ponerG(c, l); else if (as[0]) c.dato('a', as[0], 'm/s²'); else return falta(tema, ['la aceleración', 'aceleración']);
   const a = cae ? 'g' : 'a', A = c.v[a], V0 = c.v['v_{0}'];
+  const pideT = l.pide[0].que === 'tiempo';
+  if (pideT && (n !== 0 || !h || v)) return null;
   if (n === 0) {
     if (!cae) return null;
     // «Recorre 34,3 m en el último segundo. ¿Desde qué altura cayó?»: ese dato es solo el tramo final.
-    if (h && l.pide[0].que === 'altura' && !v) {
+    if (h && (pideT || l.pide[0].que === 'altura') && !v) {
       c.dato('d', h, 'm', { nota: ['solo el último segundo', 'segundo ipaháva año'] });
       c.paso('T', '½ + d / g', 's', { porque: ['En el último segundo cae g · (T − ½).', 'Segundo ipahápe ho’a g · (T − ½).'] });
       if (c.v.T < 1) return imposible(tema, 'en un segundo de caída recorre más que eso: revisá el dato', 'peteĩ segundo-pe ho’a hetave: ehecha jey upe dato');
-      c.paso('h', '½ · g · T²', 'm'); c.resultado('h', 'h', 'm');
+      if (pideT) c.resultado('T', ['lo que dura toda la caída', 'mboy tiempopa odura caída pukukue'], 's'); else { c.paso('h', '½ · g · T²', 'm'); c.resultado('h', 'h', 'm'); }
       c.prueba('sumando de a tramos cortitos solo ese segundo', 'ambojoapy rupi upe segundo año', simular(A * (c.v.T - 1), A, 1).x, h.si);
       return c;
     }

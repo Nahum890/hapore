@@ -7,7 +7,7 @@ const LANZA = /\b(?:lanz\w+|arroj\w+|tir[aoe]\w*|dispar\w+|pate\w+|sale\w*|sali\
 const HORIZONTAL = /horizontalmente|(?:tiro|lanzamiento|disparo) horizontal|velocidad (?:inicial )?horizontal|(?:lanz\w+|arroj\w+|tir\w+|dispar\w+|sale|pate\w+)(?: \w+){0,6} horizontal\b/;
 const DESDE_MESA = /(?:rueda|rod\w+|desliza|resbala|sale|cae|se cae|empuj\w+)(?: \w+){0,8} (?:de|por|del borde de|desde) (?:una |la |el borde de (?:la|una) )?mesa|borde de (?:la|una) mesa/;
 const NAVE = /\b(?:avion|avioneta|helicoptero|dron|globo)\b(?!(?: \w+){0,4} (?:detenid|quiet|suspendid|inmovil|parad|estacionad|flota|sub|asciend|elev|baj|desciend))/;
-const NO = /fuerza|empuj|arrastr|rozamiento|friccion|polea|energia|trabajo|potencia|resorte|presion|palanca|torque|equilibr|plano inclinado|carretilla|circular|circunferencia|\bvuelta|onda|\bluz\b|refrac|reflej/;
+const NO = /fuerza|empuj|arrastr|rozamiento|friccion|polea|energia|trabajo|potencia|resorte|\bpresion|palanca|torque|equilibr|plano inclinado|carretilla|circular|circunferencia|\bvuelta|onda|\bluz\b|refrac|reflej/;
 const ALTURA_SALIDA = /(?:desde|edificio|torre|mesa|puente|acantilado|terraza|techo|balcon|azotea|ventana|colina|barranco|muro|plataforma|trampolin|altura|vuela(?: \w+){0,6} a|a|de)(?: \w+){0,6}\s*$/;
 
 const quiereAlto = l => l.pide.some(p => /^(?:altura-maxima|altura)$/.test(p.que));
@@ -17,7 +17,7 @@ function componentesDadas(l) {
   const vs = l.de('V');
   if (vs.length !== 2 || !l.datos.every(q => q.letra === 'V' || q === gravedadDe(l).q)) return null;
   const de = (q, re) => re.test(l.despues(q, 18)) || re.test(l.antes(q, 24));
-  const x = vs.find(q => /^ (?:en |de )?(?:la )?horizontal/.test(l.despues(q)) || /horizontal(?: \w+){0,2} $/.test(l.antes(q))), y = vs.find(q => q !== x && de(q, /vertical/));
+  const x = vs.find(q => /^ (?:en |de )?(?:la )?horizontal/.test(l.despues(q)) || /(?:horizontal(?: \w+){0,2} |\bv?x ?[=:]? ?)$/.test(l.antes(q))), y = vs.find(q => q !== x && (de(q, /vertical/) || /\bv?y ?[=:]? ?$/.test(l.antes(q).replace(/ y (?=v?y)/, ' '))));
   if (!x || !y) return null;
   const c = new Cuaderno(l, 'movimiento-parabolico', ['con las componentes', 'componente-kuéra reheve']);
   const vx = c.dato('v_{x}', x, 'm/s', { nota: ['horizontal', 'horizontal'] }), vy = c.dato('v_{0y}', y, 'm/s', { nota: ['vertical', 'vertical'] }), g = ponerG(c, l);
@@ -42,6 +42,7 @@ export function parabolico(l) {
   if (!l.datos.every(q => 'GVLTAM'.includes(q.letra)) || !l.pide.length || NO.test(l.s)) return null;
   // Una rampa solo si salta desde ella: lo que baja rodando es otro tema.
   if (/\brampa\b/.test(l.s) && !/\b(?:salt|aterriz|despeg|vuel|vol)\w*/.test(l.s)) return null;
+  if (vs.length === 2 && !gs.length) { const dadas = componentesDadas(l); if (dadas) return dadas; }
   // «alcance máximo» sin ángulo: es a 45°.
   const maximo = !gs.length && vs.length === 1 && !ls.length && !ts.length && l.pide.length === 1 && l.pide[0].que === 'alcance' && /alcance maximo|maximo alcance|mas lejos/.test(l.pide[0].frase);
   const horizontal = !maximo && (HORIZONTAL.test(l.s) && !gs.length) || (gs.length === 1 && gs[0].si === 0) || (!gs.length && (NAVE.test(l.s) && /suelt\w*|solt\w*|dej\w* caer|lanza\w*|arroja|cae/.test(l.s) || DESDE_MESA.test(l.s)) && (vs.length || l.pide.some(p => /^velocidad/.test(p.que)) || ls.length > 1));
@@ -55,9 +56,12 @@ export function parabolico(l) {
   if (l.contadores.some(x => !x.inofensivo && !/^angulos$/.test(x.que))) return null;
   // «30° por debajo de la horizontal»: la velocidad vertical arranca hacia abajo.
   const bajo = /\b(?:debajo|abajo) (?:de|con) la horizontal\b|\bbajo la horizontal\b|\bG\d (?:\w+ ){0,2}hacia abajo\b|\bhacia abajo (?:\w+ ){0,4}G\d|\bdepresion\b/.test(l.s);
-  const ang = horizontal ? 0 : maximo ? 45 : gs[0]?.si;
+  // «60° con la vertical»: el cuaderno mide desde la horizontal.
+  const deVertical = Boolean(gs[0]) && /(?:con|respecto (?:a|de)|desde|medid[oa] (?:con|desde)) la vertical/.test(l.s);
+  const ang = horizontal ? 0 : maximo ? 45 : deVertical ? 90 - gs[0].si : gs[0]?.si;
   if (ang !== undefined && (ang < 0 || ang > 90)) return imposible('movimiento-parabolico', `un ángulo de ${ver(ang)}° no sirve para este tipo de lanzamiento: tiene que estar entre 0° y 90°`, `ángulo ${ver(ang)}° ndovaléi ko lanzamiento-pe g̃uarã: 0° ha 90° apytépe va’erã`);
-  if (gs[0] && /(?:con|respecto (?:a|de)) la vertical/.test(l.s)) return duda('movimiento-parabolico', 'el ángulo está medido desde la vertical: pasalo a la horizontal (90° menos ese ángulo) y volvé a escribirme', 'ángulo oñemedi vertical-gui: embohasa horizontal-pe (90° − upe ángulo) ha ehai jey');
+  const pasarALaHorizontal = () => duda('movimiento-parabolico', 'el ángulo está medido desde la vertical: pasalo a la horizontal (90° menos ese ángulo) y volvé a escribirme', 'ángulo oñemedi vertical-gui: embohasa horizontal-pe (90° − upe ángulo) ha ehai jey');
+  if (deVertical && bajo) return pasarALaHorizontal();
 
   const v0Dada = () => vs.length === 1 && !ts.length && (horizontal || gs.length === 1);
   // Qué es cada longitud.
@@ -78,7 +82,9 @@ export function parabolico(l) {
     else if (/(?:cae|cayo|caiga|caer|aterriz\w+|impact\w+|pega)(?: \w+){0,2} a (?:una distancia (?:horizontal )?de )?$/.test(a) || /^ (?:del pie|de la base|del borde)/.test(d)) k = 'R';
     else if (/(?:alcance(?: \w+){0,3}|(?:cae|cayo|caiga|caer|lleg\w+|aterriz\w+|pica|recorr\w+|avanz\w+|alcanz\w+|impact\w+|toc\w+)(?: \w+){0,7}|distancia(?: horizontal)?(?: \w+){0,3}|hasta|lejos|arco (?:esta|que esta)(?: \w+)?|a)\s*$/.test(a) && !/(?:desde|altura|edificio|torre|mesa|puente|acantilado|terraza|vuela)(?: \w+){0,4}\s*$/.test(a)) k = /altura/.test(a.slice(-14)) ? 'h0' : 'R';
     else if (ALTURA_SALIDA.test(a)) k = 'h0';
-    if (/\b(?:pared|muro|muralla|arco|barrera|red|valla|arbol|ese lugar)\b/.test(`${a.slice(-30)} ${d.slice(0, 34)}`) && k !== 'h0') k = 'x';
+    if (/\b(?:pared|muro|muralla|arco|porteria|postes?|palos|travesano|barrera|red|valla|arbol|ese lugar)\b/.test(`${a.slice(-30)} ${d.slice(0, 34)}`) && k !== 'h0') k = 'x';
+    // «El travesaño está a 2,44 m y el arco a 30 m»: el travesaño dice la altura y el arco, la distancia.
+    if (/\b(?:travesano|larguero)(?: \w+){0,2} a $/.test(a) && ls.some(o => o !== q && /\b(?:arco|porteria|postes?|palos)(?: \w+){0,3} a $/.test(l.antes(o, 40)))) { if (rol.pared) return null; rol.pared = q; continue; }
     // «una muralla de 6 m de altura»: su altura solo dice si la pasa por encima.
     if (/\b(?:pared|muro|muralla|arco|barrera|red|valla|arbol|travesano)(?: \w+){0,2} de $/.test(a) || (/\b(?:pared|muralla|muro|arco|valla|red)\b/.test(a.slice(-22)) && /^ de (?:altura|alto)/.test(d))) k = 'pared';
     if (!k || rol[k]) return duda('movimiento-parabolico', 'hay una distancia que no sé si es la altura de salida, la altura máxima o el alcance', 'oĩ peteĩ distancia ha ndaikuaái ha’épa altura osẽha, altura máxima térã alcance');
@@ -88,6 +94,7 @@ export function parabolico(l) {
   if (rol.x && !pasaPor) return duda('movimiento-parabolico', 'hay un obstáculo en el camino: probalo en el simulador «Reto de la pared», ahí se ve si pasa', 'oĩ peteĩ obstáculo tapépe: eha’ã simulador-pe, upépe ojehecha ohasápa');
   const [v] = vs, [t] = ts;
   const c = new Cuaderno(l, 'movimiento-parabolico', null);
+  if (deVertical && (rol.y || rol.hf)) return pasarALaHorizontal();
   if (rol.y) {
     // Instantes en que pasa por una altura: dos, uno subiendo y otro bajando.
     if (!v || !gs[0] || t || rol.h0 || rol.R || rol.H || !l.pide.every(p => p.que === 'tiempo') || l.pide.length > 1) return duda('movimiento-parabolico', 'hay una altura en el medio del camino: decime una sola pregunta por vez', 'oĩ peteĩ altura tape mbytépe: ere peteĩ porandu');
@@ -128,7 +135,7 @@ export function parabolico(l) {
   if (NAVE.test(l.s) && /metros antes/.test(l.s)) c.maneja.add('comparar');
   if (/los dos angulos/.test(l.s)) c.maneja.add('otro');
   if (v) c.dato('v_{0}', v, 'm/s');
-  if (ang !== undefined) { if (gs[0]) c.dato('θ', gs[0], '°'); else if (maximo) c.fija('θ', 45, '°', ['a 45° es cuando llega más lejos', '45°-pe og̃uahẽ mombyryve']); else c.fija('θ', 0, '°', ['sale horizontal', 'osẽ horizontal']); }
+  if (ang !== undefined) { if (deVertical) { c.dato('α', gs[0], '°', { nota: ['medido desde la vertical', 'oñemedi vertical guive'] }); c.paso('θ', '90 − α', '°', { porque: ['Lo pasamos a la horizontal: entre las dos hay 90°.', 'Ñambohasa horizontal-pe: mokõive apytépe oĩ 90°.'] }); } else if (gs[0]) c.dato('θ', gs[0], '°'); else if (maximo) c.fija('θ', 45, '°', ['a 45° es cuando llega más lejos', '45°-pe og̃uahẽ mombyryve']); else c.fija('θ', 0, '°', ['sale horizontal', 'osẽ horizontal']); }
   if (rol.h0) c.dato('h_{0}', rol.h0, 'm'); if (rol.R) c.dato('R', rol.R, 'm'); if (rol.H) c.dato('H_{máx}', rol.H, 'm');
   if (t) c.dato(deTodoElVuelo ? 'T' : 't', t, 's');
   ponerG(c, l);
@@ -189,10 +196,13 @@ export function parabolico(l) {
   if (pasaPor) {
     // Altura al pasar por una pared a distancia x: primero cuándo llega ahí.
     c.dato('x', rol.x, 'm');
-    if (rol.pared) c.sobraDato(rol.pared, 'La altura de la pared sirve para comparar: si pasa más arriba, la supera.', 'Pared yvatekue oipytyvõ ñambojoja hag̃ua: ohasáramo yvateve, ohasa.');
     c.paso('t', 'x / v_{x}', 's', { porque: ['Cuándo llega a esa distancia.', 'Araka’épa og̃uahẽ upe distancia-pe.'] });
     c.paso('y', h ? 'h_{0} + v_{0y} · t − ½ · g · t²' : 'v_{0y} · t − ½ · g · t²', 'm');
     if (c.v.y < 0) return imposible('movimiento-parabolico', 'cae al suelo antes de llegar ahí', 'ho’a yvýpe og̃uahẽ mboyve upépe');
+    if (rol.pared) {
+      const alto = c.dato('h_{p}', rol.pared, 'm', { nota: ['lo que tiene que superar', 'ohasa va’erã hi’ári'] }), de = c.v.y - alto;
+      c.cualitativo = de > 0 ? [`Pasa por encima de los ${ver(alto)} m: le sobran ${ver(de)} m.`, `Ohasa ${ver(alto)} m ári: hembýva ${ver(de)} m.`] : [`No pasa por encima de los ${ver(alto)} m: le faltan ${ver(-de)} m.`, `Ndohasái ${ver(alto)} m ári: ofalta ${ver(-de)} m.`];
+    }
     c.resultado('y', ['la altura a la que pasa', 'altura ohasaha'], 'm');
     c.prueba('sumando el movimiento de a tramitos', 'ambojoapy rupi movimiento michĩmi', h + simular(c.v['v_{0y}'], -g, c.v.t).x, c.v.y); c.prueba('en ese tiempo llega a esa distancia', 'upe tiempo-pe og̃uahẽ upe distancia-pe', c.v['v_{x}'] * c.v.t, rol.x.si);
     return c;
@@ -228,7 +238,7 @@ export function parabolico(l) {
       c.resultado('v_{x}', ['la componente horizontal (no cambia)', 'componente horizontal (noñemoambuéi)'], 'm/s'); c.resultado('v_{y}', ['la componente vertical en ese instante', 'componente vertical upe jave'], 'm/s');
       c.prueba('la velocidad vertical coincide sumando de a tramitos', 'velocidad vertical ojojoguaite', simular(vy, -g, c.v.t).v, c.v['v_{y}']); pedida ??= 'position';
     } else if (p.que === 'componentes') { c.resultado('v_{x}', ['la componente horizontal', 'componente horizontal'], 'm/s'); c.resultado('v_{0y}', ['la componente vertical', 'componente vertical'], 'm/s'); pedida ??= 'components'; }
-    else if (p.que === 'alcance' || (p.que === 'distancia' && !enT)) { if (/altura/.test(propia)) return null; vuelo(); if (!c.tiene('R')) c.paso('R', 'v_{x} · T', 'm'); c.resultado('R', 'alcance', 'm'); pedida ??= 'range'; }
+    else if (p.que === 'alcance' || (p.que === 'distancia' && !enT)) { if (/altura/.test(propia) && (h || !/\b(?:vuelv\w+|regres\w+|baj\w+|ca[ei]\w*|lleg\w+)(?: \w+){0,2} (?:a|en) (?:la|su|esa) (?:misma )?altura (?:de(?:l| la| el)? (?:lanzamiento|salida|partida|tiro|disparo|donde)|inicial|desde|que salio)/.test(propia))) return null; vuelo(); if (!c.tiene('R')) c.paso('R', 'v_{x} · T', 'm'); c.resultado('R', 'alcance', 'm'); pedida ??= 'range'; }
     else if (p.que === 'distancia' && enT) { c.paso('x', 'v_{x} · t', 'm'); c.resultado('x', ['la distancia horizontal en ese instante', 'distancia horizontal upe jave'], 'm'); pedida ??= 'position'; }
     else if (p.que === 'altura-maxima' || (p.que === 'altura' && !enT && !horizontal)) { arriba(); c.resultado('H_{máx}', h ? ['la altura máxima desde el suelo', 'altura máxima yvy guive'] : 'Hmax', 'm'); pedida ??= 'height'; }
     else if (p.que === 'altura' && enT) { c.paso('y', H0 ? 'h_{0} + v_{0y} · t − ½ · g · t²' : 'v_{0y} · t − ½ · g · t²', 'm'); c.resultado('y', ['la altura en ese instante', 'altura upe jave'], 'm'); pedida ??= 'position'; }

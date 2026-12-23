@@ -194,7 +194,7 @@ export function planoLanzado(l) {
   if (!l.pide.every(p => /^(?:distancia|altura-maxima|altura|aceleracion|tiempo)$/.test(p.que)) || /\bvolver\b|\bvuelv\w+|\bregres\w+/.test(l.s)) return null;
   if (!mu && /rozamiento|friccion|\(aspero\)/.test(l.s)) return falta('newton', ['el coeficiente de rozamiento', 'coeficiente de rozamiento']);
   const c = new Cuaderno(l, 'newton', ['lanzado hacia arriba por un plano', 'oñembohasa yvate gotyo plano rupi']);
-  c.maneja.add('rozamiento');
+  c.maneja.add('rozamiento'); c.maneja.add('direccion');
   if (m) c.sobraDato(m, ...SIN_MASA);
   c.dato('v_{0}', v, 'm/s'); c.dato('θ', G1, '°'); if (mu) c.dato('μ', mu, ''); ponerG(c, l);
   if (!mu && !/\(liso\)/.test(l.s)) c.supone('No hay rozamiento, porque el enunciado no lo nombra.', 'Ndaipóri rozamiento, enunciado nohenóiguinte.');
@@ -204,7 +204,7 @@ export function planoLanzado(l) {
     const q = preguntaDe(p);
     if (p.que === 'aceleracion') c.resultado('a', ['la desaceleración mientras sube', 'desaceleración ojupi aja'], 'm/s²');
     else if (p.que === 'tiempo') { c.paso('t', 'v_{0} / a', 's'); c.resultado('t', ['lo que tarda en frenarse', 'mboy tiempopa opyta peve'], 's'); }
-    else { d(); const alto = p.que === 'altura' || /altura/.test(q), largo = p.que === 'distancia' || /a lo largo|por el plano|sobre el plano|plano arriba/.test(q); if (largo || !alto) c.resultado('d', ['lo que recorre por el plano', 'oguatáva plano rupi'], 'm'); if (alto || !largo) { c.paso('h', 'd · sen θ', 'm'); c.resultado('h', ['la altura a la que llega', 'altura og̃uahẽha'], 'm'); } }
+    else { d(); const porElPlano = /a lo largo|por el plano|sobre el plano|plano arriba/.test(q), alto = (p.que === 'altura' && !porElPlano) || /altura/.test(q), largo = p.que === 'distancia' || porElPlano; if (largo || !alto) c.resultado('d', ['lo que recorre por el plano', 'oguatáva plano rupi'], 'm'); if (alto || !largo) { c.paso('h', 'd · sen θ', 'm'); c.resultado('h', ['la altura a la que llega', 'altura og̃uahẽha'], 'm'); } }
   }
   const r = c.v['θ'] * Math.PI / 180, x = c.v['v_{0}'] ** 2 / (2 * c.v.a);
   c.prueba('la energía con que sale es la que gasta en subir', 'energía osẽ haguã ha’e ojupi hag̃ua oipurúva', c.v['v_{0}'] ** 2 / 2, c.v.g * x * Math.sin(r) + (mu ? c.v['μ'] : 0) * c.v.g * Math.cos(r) * x);
@@ -391,6 +391,7 @@ export function vectores(l) {
     return c;
   }
   if (!/\bla otra\b(?: componente| fuerza)?\W*$/.test(l.s)) return null;
+  c.pregunta = true;
   const R = Fs.find(q => /\bresultante(?: \w+){0,3} $/.test(l.antes(q, 40)));
   if (!R) return null;
   c.dato('R', R, 'N'); c.dato('F_{1}', Fs.find(q => q !== R), 'N');
@@ -548,7 +549,7 @@ export function mitadDeEnergia(l) {
   const c = new Cuaderno(l, 'energia', ['mitad y mitad', 'mbyte ha mbyte']);
   if (m) c.sobraDato(m, ...SIN_MASA);
   c.dato('H', H, 'm'); c.paso('h', 'H / 2', 'm', { porque: ['La energía total es la que tenía arriba. Si las dos son iguales, cada una es la mitad, y la potencial es la mitad a la mitad de la altura.', 'Energía total ha’e oguerekova’ekue yvate. Mokõivéva peteĩchárõ, káda peteĩ ha’e mbyte, ha potencial ha’e mbyte altura mbytépe.'] });
-  c.resultado('h', ['la altura desde el suelo', 'altura yvy guive'], 'm'); c.prueba('ahí lo que cayó vale lo mismo que lo que le falta', 'upépe ho’ava’ekue ojoja ofaltávare', c.v.H - c.v.h, c.v.h);
+  c.maneja.add('comparar'); c.resultado('h', ['la altura desde el suelo', 'altura yvy guive'], 'm'); c.prueba('ahí lo que cayó vale lo mismo que lo que le falta', 'upépe ho’ava’ekue ojoja ofaltávare', c.v.H - c.v.h, c.v.h);
   return c;
 }
 

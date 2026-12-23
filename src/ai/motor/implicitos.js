@@ -23,15 +23,29 @@ const sinDatos = (l, letras) => [...letras].every(x => !l.de(x).length);
 const INCLINADA = /(?<!\b(?:plano|rampa|superficie|tabla|pista|calle|ladera|techo|terreno|suelo|piso|cuesta)(?: (?:muy|poco|bien))? )\b(?:inclinad[oa]s?|oblicu[oa]s?|en diagonal)\b/;
 const LANZADO = /\b(?:lanz\w+|arroj\w+|tir(?:a|o|as|an|amos|aron)|dispar\w+)\b/, HACIA = /arriba|abajo|vertical|horizontal|angulo|parabol|oblicu|\bca[ei]|\bcay|suelo|\bpiso\b|\bmesa\b|hielo|\bpista\b|rued|rod|desliz|pared|\barco\b|cancha|recta|recto|puente|torre|edificio|techo|balcon|altura|subir|\bsube|\bbaj|flecha|avion|adelante|soga|cuerda/;
 
+// «Un auto va a 90»: en km/h o en m/s cambia todo. Elegir una de las dos sería inventar.
+const VA_A = /\b(?:v[ao]|van|iba|iban|vamos|viaja\w*|anda|andan|corr[eo]\w*|circula\w*|marcha\w*|llega\w*|velocidad|rapidez|sale|salio|pasa|pasaba|lanz\w+|tir\w+|pate\w+|frena\w*|baj[ao]|sub[eo]|vuela\w*|se mueve|movia)(?: \w+){0,3}? (?:a|de|es|con|desde|hasta)(?: (?:una velocidad de|unos|casi))? $/;
+const DE_MOVIMIENTO = /^(?:velocidad|velocidad-(?:media|inicial|final)|tiempo|distancia|aceleracion|alcance|altura|altura-maxima|hora)$/;
+function sinUnidad(l) {
+  const van = l.sueltos.filter(q => q.letra === 'X' && VA_A.test(l.antes(q, 50)));
+  if (!van.length || van.length !== l.sueltos.length || !l.pide.every(p => DE_MOVIMIENTO.test(p.que))) return null;
+  const nums = van.map(q => q.texto), es = nums.join(' y '), gn = nums.join(' ha ');
+  return { ...falta('mru', [`la unidad de ${es}: ¿km/h o m/s?`, `${gn} unidad: ¿km/h térã m/s?`]), sinUnidad: van.map(q => q.marca) };
+}
+
 /** { estado: 'falta', … } si el enunciado da por sabido algo que no dice, o null. */
 export function implicitos(l) {
   if (!l.pide.length || l.relacion) return null;
+  const bare = sinUnidad(l);
+  if (bare) return bare;
   const pregunta = p => `${p.antes.slice(-30)} ${p.cola}`, oblicuo = OBLICUO(l), alto = lugarAlto(l);
   if (l.de('F').length === 1 && !l.de('G').length && INCLINADA.test(l.s) && !/plano inclinado|\brampa\b/.test(l.s) && l.pide.every(p => /^(?:trabajo|aceleracion|fuerza-normal|fuerza-neta|torque|velocidad|velocidad-final|potencia|fuerza-rozamiento|distancia|tiempo)$/.test(p.que))) return falta(l.pide.some(p => p.que === 'torque') ? 'momento' : l.pide.some(p => /^(?:trabajo|potencia)$/.test(p.que)) ? 'trabajo' : 'newton', ['el ángulo de la fuerza', 'fuerza ángulo']);
   if (/\b(?:pozo|aljibe)\b/.test(l.s) && SE_MUEVE.test(l.s) && sinDatos(l, 'LTFEPM') && l.pide.some(p => /^(?:tiempo|velocidad|velocidad-final)$/.test(p.que) && /fondo|\bagua\b|lleg|\bca[ei]|toc[ao]/.test(pregunta(p)))) return falta('caida-libre', ['la profundidad del pozo', 'pozo pypukukue']);
   // «Se lanza una piedra a 25 m/s. ¿Qué rapidez tiene a los 2 s?»: depende de para dónde.
   if (l.de('V').length === 1 && l.de('T').length === 1 && sinDatos(l, 'LGFMEP') && LANZADO.test(l.s) && !HACIA.test(l.s) && l.pide.every(p => /^(?:velocidad|velocidad-final|altura|posicion)$/.test(p.que))) return falta('caida-libre', ['si sale hacia arriba, hacia abajo o con un ángulo', 'osẽpa yvate gotyo, iguy gotyo térã ángulo reheve']);
-  if (alto && SE_MUEVE.test(l.s) && sinDatos(l, 'LTFEQP') && !/\b(?:sonido|eco|escuch\w+|trabajo|resorte|al suelo del|desde el suelo)\b/.test(l.s)) {
+  // «…y golpea el suelo a 14 m/s»: con la velocidad de llegada alcanza.
+  const conLlegada = l.de('V').length === 1 && /\b(?:golpe\w+|lleg\w+|toc\w+|impact\w+|choc\w+|estrell\w+)(?: \w+){0,4} (?:a|con|de) (?:una velocidad de |unos )?$/.test(l.antes(l.de('V')[0], 60));
+  if (alto && !conLlegada && SE_MUEVE.test(l.s) && sinDatos(l, 'LTFEQP') && !/\b(?:sonido|eco|escuch\w+|trabajo|resorte|al suelo del|desde el suelo)\b/.test(l.s)) {
     const llega = l.pide.some(p => (/^(?:tiempo|velocidad|velocidad-final)$/.test(p.que) && LLEGA.test(pregunta(p)) && !NO_LLEGA.test(pregunta(p))) || (oblicuo && (p.que === 'alcance' || (p.que === 'distancia' && /\bca[ei]|\bcay|lleg|toc[ao]|\bpie\b|\bbase\b|horizontal/.test(pregunta(p))))));
     if (llega) return falta(oblicuo ? 'movimiento-parabolico' : 'caida-libre', [alto.es, alto.gn]);
   }

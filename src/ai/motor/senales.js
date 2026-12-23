@@ -11,7 +11,11 @@ const EXCEPTO = [
   // «Una persona parada» no es una parada en el camino; la cima de un plano no es una loma.
   [/(?<=\b(?:esta|estaba|persona|mujer|senora|chica|nina|alumna) )paradas?\b/g, ' '], [/\bcima (?=de(?:l| un| una| la) (?:plano|rampa|tobogan|cuesta|pendiente|edificio|torre|arbol)\b)/g, ' '],
   // «La velocidad del sonido es V0. ¿Cuánto tarda en recorrer L1?»: es un MRU común.
-  [/^(?!.*\b(?:eco|trueno|relampago|rayo|escuch\w+|oye|oyen|oir|oyo|ruido|grit\w+|golpe)\b)(.*)\bvelocidad del sonido\b/, '$1velocidad'],
+  [/^(?!.*\b(?:eco|trueno|relampago|rayo|escuch\w+|oye|oyen|oir|oyo|ruido|grit\w+|golpe)\b)(.*)\b(?:velocidad del sonido|sonido(?= (?:viaja|va|se propaga|recorre|avanza|se mueve|tarda|recorrera)\b))\b/, '$1velocidad'],
+  // «¿Cuánto le cambió la rapidez cada segundo?» pide la aceleración, no una comparación.
+  [/\bcuanto (?:\w+ ){0,2}(?:cambi|aument|disminu|vari|crec|reduc|gan|pierd|perd)\w* (?:(?:de|la|su) )*(?:velocidad|rapidez) (?:(?:en|por|a|x) )?(?:cada )?segundo\b/g, ' '],
+  // «Un rayo de luz» no es el de la tormenta.
+  [/\brayos?\b(?=.*(?:\bluz\b|\bespejo\b|refrac|reflej|\bincid|\blaser\b))|(?<=(?:\bluz\b|\bespejo\b|refrac|reflej|\bincid|\blaser\b).*)\brayos?\b/g, ' '],
   [/\b(?:por |al |del |de )?otro lado\b|\botra vez\b|\bde otra (?:forma|manera)\b/g, ' '], [/\b(?:altura|alcance) maxim[oa]\b|\bmaxim[oa] (?:altura|alcance)\b/g, ' '],
 ];
 

@@ -57,6 +57,16 @@ export function completar(l, texto, leerMensaje) {
   const m = leer(texto), faltan = queFalta(antes);
   if (m.pide.length || m.t.split(' ').length > 28) return null;
   const dicho = m.t.replace(MULETILLA, '').trim(), datos = m.datos.filter(q => !q.ruido);
+  // «¿km/h o m/s?» — «km/h»: la unidad va al lado de los números que no la tenían.
+  if (antes.sinUnidad) {
+    const repetido = datos.length && datos.every(q => q.letra === 'V' && antes.sinUnidad.some(s => l.dato(s)?.valor === q.valor)) ? datos[0].unidad : null;
+    const sola = !datos.length ? leerUnidad(dicho.replace(/^(?:(?:en|son|es|seria|serian|va|van|a|de|todo|todos|los dos|las dos|ambos|ambas|ha'e|mokoive)\s+)+/, '').replace(/[.!?\s]+$/, '')) : null;
+    const unidad = repetido ?? (sola?.dim === 'velocidad' ? sola.ver : null);
+    if (!unidad) return null;
+    const texto = l.s.replace(/\b[A-ZÑ]\d+\b/g, marca => { const q = l.dato(marca); return q ? `${String(q.valor).replace('.', ',')} ${antes.sinUnidad.includes(marca) ? unidad : q.unidad ?? ''}`.trim() : marca; });
+    const n = leerMensaje(texto); n.fuente = texto;
+    return { l: n, r: resolverLectura(n) };
+  }
   // «10» y después «segundos»: van juntos.
   const unidad = l.numero !== undefined && !datos.length ? leerUnidad(dicho.replace(/[.!?]+$/, '')) : null;
   if (unidad) { const junto = l; const { numero } = l; delete junto.numero; return completar(junto, `${String(numero).replace('.', ',')} ${dicho}`, leerMensaje); }

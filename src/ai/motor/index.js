@@ -22,10 +22,14 @@ import { ascensor, estatico, frenaPorRozamiento, inclinado, peso, rozamientoYNor
 import { apoyos, momento, palanca, paralelas, torno } from './equilibrio.js';
 import { energias, resorte, trabajoYPotencia } from './energia.js';
 import { empuje, hidrostatica, prensa, presion } from './fluidos.js';
-import { calor, convertir, leySimple, resistencias } from './otros.js';
+import { calor, convertir, convertirVarios, leySimple, resistencias } from './otros.js';
 import { MAS } from './mas.js';
+import { CLASICOS } from './clasicos.js';
 
-const ESCENARIOS = { trenYPuente, persecucion, encuentro, idaYVuelta, sonido, corriente, posicion, unSegundo, dosInstantes, etapas, tramos, mru, mruv, vertical, parabolico, circular, lomaYRizo, curvaPlana, correa, reloj, poleas, unidos, inclinado, ascensor, estatico, rozamientoYNormal, frenaPorRozamiento, segundaLey, peso, palanca, torno, apoyos, paralelas, momento, prensa, presion, hidrostatica, empuje, resorte, energias, trabajoYPotencia, resistencias, leySimple, calor, ...MAS };
+const ESCENARIOS = { trenYPuente, persecucion, encuentro, idaYVuelta, sonido, corriente, posicion, unSegundo, dosInstantes, etapas, tramos, mru, mruv, vertical, parabolico, circular, lomaYRizo, curvaPlana, correa, reloj, poleas, unidos, inclinado, ascensor, estatico, rozamientoYNormal, frenaPorRozamiento, segundaLey, peso, palanca, torno, apoyos, paralelas, momento, prensa, presion, hidrostatica, empuje, resorte, energias, trabajoYPotencia, resistencias, leySimple, calor, ...MAS, ...CLASICOS };
+
+// «Pasá 500 g a kg»: con esa orden, lo que sigue a la «a» es la unidad de llegada.
+const ORDENA_PASAR = /\b(?:pas[ae]\w*|convert\w+|conviert\w+|convirt\w+|cambi\w+|transform\w+|expres\w+|reduc\w+|llev[ae]\w*)\b/, CONVIERTE = new RegExp(`${ORDENA_PASAR.source}[^.?]*$`);
 
 /** Unidades en las que piden la respuesta: «en km/h», «¿cuántos minutos…?». */
 export function unidadesPedidas(l) {
@@ -33,7 +37,8 @@ export function unidadesPedidas(l) {
   const zona = l.pide.length ? l.pide.map(p => p.frase).join(' . ') : l.s;
   for (const m of zona.matchAll(/\b(?:en|a|cuantos|cuantas|de) (?=[a-z°%])/g)) {
     const u = leerUnidad(zona.slice(m.index + m[0].length));
-    if (u && (m[0] !== 'de ' && m[0] !== 'a ' || u.largo > 2 || u.dim === 'temperatura') && !lista.some(x => x.ver === u.ver)) lista.push(u);
+    const ordena = m[0] === 'a ' && CONVIERTE.test(zona.slice(0, m.index));
+    if (u && (m[0] !== 'de ' && m[0] !== 'a ' || ordena || u.largo > 2 || u.dim === 'temperatura') && !lista.some(x => x.ver === u.ver)) lista.push(u);
   }
   return lista;
 }
@@ -49,7 +54,7 @@ export function revisarCuaderno(c, l, nombre = '') {
   if (ajenas.length) return `señal: ${ajenas.map(x => x.id).join(' ')}`;
   const repetido = c.resultados.find(r => !r.dato && c.datos.some(d => d.enunciado && d.sim === r.sim) && !c.pasos.some(p => p.sim === r.sim));
   if (repetido) return `contesta con un dato: ${repetido.sim}`;
-  if (l.pide.length > 1 && preguntasDistintas(l) > c.resultados.length) return `quedan preguntas sin contestar: ${l.pide.map(p => p.que).join(', ')}`;
+  if (l.pide.length > 1 && preguntasDistintas(l) > c.resultados.length + (c.responde ?? 0)) return `quedan preguntas sin contestar: ${l.pide.map(p => p.que).join(', ')}`;
   if (!c.pruebas.length) return 'sin comprobación';
   const libres = l.datos.filter(q => !q.ruido && !c.usa.has(q) && !l.contadores.some(x => x.marca === q.marca && c.contadores));
   if (libres.length) return `dato sin usar: ${libres.map(q => q.marca).join(' ')}`;
@@ -71,7 +76,7 @@ function preguntasDistintas(l) {
   return lista.length;
 }
 // Escenarios con su propio dibujo: si uno de estos duda, uno general no lo pisa.
-const PROPIOS = new Set(['trenYPuente', 'persecucion', 'encuentro', 'idaYVuelta', 'sonido', 'corriente', 'posicion', 'unSegundo', 'dosInstantes', 'etapas', 'vertical', 'parabolico', 'circular', 'lomaYRizo', 'curvaPlana', 'correa', 'reloj', 'poleas', 'unidos', 'inclinado', 'ascensor', 'estatico', 'rozamientoYNormal', 'frenaPorRozamiento', 'palanca', 'torno', 'apoyos', 'paralelas', 'momento', 'prensa', 'hidrostatica', 'empuje', 'resorte', ...Object.keys(MAS)]);
+const PROPIOS = new Set(['trenYPuente', 'persecucion', 'encuentro', 'idaYVuelta', 'sonido', 'corriente', 'posicion', 'unSegundo', 'dosInstantes', 'etapas', 'vertical', 'parabolico', 'circular', 'lomaYRizo', 'curvaPlana', 'correa', 'reloj', 'poleas', 'unidos', 'inclinado', 'ascensor', 'estatico', 'rozamientoYNormal', 'frenaPorRozamiento', 'palanca', 'torno', 'apoyos', 'paralelas', 'momento', 'prensa', 'hidrostatica', 'empuje', 'resorte', ...Object.keys(MAS), ...Object.keys(CLASICOS)]);
 
 const iguales = (a, b) => a.resultados.every(r => b.resultados.some(s => (r.unidad === s.unidad || !r.unidad) && cerca(Math.abs(r.valor), Math.abs(s.valor), 2e-3))) || b.resultados.every(r => a.resultados.some(s => r.unidad === s.unidad && cerca(Math.abs(r.valor), Math.abs(s.valor), 2e-3)));
 
@@ -117,7 +122,7 @@ export function resolverLectura(l, { traza = null } = {}) {
   }
   if (!buenos.length) {
     const destino = unidadesPedidas(l).find(u => l.datos.length === 1 && u.dim === l.datos[0].dim);
-    const c = destino ? convertir(l, destino) : null;
+    const c = destino ? convertir(l, destino) : ORDENA_PASAR.test(l.s) ? convertirVarios(l) : null;
     if (c && !revisarCuaderno(c, l)) { anotar('convertir', 'ok'); buenos.push({ nombre: 'convertir', c }); }
   }
   const dudaPropia = buenos.length && !buenos.some(b => PROPIOS.has(b.nombre)) && avisos.find(a => a.estado === 'duda' && PROPIOS.has(a.nombre));

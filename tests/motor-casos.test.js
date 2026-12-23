@@ -43,7 +43,7 @@ const CASOS = [
   ['cual es la fuerza si m = 2 kg y a = 3 m/s2, F = 6 N?', /está bien/],
   ['un auto de 1000 kg acelera a 2 m/s², la fuerza es 2000 N?', /está bien/],
   ['un auto de 1000 kg acelera a 2 m/s², la fuerza es 500 N?', /Todavía no/],
-  ['¿Cuál es la velocidad angular del minutero de un reloj?', /0,0017 rad\/s/],
+  ['¿Cuál es la velocidad angular del minutero de un reloj?', /0,00175 rad\/s/],
 ];
 
 for (const [mensaje, dice, noDice] of CASOS) {

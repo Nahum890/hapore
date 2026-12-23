@@ -24,15 +24,19 @@ export function resultados(r) {
 
 const leidos = l => l.datos.filter(q => !q.ruido).map(q => q.compuesta ?? conUnidad(q.valor, q.unidad));
 
+/** «Datos: v0 = 20 m/s… Me pedís: la distancia.»: cómo entendió el motor el enunciado, sin resolverlo. */
+export function anotado({ c }, lang) {
+  const es = lang === 'es', L = par => (es ? par[0] : par[1]);
+  return [
+    ...(c.datos.length ? [es ? 'Datos:' : 'Dato-kuéra:', ...c.datos.map(d => `• ${d.sim} = ${d.original ? `${d.original} = ` : ''}${conUnidad(d.valor, d.unidad, 4)}${d.nota ? ` (${L(d.nota)})` : ''}`)] : []),
+    `${es ? 'Me pedís' : 'Rejerure'}: ${enLista([...new Set(c.resultados.map(x => L(x.que)))], es ? 'y' : 'ha')}.`,
+  ];
+}
+
 /** La solución entera. `nombre`: tema a mostrar; `cita`: de dónde sale en el programa. */
 export function escribir(r, lang, { nombre: tema, cita = '' }) {
   const es = lang === 'es', L = par => (es ? par[0] : par[1]), { c } = r, lineas = [];
-  lineas.push(es ? `Lo resolvemos como en el cuaderno (${tema}):` : `Jaresolve cuaderno-pe ojapoháicha (${tema}):`, '');
-  if (c.datos.length) {
-    lineas.push(es ? 'Datos:' : 'Dato-kuéra:');
-    for (const d of c.datos) lineas.push(`• ${d.sim} = ${d.original ? `${d.original} = ` : ''}${conUnidad(d.valor, d.unidad, 4)}${d.nota ? ` (${L(d.nota)})` : ''}`);
-  }
-  lineas.push(`${es ? 'Me pedís' : 'Rejerure'}: ${enLista([...new Set(c.resultados.map(x => L(x.que)))], es ? 'y' : 'ha')}.`);
+  lineas.push(es ? `Lo resolvemos como en el cuaderno (${tema}):` : `Jaresolve cuaderno-pe ojapoháicha (${tema}):`, '', ...anotado(r, lang));
   const varios = c.pasos.length > 1;
   c.pasos.forEach((p, i) => {
     lineas.push('');
@@ -57,6 +61,13 @@ export function escribir(r, lang, { nombre: tema, cita = '' }) {
 export function avisar(r, lang) {
   const es = lang === 'es', L = par => (es ? par[0] : par[1]);
   const datos = leidos(r.l), leyo = datos.length ? (es ? `Leí estos datos: ${enLista(datos, 'y')}. ` : `Amoñe’ẽ ko’ã dato: ${enLista(datos, 'ha')}. `) : '';
+  // «Va a 90»: ¿km/h o m/s?
+  if (r.sinUnidad) {
+    const nums = enLista(r.l.sueltos.map(q => q.texto), es ? 'y' : 'ha'), uno = r.sinUnidad.length === 1;
+    return es
+      ? `Antes de calcular decime una cosa: ${uno ? `ese ${nums}, ¿es` : `${nums}, ¿son`} en km/h o en m/s?\n\nEl resultado cambia mucho según cuál sea, así que prefiero preguntarte antes que adivinar.`
+      : `Acalcula mboyve ere chéve peteĩ mba’e: ${uno ? `pe ${nums}` : nums}, ¿ha’épa km/h térã m/s?\n\nResultado iñambue heta mávapa ha’éva, upévare aporanduse ndéve aadivina rangue.`;
+  }
   if (r.estado === 'falta') {
     // Con «uno de estos» alcanza: pedir todos sería decir que falta lo que no falta.
     const alcanza = r.alguna && r.alguna < r.cosas.length ? r.alguna : 0, cosas = enLista(r.cosas.map(L), alcanza ? (es ? 'o' : 'térã') : es ? 'y' : 'ha');

@@ -19,9 +19,21 @@ const enBase = (valor, u) => (typeof u?.factor === 'number' ? valor * u.factor :
 /** ¿Trae al menos una magnitud y pide algo? */
 export const esProblema = l => l.pide.length > 0 && (l.datos.some(q => q.dim && !q.ruido) || RELOJ.test(l.s));
 
+// «… ¿Qué distancia recorre? Rta: 200 m»: la respuesta que trae el libro no es un dato.
+const RTA = /([?.)\]!;\n]\s*|[([]\s*)(r(?:p?ta|sta|esp(?:uesta)?s?|esultado)?|sol(?:uci[oó]n)?)(\s*[.)]?\s*[:=]|[.)])\s*([^¿?]{1,90})$/i;
+const DE_LARGO = /distancia|altura|alcance|desplaz|radio|largo|longitud|brazo|profundidad|posicion|resistencia|^[dhx]$/;
+function sinLaDelLibro(texto) {
+  const m = RTA.exec(texto), antes = m && texto.slice(0, m.index + (/[([]/.test(m[1]) ? 0 : m[1].length));
+  if (!m || !/\d/.test(m[4]) || !/[?¿]|\b(?:calcul|hall|determin|encontr|averigu|obten)/i.test(antes)) return null;
+  const l = leer(antes), traida = leer(m[4]).datos.filter(q => !q.ruido && q.dim);
+  // «R = 5 Ω» y «r: 2 m» también son una resistencia y un radio.
+  if (/^r$/i.test(m[2]) && (m[3].includes('=') || traida.some(q => 'LO'.includes(q.letra))) && !l.pide.some(p => DE_LARGO.test(p.que))) return null;
+  return traida.length && l.datos.length ? Object.assign(l, { traida }) : null;
+}
+
 /** Lee un mensaje; «energía cinética de 4 kg a 6 m/s» también es una pregunta. */
 export function leerMensaje(texto) {
-  const l = leer(texto);
+  const l = sinLaDelLibro(String(texto ?? '')) ?? leer(texto);
   if (!l.pide.length && l.datos.length && DE_ENTRADA.test(l.t)) l.pide = pedidos(`¿cual es ${l.s.replace(/[¿?]/g, '')}?`);
   return l;
 }
@@ -213,7 +225,7 @@ const POR_LETRA = {
 
 const relativo = (a, b) => Math.abs(a - b) / Math.max(1e-12, Math.abs(b));
 /** ¿Lo que escribió es ese valor, redondeado como corresponde? */
-function coincide(q, valor, x) {
+export function coincide(q, valor, x) {
   const base = x.unidad ? unidadDe(x.unidad) : null, real = q.dim ? enBase(valor, base) : valor, suyo = q.dim ? q.si : q.valor;
   const decimales = /,(\d+)/.exec(q.texto ?? '')?.[1].length ?? 0, medio = 0.5 * 10 ** -decimales * (q.dim && q.valor ? Math.abs(q.si / q.valor) : 1);
   const tol = Math.max(0.012 * Math.abs(real), Math.min(medio * 1.01, 0.05 * Math.abs(real)));
@@ -224,8 +236,10 @@ function coincide(q, valor, x) {
 function tropiezo(q, x, c) {
   const base = x.unidad ? unidadDe(x.unidad) : null, real = Math.abs(q.dim ? enBase(x.valor, base) : x.valor), suyo = Math.abs(q.dim ? q.si : q.valor), k = suyo / real, es = (a, b) => relativo(a, b) < 0.012;
   if (es(k, 3.6) || es(k, 1 / 3.6)) return ['parece que quedó un pasaje de km/h a m/s sin hacer (o hecho al revés): se divide por 3,6', 'ha’ete opytáva km/h guive m/s peve ñemoambue: oñemboja’o 3,6 rehe'];
-  if (es(k, 9.8) || es(k, 10)) return ['te quedó multiplicado por g una vez de más', 'reipuru g peteĩ jey hetave'];
-  if (es(k, 1 / 9.8) || es(k, 0.1)) return ['parece que faltó multiplicar por g (9,8 m/s²): el peso no es lo mismo que la masa', 'ha’ete ofaltáva multiplica g rehe (9,8 m/s²): peso ndaha’éi masa'];
+  // 1,98 en vez de 19,8 es la coma corrida. Olvidarse de g deja otras cifras (salvo que g valga 10).
+  const g = c.v.g ?? 9.8;
+  if (es(k, g)) return ['te quedó multiplicado por g una vez de más', 'reipuru g peteĩ jey hetave'];
+  if (es(k, 1 / g)) return [`parece que faltó multiplicar por g (${ver(g)} m/s²)${x.unidad === 'N' ? ': el peso no es lo mismo que la masa' : ''}`, `ha’ete ofaltáva multiplica g rehe (${ver(g)} m/s²)${x.unidad === 'N' ? ': peso ndaha’éi masa' : ''}`];
   if (es(k, 2)) return ['te dio justo el doble: fijate si la fórmula lleva un ½ o si hay que dividir por 2', 'ose ndéve el doble: ehecha fórmula oguerekópa ½ térã oñemboja’óva 2 rehe'];
   if (es(k, 0.5)) return ['te dio justo la mitad: fijate si se te metió un ½ de más', 'ose ndéve la mitad: ehecha reipurúpa ½ hetave'];
   if (es(suyo, real ** 2)) return ['te falta un paso: sacar la raíz cuadrada', 'ofalta peteĩ paso: raíz cuadrada'];

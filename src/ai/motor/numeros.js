@@ -85,7 +85,7 @@ const UNIDADES = [
   // Volumen y área
   U('volumen', 1, 'm³', `(?:m\\s*\\^?\\s*3|metros? cubicos?)${FIN}`), U('volumen', 1e-6, 'cm³', `(?:cm\\s*\\^?\\s*3|centimetros? cubicos?|cc|ml|mililitros?)${FIN}`),
   U('volumen', 1e-3, 'L', `(?:litros?|lts?|l|dm\\s*\\^?\\s*3)${FIN}`),
-  U('area', 1, 'm²', `(?:m\\s*\\^?\\s*2|metros? cuadrados?|mts?\\s*\\^?\\s*2)${FIN}`), U('area', 1e-4, 'cm²', `(?:cm\\s*\\^?\\s*2|centimetros? cuadrados?)${FIN}`),
+  U('area', 1e4, 'hectáreas', `hectareas?${FIN}`), U('area', 1, 'm²', `(?:m\\s*\\^?\\s*2|metros? cuadrados?|mts?\\s*\\^?\\s*2)${FIN}`), U('area', 1e-4, 'cm²', `(?:cm\\s*\\^?\\s*2|centimetros? cuadrados?)${FIN}`),
   U('area', 1e-6, 'mm²', `(?:mm\\s*\\^?\\s*2|milimetros? cuadrados?)${FIN}`),
   // Longitud
   U('longitud', 1000, 'km', `(?:kms?|kilometros?)${FIN}`), U('longitud', 0.01, 'cm', `(?:cms?|centimetros?)${FIN}`),
@@ -275,7 +275,8 @@ export function ver(valor, cifras = 2) {
     const sup = [...String(e)].map(c => Object.keys(SUPER).find(k => SUPER[k] === c)).join('');
     return `${String(m).replace('.', ',')} × 10${sup}`;
   }
-  const d = abs !== 0 && abs < 0.1 ? Math.max(cifras, 4) : abs < 1 ? Math.max(cifras, 3) : cifras;
+  // Tres cifras que digan algo: 0,00075 no puede salir como 0,0008.
+  const d = abs !== 0 && abs < 1 ? Math.max(cifras, 2 - Math.floor(Math.log10(abs))) : cifras;
   const [entero, resto = ''] = Math.abs(Number(valor.toFixed(d))).toFixed(d).split('.');
   const cola = resto.replace(/0+$/, '');
   return `${valor < 0 && Number(valor.toFixed(d)) !== 0 ? '−' : ''}${miles(entero)}${cola ? `,${cola}` : ''}`;

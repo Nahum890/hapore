@@ -2,7 +2,8 @@
 // ondas, calor, densidad…). Acá solo se resuelve lo que sale con UNA ley y con
 // todos los datos: tiene que haber exactamente los que la ley pide, uno de cada
 // uno, y la pregunta tiene que ser la que falta. Si no, no se contesta.
-import { Cuaderno, falta } from './nucleo.js';
+import { Cuaderno, falta, ver } from './nucleo.js';
+import { leerUnidad } from './numeros.js';
 
 const LEYES = [
   { tema: 'ohm', si: null, vars: { V: ['Y', 'V'], I: ['I', 'A'], R: ['O', 'Ω'] }, pide: { voltaje: 'V', corriente: 'I', resistencia: 'R' }, f: { V: 'I · R', I: 'V / R', R: 'V / I' }, no: /resistividad|en serie|en paralelo/ },
@@ -103,7 +104,7 @@ export function convertir(l, unidadDestino) {
   const [q] = l.datos;
   if (q.dim === 'temperatura' && unidadDestino.dim === 'temperatura' && q.unidad !== unidadDestino.ver) {
     const letra = u => u.replace('°', ''), de = letra(q.unidad), a = letra(unidadDestino.ver), T = `T_{${de}}`;
-    const [ida, vuelta] = { CF: [`${T} · 9 / 5 + 32`, y => (y - 32) * 5 / 9], FC: [`(${T} − 32) · 5 / 9`, y => y * 9 / 5 + 32], CK: [`${T} + 273`, y => y - 273], KC: [`${T} − 273`, y => y + 273] }[de + a] ?? [];
+    const [ida, vuelta] = { CF: [`${T} · 9 / 5 + 32`, y => (y - 32) * 5 / 9], FC: [`(${T} − 32) · 5 / 9`, y => y * 9 / 5 + 32], CK: [`${T} + 273`, y => y - 273], KC: [`${T} − 273`, y => y + 273], KF: [`(${T} − 273,15) · 9 / 5 + 32`, y => (y - 32) * 5 / 9 + 273.15], FK: [`(${T} − 32) · 5 / 9 + 273,15`, y => (y - 273.15) * 9 / 5 + 32] }[de + a] ?? [];
     if (!ida) return null;
     const t = new Cuaderno(l, 'termometria', ['cambio de escala', 'escala ñemoambue']);
     t.usar(q); t.v[T] = q.valor; t.datos.push({ sim: T, valor: q.valor, unidad: q.unidad, original: null, nota: null });
@@ -124,5 +125,24 @@ export function convertir(l, unidadDestino) {
   c.resultado('y', ['la medida en la otra unidad', 'medida ambue unidad-pe'], unidadDestino.ver);
   c.prueba('volviendo a la unidad de antes', 'ojevývo unidad ymaguarépe', c.v.y * unidadDestino.factor, q.si);
   c.conversion = { de: q.unidad, a: unidadDestino.ver };
+  return c;
+}
+
+/** «Convertí 36 km/h a m/s y 20 m/s a km/h»: cada dato con su unidad de llegada. */
+export function convertirVarios(l) {
+  const qs = l.datos;
+  if (qs.length < 2 || qs.length > 4 || l.pide.length || qs.some(q => q.dim === 'temperatura' || !q.dim)) return null;
+  const c = new Cuaderno(l, 'magnitudes', ['cambio de unidades', 'unidad ñemoambue']);
+  for (const [i, q] of qs.entries()) {
+    const resto = l.despues(q, 40), m = /^ (?:a|en) /.exec(resto), u = m ? leerUnidad(resto.slice(m[0].length)) : null;
+    if (!u || u.dim !== q.dim || u.ver === q.unidad || typeof u.factor !== 'number') return null;
+    const n = i + 1, factor = q.si / q.valor / u.factor, menos = factor < 1;
+    c.usar(q); c.v[`x_{${n}}`] = q.valor; c.v[`k_{${n}}`] = menos ? 1 / factor : factor;
+    c.datos.push({ sim: `x_{${n}}`, valor: q.valor, unidad: q.unidad, original: null, nota: null });
+    c.paso(`y_{${n}}`, menos ? `x_{${n}} / k_{${n}}` : `x_{${n}} · k_{${n}}`, u.ver, { cifras: 3 });
+    c.resultado(`y_{${n}}`, [`${ver(q.valor)} ${q.unidad}`, `${ver(q.valor)} ${q.unidad}`], u.ver);
+    c.prueba('volviendo a la unidad de antes', 'ojevývo unidad ymaguarépe', c.v[`y_{${n}}`] * u.factor, q.si);
+  }
+  c.conversion = { varias: true };
   return c;
 }
