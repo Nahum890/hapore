@@ -35,7 +35,9 @@ const POTENCIA = n => `(?:\\s*\\^\\s*${n}|${n}|\\s+${n}(?![.,]\\d)(?!\\s*(?:s|se
 const U = (dim, factor, ver, re) => ({ dim, factor, ver, re: new RegExp(`^(?:${re})`) });
 const UNIDADES = [
   // Aceleración
-  U('aceleracion', 1, 'm/s²', `${MET}\\s*\\/\\s*\\(?${SEG}(?:${POTENCIA(2)}|\\s*al cuadrado)\\)?${FIN}|${MET}\\s*\\/\\s*${SEG}\\s*\\/\\s*${SEG}${FIN}|metros? (?:por|sobre) segundos? (?:al )?cuadrado|metros? (?:por|sobre) segundos? (?:por|sobre) segundos?`),
+  U('aceleracion', 1, 'm/s²', `${MET}\\s*\\/\\s*\\(?${SEG}(?:${POTENCIA(2)}|\\s*al cuadrado)\\)?${FIN}|${MET}\\s*\\/\\s*${SEG}\\s*\\/\\s*${SEG}${FIN}|metros? (?:por|sobre) segundos? (?:al )?cuadrado|metros? (?:por|sobre) segundos?${POTENCIA(2)}${FIN}|(?:n|newtons?)\\s*(?:\\/|por)\\s*(?:kg|kilos?|kilogramos?)${FIN}|metros? (?:por|sobre) segundos? (?:por|sobre) segundos?`),
+  // «Aumenta 10,8 km/h cada segundo» es una aceleración, no una velocidad.
+  U('aceleracion', 1 / 3.6, 'km/h por segundo', `(?:kms?\\s*(?:\\/|por)\\s*h(?:s|r|rs|oras?)?|kilometros? por hora|kph|kmh)\\s*(?:(?:por|en|a) )?(?:cada|por|\\/)\\s*(?:segundo|s)${FIN}`),
   U('aceleracion', 0.01, 'cm/s²', `cm\\s*\\/\\s*${SEG}${POTENCIA(2)}${FIN}`),
   // Velocidad angular y frecuencia
   U('angular', 1, 'rad/s', `rad(?:ianes)?\\s*\\/\\s*${SEG}${FIN}|radianes? por segundo`),
@@ -46,7 +48,7 @@ const UNIDADES = [
   // Velocidad
   U('velocidad', 1 / 3.6, 'km/h', `(?:kms?|kilometros?)\\s*(?:\\/|por)\\s*(?:h(?:oras?|rs?|s)?|hora)${FIN}|kmh${FIN}|kph${FIN}|km\\s+h${FIN}`),
   U('velocidad', 1000, 'km/s', `(?:kms?|kilometros?)\\s*(?:\\/|por)\\s*${SEG}${FIN}`),
-  U('velocidad', 0.01, 'cm/s', `(?:cm|centimetros?)\\s*(?:\\/|por)\\s*${SEG}${FIN}`),
+  U('velocidad', 0.001, 'mm/s', `(?:mm|milimetros?)\\s*(?:\\/|por)\\s*${SEG}${FIN}`), U('velocidad', 0.01, 'cm/s', `(?:cm|centimetros?)\\s*(?:\\/|por)\\s*${SEG}${FIN}`),
   U('velocidad', 1 / 3600, 'm/h', `metros? por hora${FIN}|m\\s*\\/\\s*h(?:oras?)?${FIN}`), U('velocidad', 0.01 / 3600, 'cm/h', `(?:cm|centimetros?)\\s*(?:\\/|por)\\s*h(?:oras?)?${FIN}`),
   U('velocidad', 1000 / 60, 'km/min', `(?:kms?|kilometros?)\\s*(?:\\/|por)\\s*min(?:utos?)?${FIN}`), U('velocidad', 0.01 / 60, 'cm/min', `(?:cm|centimetros?)\\s*(?:\\/|por)\\s*min(?:utos?)?${FIN}`),
   U('velocidad', 1 / 60, 'm/min', `${MET}\\s*(?:\\/|por)\\s*min(?:utos?)?${FIN}`),
@@ -108,13 +110,16 @@ const UNIDADES = [
 /** Todas las formas de mostrar una magnitud (para pasar un resultado de unidad). */
 export const unidadPorNombre = ver => UNIDADES.find(u => u.ver === ver) ?? UNIDADES.find(u => u.ver.toLowerCase() === ver) ?? null;
 
+// «10 metros por segundo…», «5 kg / m»: si detrás de la unidad sigue otra, se leyó a medias y es otra magnitud.
+const SIGUE_OTRA = /^\s*(?:\/|(?:por|sobre)\s)\s*(?:cada )?(?:s|segs?|segundos?|min|minutos?|h|horas?|m|metros?|cm|centimetros?|kg|kilos?|kilogramos?|g|gramos?|l|litros?|n|newtons?)(?![a-z0-9])/;
+
 /** Lee la unidad que empieza en `texto` (ya limpio) o null. */
 export function leerUnidad(texto) {
   const espacio = texto.match(/^\s*(?:-\s*)?/)[0].length;
   const resto = texto.slice(espacio);
   for (const u of UNIDADES) {
     const m = u.re.exec(resto);
-    if (m && m[0]) return { ...u, largo: espacio + m[0].length };
+    if (m && m[0]) return SIGUE_OTRA.test(resto.slice(m[0].length)) ? null : { ...u, largo: espacio + m[0].length };
   }
   return null;
 }
@@ -235,7 +240,7 @@ export function cantidades(texto) {
     // «tarda 2 s en dar una vuelta»: ahí «una vuelta» describe, no es un dato.
     if (u.dim === 'vueltas' && valor === 1) continue;
     // «tiene una hora», «un segundo cuerpo» (ordinal) no son datos.
-    if (/^ segundo (?!s\b|despues|mas|de vuelo|en |y |,|\.|$)[a-z]/.test(texto.slice(fin)) && valor === 1) continue;
+    if (/^ segundo (?!s\b|antes|despues|mas|de vuelo|en |y |,|\.|$)[a-z]/.test(texto.slice(fin)) && valor === 1) continue;
     // «tres y dos kilogramos»: el primero comparte la unidad del que sigue.
     for (const n of numeros.slice(0, -1)) encontradas.push({ valor: n.valor, unidad: '', dim: null, si: n.valor, desde: base + n.desde, hasta: base + n.hasta, miles: false, texto: m[1].slice(n.desde, n.hasta), enPalabras: true });
     suma(base + desde, fin, valor, { miles: false, texto: m[1].slice(desde), enPalabras: true });

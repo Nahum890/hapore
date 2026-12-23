@@ -158,7 +158,7 @@ export function ascensorQuePesa(l) {
   return c;
 }
 
-const BARRA = /\b(?:barra|viga|tabla|tablon|regla|varilla|palanca|palo|subibaja|balancin)\b/;
+const BARRA = /\b(?:barra|cano|tubo|vara|tirante|liston|escoba|tacuara|viga|tabla|tablon|regla|varilla|palanca|palo|subibaja|balancin)\b/;
 
 /** Varias cargas a cada lado del apoyo y una fuerza por averiguar. */
 export function variosEnLaPalanca(l) {
@@ -192,7 +192,7 @@ export function variosEnLaPalanca(l) {
 /** Una carga en cada punta: ¿dónde va el apoyo? */
 export function dondeApoyar(l) {
   const L = una(l, 'L'), cargas = l.datos.filter(q => 'FM'.includes(q.letra)), [p] = l.pide;
-  if (!BARRA.test(l.s) || !L || l.pide.length !== 1 || !/^(?:brazo|distancia|posicion)$/.test(p.que) || !solo(l, 'FML') || !/apoy|equilibr/.test(`${p.antes} ${p.cola}`)) return null;
+  if (!BARRA.test(l.s) || !L || l.pide.length !== 1 || !/^(?:brazo|distancia|posicion)$/.test(p.que) || !solo(l, 'FML') || !/apoy|equilibr|sosten|sujet|colg|suspend|agarr/.test(`${p.antes} ${p.cola}`)) return null;
   if (!/\bun(?:o|a)? (?:de (?:sus|los) )?(?:extremo|punta|lado)s?\b[^.?]*\b(?:otr[oa])\b|\b(?:cada|sus|los|las) (?:extremo|punta)s?\b/.test(l.s)) return null;
   // «…medido desde los 100 N»: la misma carga nombrada otra vez.
   const [A, B, ...resto] = cargas.filter((q, i) => cargas.findIndex(x => x.letra === q.letra && x.si === q.si) === i);

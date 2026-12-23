@@ -22,7 +22,7 @@ function cuadernoDeLanzamiento(r, lang, nombre) {
 const DE_LANZAMIENTO = ' ¿Cuál es el alcance, la altura máxima y el tiempo de vuelo?';
 // Tiene que ser un tiro de verdad: una rampa o un rayo de luz también tienen ángulo.
 const ES_TIRO = /\b(?:lanz|tir[aeo]|arroj|dispar|pate|chut|proyectil|parabol|oblicu|pelota|bala\b|flecha|jabalina|piedra|manguera)|^(?:v0?|velocidad(?: inicial)?|angulo|theta|θ|grados|con|de|y|ha|a|[=:,;. ]|[VG]\d)+$/, NO_ES_TIRO = /rampa|\bplano|inclinad|cuesta|pendiente|cuerda|fuerza|empuj|arrastr|\bluz\b|\brayo|onda|\bgir|vuelta/;
-const ES_CONSULTA = /\?|\b(?:por ?que|que es|que son|que pasa|que significa|como|cual|explic\w+|defin\w+|diferencia|ejemplos?|verdad|mba'?e\w*|grafic\w+|dibuj\w+|simul\w+|compar\w+|3d|ejercicio)\b/;
+const ES_CONSULTA = /\?|\b(?:calcul|hall[ea]|determin|encontr|encuentr|averig|obten|indi[cq]|resuelv|expres|senal[ea]|identifi|estim[ea]|deduz)\w*|\b(?:por ?que|que es|que son|que pasa|que significa|como|cual|explic\w+|defin\w+|diferencia|ejemplos?|verdad|mba'?e\w*|grafic\w+|dibuj\w+|simul\w+|compar\w+|3d|ejercicio)\b/;
 // Forma de nombrarla, pregunta para el motor, letra del dato, y cómo se dice.
 const NOMBRADAS = [
   [/\b(?:torque|momento)\b/, 'Cuál es el momento de la fuerza', 'B', 'el momento', 'momento'], [/\baceleracion\b/, 'Cuál es la aceleración', 'A', 'la aceleración', 'aceleración'],

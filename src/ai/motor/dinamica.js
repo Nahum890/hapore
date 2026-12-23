@@ -6,6 +6,8 @@ import { Cuaderno, G, duda, falta, imposible, ver } from './nucleo.js';
 import { CONSTANTE, FRENA, FRENA_EN, HASTA_PARAR, REPOSO, REPOSO_FINAL, gravedadDe, hallar, ponerG, velocidades } from './cinematica.js';
 import { LISO, PLANETAS } from './leer.js';
 
+const COMO_VA = ['cómo se mueve: su aceleración, o si va a velocidad constante', 'mba’éichapa oho: iaceleración, térã oho velocidad constante-pe'];
+const NO_SE_MUEVE = /\bno (?:se mueve|se movio|logra moverl[oa]|puede moverl[oa]|consigue moverl[oa]|l[oa] mueve|se desplaza)\b|\bsin (?:que se mueva|moverl[oa]|lograr moverl[oa])\b|\b(?:sigue|queda|permanece|esta) (?:quiet|inmovil|parad)\w*/;
 const SIN_ROZ = LISO;
 const CON_ROZ = /rozamiento|friccion|\broce\b|\(aspero\)/;
 const PLANO = /plano inclinado|\bplano de G\d|\brampa\b|\bcuesta\b|\bpendiente\b|(?<!\b(?:fuerza|cuerda|soga)\b(?: \w+){0,4} )inclinad[oa]|\btobogan\b|\bbarranca\b|\bladera\b/;
@@ -445,6 +447,8 @@ export function segundaLey(l) {
   };
   const rozar = () => { if (c.tiene('f_{r}')) return true; if (!u || !normal()) return false; c.paso('f_{r}', 'μ · N', 'N'); return true; };
   const simF = favor.map((_, i) => (favor.length + contra.length > 1 ? `F_{${i + 1}}` : 'F')), simC = contra.map((_, i) => (favor.length + contra.length > 1 ? `F_{${favor.length + i + 1}}` : 'F'));
+  // Sin saber cómo va, «a = F / m» ya da por hecho que no hay rozamiento: de ahí no puede salir el rozamiento.
+  const seSabeComoVa = () => constante || !!a || c.tiene('a') || (c.tiene('m') && ['v_{0}', 'v', 't', 'd'].filter(x => c.tiene(x)).length >= 3);
   const netear = () => {
     if (c.tiene('F_{n}')) return true;
     if (!favor.length && !contra.length) return false;
@@ -495,12 +499,20 @@ export function segundaLey(l) {
       if (Math.abs(c.v.a) < 1e-12) return null;
       c.paso('m', solaF ? 'F / a' : 'F_{n} / a', 'kg'); c.resultado('m', 'm', 'kg'); if (c.v.m <= 0) return null;
     } else if (p.que === 'fuerza-rozamiento') {
+      if (!hayRoz && !seSabeComoVa()) {
+        if (!NO_SE_MUEVE.test(l.s) || favor.length !== 1 || contra.length || ang || l.pide.length > 1) return falta('newton', COMO_VA);
+        // Si no se mueve, el rozamiento estático iguala justo a la fuerza que se hace.
+        c.maneja.add('negado'); c.paso('f_{r}', 'F − 0', 'N', { formula: 'f_{r} = F', porque: ['No se mueve: el rozamiento iguala justo a la fuerza que hacés, ni más ni menos.', 'Noñemongu’éi: rozamiento ojoja porã fuerza rejapóva rehe.'] });
+        if (m) c.sobraDato(m, 'La masa no hace falta: si está quieto, alcanza con que las dos fuerzas se igualen.', 'Masa natekotevẽi: opytáramo, mokõi fuerza ojoja añónte.');
+        c.resultado('f_{r}', 'fr', 'N'); c.prueba('las dos fuerzas se anulan: por eso no se mueve', 'mokõive fuerza oñemboje’oga: upévare noñemongu’éi', c.v.F - c.v['f_{r}'], 0); return c;
+      }
       if (!hayRoz) { if (!acelerar() || favor.length !== 1 || contra.length || ang) return null; if (!constante && !c.tiene('m')) return falta('newton', ['la masa', 'masa']); c.paso('f_{r}', constante ? 'F − 0' : 'F − m · a', 'N', constante ? { formula: 'f_{r} = F', porque: ['A velocidad constante el rozamiento iguala a la fuerza.', 'Velocidad constante-pe rozamiento ojoja fuerza rehe.'] } : { porque: ['Lo que falta para llegar a la fuerza neta se lo come el rozamiento.', 'Fuerza neta-pe ofaltáva ogueraha rozamiento.'] }); if (c.v['f_{r}'] < -1e-9) return imposible('newton', 'con esos datos el rozamiento daría negativo: revisá el enunciado', 'umi dato reheve rozamiento osẽta negativo: ehecha jey'); }
       else if (roz[0]) return null;
       else if (!rozar()) return falta('newton', ['la masa', 'masa']);
       c.resultado('f_{r}', 'fr', 'N');
     } else if (p.que === 'coeficiente') {
       if (u) return null;
+      if (!c.tiene('f_{r}') && !seSabeComoVa()) return falta('newton', COMO_VA);
       if (!c.tiene('f_{r}')) { if (favor.length !== 1 || ang || contra.length) return falta('newton', ['la fuerza de rozamiento', 'fuerza de rozamiento']); if (!acelerar() || !c.tiene('m')) return falta('newton', ['la masa', 'masa']); c.paso('f_{r}', constante ? 'F − 0' : 'F − m · a', 'N', constante ? { formula: 'f_{r} = F' } : {}); }
       if (!normal()) return falta('newton', ['la masa', 'masa']);
       c.paso('μ', 'f_{r} / N', '', { cifras: 3 }); if (c.v['μ'] < 0) return null; c.resultado('μ', 'mu', '');

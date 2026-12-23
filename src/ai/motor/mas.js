@@ -3,6 +3,7 @@
 // arriba por un plano, barra que pesa, río cruzado, presión total, cuerpo que
 // flota… Cada uno pide exactamente sus datos y tiene su comprobación. Si el
 // enunciado trae algo más, no contesta.
+import { preguntaPorUnaParte } from './senales.js';
 import { Cuaderno, duda, falta, imposible, simular, ver } from './nucleo.js';
 import { gravedadDe, ponerG } from './cinematica.js';
 import { liquido } from './fluidos.js';
@@ -644,6 +645,7 @@ export function caidaPorPisos(l) {
 
 /** «La mitad del camino a 60 y la otra mitad a 40»: la media no es el promedio. */
 export function mitadYMitad(l) {
+  if (preguntaPorUnaParte(l)) return null;
   const vs = l.de('V'), [d] = l.de('L');
   if (vs.length !== 2 || !solo(l, 'VL') || l.de('L').length > 1 || l.pide.length !== 1 || !pide(l, /^velocidad(?:-media)?$/) || l.contadores.length) return null;
   const camino = /\b(?:primera )?mitad (?:de|del) (?:un |el |su |la )?(?:camino|recorrido|trayecto|viaje|distancia|ruta)\b/.test(l.s), tiempo = /\b(?:primera )?mitad (?:de|del) (?:el |su )?tiempo\b/.test(l.s);

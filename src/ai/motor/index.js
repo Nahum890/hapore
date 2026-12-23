@@ -51,11 +51,15 @@ export function revisarCuaderno(c, l, nombre = '') {
   if (c.mal) return `cuenta: ${c.mal}`;
   if (!c.resultados.length) return 'sin resultado';
   const ajenas = senales(l).filter(x => !(MANEJA[nombre] ?? []).includes(x.id) && !c.maneja.has(x.id));
+  // «¿Qué velocidad tenía al principio, antes de empezar a acelerar?» es la inicial, y solo la inicial.
+  if (ajenas.length === 1 && /^(?:antes-de|al-principio)$/.test(ajenas[0].id) && c.resultados.every(r => /^[vh]_\{0\}$/.test(r.sim)) && !/\b(?:T\d+|L\d+|un segundo) antes\b/.test(l.s)) ajenas.pop();
   if (ajenas.length) return `señal: ${ajenas.map(x => x.id).join(' ')}`;
   const repetido = c.resultados.find(r => !r.dato && c.datos.some(d => d.enunciado && d.sim === r.sim) && !c.pasos.some(p => p.sim === r.sim));
   if (repetido) return `contesta con un dato: ${repetido.sim}`;
   if (l.pide.length > 1 && preguntasDistintas(l) > c.resultados.length + (c.responde ?? 0)) return `quedan preguntas sin contestar: ${l.pide.map(p => p.que).join(', ')}`;
   if (!c.pruebas.length) return 'sin comprobación';
+  // Un rozamiento de cero no es una respuesta: quiere decir que se dio por hecho que no había.
+  if (c.resultados.some(r => /^(?:μ|f_\{r)/.test(r.sim) && Math.abs(r.valor) < 1e-9)) return 'rozamiento cero';
   const libres = l.datos.filter(q => !q.ruido && !c.usa.has(q) && !l.contadores.some(x => x.marca === q.marca && c.contadores));
   if (libres.length) return `dato sin usar: ${libres.map(q => q.marca).join(' ')}`;
   if (l.sueltos.some(q => !c.usa.has(q))) return `número sin entender: ${l.sueltos.map(q => q.texto).join(' ')}`;
@@ -127,7 +131,7 @@ function buscar(l, { traza = null } = {}) {
     } else {
       // Una señal que el tema no entiende también invalida un «no puede ser» o un
       // «te falta tal dato»: en un choque, ni con ese dato saldría la cuenta.
-      if (['imposible', 'falta'].includes(r.estado) && senales(l).some(x => !(MANEJA[nombre] ?? []).includes(x.id))) r = { ...r, estado: 'nose', motivoInterno: `${r.estado} con señales`, cosas: undefined };
+      if (['imposible', 'falta'].includes(r.estado) && senales(l).some(x => !(MANEJA[nombre] ?? []).includes(x.id) && !(x.id === 'antes-de' && l.pide.every(p => p.que === 'velocidad-inicial' || (p.que === 'velocidad' && /\btenia antes de (?:empezar|comenzar) a\b/.test(p.cola)))))) r = { ...r, estado: 'nose', motivoInterno: `${r.estado} con señales`, cosas: undefined };
       anotar(nombre, `${r.estado}: ${(r.cosas ?? [r.motivo ?? [r.motivoInterno]]).map(x => x[0]).join(' + ')}`); avisos.push({ nombre, ...r });
     }
   }

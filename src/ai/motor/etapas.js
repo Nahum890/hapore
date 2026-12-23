@@ -98,9 +98,12 @@ export function etapas(l) {
 const ORDINAL = { primer: 1, segundo: 2, tercer: 3, cuarto: 4, quinto: 5, sexto: 6, septimo: 7, octavo: 8, noveno: 9, decimo: 10, ultimo: 0 };
 export function unSegundo(l) {
   const m = /(?:en|durante) (?:solo |solamente |unicamente )?el (primer|segundo|tercer|cuarto|quinto|sexto|septimo|octavo|noveno|decimo|ultimo) segundo\b/.exec(l.s);
-  if (!m || l.pide.length !== 1 || !/^(?:distancia|caida|altura|tiempo)$/.test(l.pide[0].que) || !solo(l, 'VLAM') || OTRO_TEMA.test(l.s) || /arriba|horizontal|\bfren/.test(l.s)) return null;
+  if (!m || l.pide.length !== 1 || !/^(?:distancia|caida|altura|tiempo)$/.test(l.pide[0].que) || !solo(l, m[1] === 'ultimo' ? 'VLAMT' : 'VLAM') || OTRO_TEMA.test(l.s) || /arriba|horizontal|\bfren/.test(l.s)) return null;
   const cae = CAE.test(l.s), n = ORDINAL[m[1]], [v] = l.de('V'), [h] = l.de('L'), as = l.de('A');
   if (l.de('V').length > 1 || l.de('L').length > 1 || as.length > 1) return null;
+  // «Tarda 4 s en llegar. ¿Cuánto cae en el último segundo?»: ese tiempo tiene que ser el de todo el movimiento.
+  const [t] = l.de('T');
+  if (t && (l.de('T').length > 1 || h || l.pide[0].que === 'tiempo' || !/\b(?:tarda|tardo|demora|demoro|durante|dura|duro|cae|cayo|en|por|unos|total de|cayendo)\s*$/.test(l.antes(t, 24)) || /^ (?:despues|antes|mas tarde|luego)\b/.test(l.despues(t, 20)))) return null;
   const tema = cae ? 'caida-libre' : 'mruv', c = new Cuaderno(l, tema, ['un solo segundo', 'peteĩ segundo año']);
   c.maneja.add('parte');
   for (const q of l.de('M')) c.sobraDato(q, 'La masa no cambia nada en este problema.', 'Masa nomoambuéi mba’eve ko problema-pe.');
@@ -109,7 +112,14 @@ export function unSegundo(l) {
   const a = cae ? 'g' : 'a', A = c.v[a], V0 = c.v['v_{0}'];
   const pideT = l.pide[0].que === 'tiempo';
   if (pideT && (n !== 0 || !h || v)) return null;
-  if (n === 0) {
+  if (n === 0 && t) {
+    c.dato('T', t, 's', { nota: ['todo el movimiento', 'opaite movimiento'] });
+    if (c.v.T < 1) return imposible(tema, `todo dura ${ver(c.v.T)} s: menos de un segundo`, `odura ${ver(c.v.T)} s: sa’ive peteĩ segundo-gui`);
+    c.paso('t_{1}', 'T − 1', 's', { porque: ['Un segundo antes del final.', 'Peteĩ segundo opa mboyve.'] });
+    c.paso('x_{2}', `v_{0} · T + ½ · ${a} · T²`, 'm', { porque: ['Todo lo que recorre.', 'Opaite oguatáva.'] }); c.paso('x_{1}', `v_{0} · t_{1} + ½ · ${a} · t_{1}²`, 'm', { porque: ['Lo que ya llevaba un segundo antes.', 'Oguatáma va’ekue peteĩ segundo mboyve.'] });
+    c.paso('d', 'x_{2} − x_{1}', 'm');
+    c.prueba('sumando de a tramos cortitos solo ese segundo', 'ambojoapy rupi upe segundo año', simular(V0 + A * c.v['t_{1}'], A, 1).x, c.v.d);
+  } else if (n === 0) {
     if (!cae) return null;
     // «Recorre 34,3 m en el último segundo. ¿Desde qué altura cayó?»: ese dato es solo el tramo final.
     if (h && (pideT || l.pide[0].que === 'altura') && !v) {

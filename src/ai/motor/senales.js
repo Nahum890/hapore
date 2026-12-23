@@ -16,14 +16,17 @@ const EXCEPTO = [
   [/\bcuanto (?:\w+ ){0,2}(?:cambi|aument|disminu|vari|crec|reduc|gan|pierd|perd)\w* (?:(?:de|la|su) )*(?:velocidad|rapidez) (?:(?:en|por|a|x) )?(?:cada )?segundo\b/g, ' '],
   // «Un rayo de luz» no es el de la tormenta.
   [/\brayos?\b(?=.*(?:\bluz\b|\bespejo\b|refrac|reflej|\bincid|\blaser\b))|(?<=(?:\bluz\b|\bespejo\b|refrac|reflej|\bincid|\blaser\b).*)\brayos?\b/g, ' '],
-  [/\b(?:por |al |del |de )?otro lado\b|\botra vez\b|\bde otra (?:forma|manera)\b/g, ' '], [/\b(?:altura|alcance) maxim[oa]\b|\bmaxim[oa] (?:altura|alcance)\b/g, ' '],
+  [/\b(?:por |al |del |de )?otro lado\b|\botra vez\b|\bde otra (?:forma|manera)\b/g, ' '],
+  // «Sin contar la barra»: no pesa; no es una parte del viaje.
+  [/\bsin (?:contar|incluir) (?:el peso de )?(?:la|el|las|los) (?:barra|tabla|palanca|regla|viga|cano|varilla|cuerda|soga|polea|aire|roce|rozamiento|friccion|peso|masa)s?\b/g, ' '],
+  [/\b(?:altura|alcance) maxim[oa]\b|\bmaxim[oa] (?:altura|alcance)\b/g, ' '],
 ];
 
 const SENALES = [
   ['otro', 'hay más de un cuerpo', 'oĩ hetave peteĩ cuerpo-gui', /\b(?:otr[oa]s?|(?:lo|la|le) (?:pasa|adelanta|cruza) un[oa]?|ambos|ambas|el segundo|la segunda|los dos|las dos|entre si|mutuamente)\b/],
   ['cada', 'habla de «cada uno»', 'he’i «káda uno»', /\bcada (?:un[oa]|persona|amig[oa]|rueda|cuerda|cable|apoyo|extremo|vez|viaje|caja|bolsa)\b/],
   ['comparar', 'me pedís comparar dos valores', 'rejerure ambojoja mokõi valor', null, /\bcuant[oa]s? (?:\w+ ){0,3}(?:mas|menos|antes(?! de\b))\b|\bdiferencia\b|\bcuanto (?:\w+ ){0,2}(?:falta|sobra|separa|aumenta|aumento|disminuye|disminuyo|cambia|cambio|varia|vario|crece|crecio|reduce|redujo)\w*|\b(?:es|sera|seria) (?:mayor|menor|mas|menos|igual)\b|\b(?:cual|quien) (?:\w+ ){0,3}(?:mas|menos|primero|mayor|menor|gana)\b/],
-  ['parte', 'pide solo una parte del movimiento', 'ojerure peteĩ pehẽngue año', /\b(?:ultim[oa]s?|primer[oa]?s?|segundo|tercer|cuarto|quinto|sexto|septimo|octavo|noveno|decimo) (?:T\d+|L\d+|segundos?|metros?|tramo|parte|mitad|hora|minuto)\b|\bsiguientes?\b|\brestantes?\b|\bmitad (?:del|de la|de su|de ese)\b|\ba mitad de\b|\bpunto medio\b/],
+  ['parte', 'pide solo una parte del movimiento', 'ojerure peteĩ pehẽngue año', /\b(?:ultim[oa]s?|primer[oa]?s?|segundo|tercer|cuarto|quinto|sexto|septimo|octavo|noveno|decimo) (?:T\d+|L\d+|segundos?|metros?|tramo|parte|mitad|hora|minuto)\b|\bultim[oa]s? (?:de |[a-z]+ de )?(?:es[oa]s?|l[oa]s|sus?|est[oa]s)\b|\bsiguientes?\b|\brestantes?\b|\bmitad (?:del|de la|de su|de ese)\b|\ba mitad de\b|\bpunto medio\b/],
   ['fases', 'el movimiento cambia en el camino', 'movimiento iñambue tapére', /\b(?:luego|despues|a continuacion|finalmente|entonces|recien)\b|(?:,|;|\by) (?:sigue|continua|siguio|continuo)\b/],
   ['desfase', 'uno sale antes que el otro', 'peteĩva osẽ ambue mboyve', /\bT\d+ (?:antes|despues|mas tarde)\b|\bventaja\b|\bpor delante\b(?! de)|\badelantad\w+/],
   ['reaccion', 'hay un tiempo de reacción', 'oĩ tiempo de reacción', /\btiempo de reaccion\b|\breaccion(?:a|ar|o)\b/],
@@ -46,22 +49,40 @@ const SENALES = [
   ['costo', 'pregunta por plata', 'oporandu viru rehe', /\b(?:cuesta(?! (?:abajo|arriba))|costo|precio|guaranies|gs|tarifa|factura)\b/],
   ['inicio', 'ya venía moviéndose o ya había recorrido algo', 'omýima térã ohóma raẽ', /\bya (?:habia|llevaba|recorrio|avanzo|estaba|tenia|iba|venia|lleva)\b/],
   ['direccion', 'importa hacia dónde tira la fuerza', 'iñimportánte moõ gotyo fuerza', /\ben la (?:misma )?direccion (?:del|de la)\b|\ba lo largo (?:del|de la)\b|\bapuntando a\b/],
+  // Matices de la pregunta: «un segundo antes de llegar» no es «al llegar». Quien contesta los tiene que haber tenido en cuenta.
+  ['antes-de', 'pregunta por un momento anterior', 'oporandu ambue tiempo mboyvegua rehe', null, /\b(?:T\d+|L\d+|(?:un|medio) (?:segundo|minuto|instante|metro)|una (?:hora|fraccion)|(?:poco|mucho)) antes (?:de|que)\b|\b(?<!justo |inmediatamente )antes de (?:que )?(?:empezar a |comenzar a |empiece a |comience a )?(?:fren|aceler|sal(?:ir|ga)|sub|arranc|partir|parta|dobl|gir)\w*|\bjusto antes de (?:fren|aceler|arranc|sal|sub)\w*|\bcuando (?:le |les |solo |todavia |aun )*(?:falt|qued)\w+|\bfaltando\b|\ba falta de\b/],
+  ['un-momento', 'pregunta por una parte del recorrido', 'oporandu peteĩ pehẽngue rehe', null, /\bmientras (?:fren|aceler|sub|baj|vuelv|regres|gir|dobl|ca[ei]|descans|va |esta )\w*|\b(?:al|cuando) (?:volv|vuelv|regres|rebot)\w*\b(?! (?:a|al|a las?|a su|a sus|a mis?) ?(?:nivel|altura|mism|punto|suelo|piso|mano|lanzamiento|tierra)\w*)|\b(?:despues de|tras) (?:rebot|choc|golpe|toc|fren|volv|regres|solt)\w*|\b(?:si|cuando|al) (?:\w+ ){0,3}?(?:cort(?:a|an|ar|e|en|ara|aran|amos|aba)|romp\w+|desprend\w+|revient\w+)\b|\b(?:solo|solamente|unicamente) (?:de|a la|en la|la) (?:ida|vuelta|subida|bajada)\b|\b(?:(?<!tiempo )de|en la|a la) (?:ida|subida|bajada|vuelta)\b(?! y)|\bdurante (?:la|el) (?:frenad|subid|bajad|acelerac|ida|vuelta|descans|parada)\w*/],
+  ['cual-parte', 'pregunta por una parte del recorrido', 'oporandu peteĩ pehẽngue rehe', null, /\b(?:primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|ultim[oa]|penultim[oa])s? (?:vuelta|salto|rebote|viaje|etapa|tramo|parte|mitad|fase|seccion|piso|escalon)s?\b|\bcada (?:tramo|parte|etapa|mitad|fase|salto|rebote)\b|\b(?:en|de) (?:ese|este) (?:ultimo |primer |segundo )?(?:tramo|trecho)\b/],
+  ['contando', 'dice qué hay que contar o no', 'he’i mba’épa ojepapa va’erã', null, /\b(?<!sin )(?:contando|incluyendo)\b/],
+  ['sin-contar', 'dice qué no hay que contar', 'he’i mba’épa nojepapaiva’erã', null, /\b(?:sin (?:contar|incluir)|descontando|quitando|aparte de)\b/],
+  ['visto-desde', 'pregunta cómo se ve desde otro lado', 'oporandu mba’éichapa ojehecha ambue hendágui', null, /\bvist[oa] (?:desde|por)\b|\bpara (?:un observador|alguien|quien|el que)\b|\brespecto (?:a|de|al|del) (?:otr|conductor|pasajer|chofer|tren|auto|bote|avion|primer|segund)\w*/],
+  ['al-principio', 'pregunta solo por el principio', 'oporandu iñepyrũme año', null, null],
   ['raro', 'un valor de seno o coseno no coincide con el ángulo', 'seno térã coseno valor nome’ẽi ángulo ndive', null],
 ];
+
+// «Un auto frena… ¿cuánto recorre mientras frena?»: no hay otra parte, es el mismo movimiento.
+const MOMENTO = /\b(?:mientras|durante (?:el|la)) (fren|aceler|sub|baj|ca[ei])\w*/;
+function unSoloMomento(l, pregunta) {
+  const raiz = MOMENTO.exec(pregunta)?.[1], resto = raiz && l.pide.reduce((t, p) => t.replace(p.frase, ' '), l.s);
+  return !!raiz && new RegExp(`\\b(?:des)?${raiz}`).test(resto) && !['fren', 'aceler', 'sub', 'baj'].some(x => x !== raiz && new RegExp(`\\b${x}`).test(resto)) && !/\b(?:luego|despues|entonces|constante)\b/.test(resto);
+}
+
+/** ¿La pregunta es por una parte (la segunda mitad, el tercer segundo) y no por todo? */
+export const preguntaPorUnaParte = l => l.pide.some(p => /\b(?:primer|segund|tercer|cuart|ultim|penultim)[oa]?s?\b|\bmitad\b|\bpunto medio\b|\bpara (?:el|la) otr[oa]\b/.test(p.cola));
 
 /** Señales presentes en lo leído: [{ id, es, gn }]. */
 export function senales(l) {
   const sin = s => EXCEPTO.reduce((t, [re, por]) => t.replace(re, por), s);
   const s = sin(l.s), pregunta = sin(l.pide.map(p => p.frase).join(' . '));
-  return SENALES.filter(([id, , , enTodo, enPregunta]) => (id === 'desfase' ? enTodo.test(l.s) : enTodo?.test(s)) || enPregunta?.test(pregunta) || (id === 'raro' && l.raro)).map(([id, es, gn]) => ({ id, es, gn }));
+  return SENALES.filter(([id, , , enTodo, enPregunta]) => !(id === 'un-momento' && unSoloMomento(l, pregunta)) && ((id === 'desfase' ? enTodo.test(l.s) : enTodo?.test(s)) || enPregunta?.test(pregunta) || (id === 'raro' && l.raro) || (id === 'al-principio' && l.pide.some(p => /^(?:distancia|tiempo|alcance|altura|velocidad|velocidad-final)$/.test(p.que) && /\bal (?:principio|comienzo|inicio)\b/.test(p.cola))))).map(([id, es, gn]) => ({ id, es, gn }));
 }
 
 /** Qué señales sabe tener en cuenta cada escenario. */
 export const MANEJA = {
   trenYPuente: ['curva'],
   encuentro: ['otro', 'cada', 'desfase', 'nave'],
-  tramos: ['fases', 'parte'],
-  mru: ['nave', 'curva'],
+  tramos: ['fases', 'parte', 'contando'],
+  mru: ['nave', 'curva', 'al-principio'],
   mruv: ['nave', 'curva', 'desfase', 'pausa'],
   vertical: ['desfase', 'vuelta', 'choque'],
   parabolico: ['nave', 'vuelta', 'desfase', 'choque'],
@@ -70,7 +91,8 @@ export const MANEJA = {
   unidos: ['otro', 'rozamiento'],
   inclinado: ['rozamiento'],
   estatico: ['rozamiento', 'extremo', 'negado', 'comparar'],
-  ascensor: ['nave', 'aparente', 'pausa'],
+  ascensor: ['nave', 'aparente', 'pausa', 'un-momento'],
+  planoLanzado: ['un-momento'],
   segundaLey: ['otro', 'rozamiento'],
   palanca: ['otro', 'cada'],
   apoyos: ['otro', 'cada', 'pausa'],

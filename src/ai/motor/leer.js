@@ -36,7 +36,9 @@ const CANTIDADES = [
   [new RegExp(`\\b(\\d+|${UNO_GN}) (aravo|segundos?|minutos?|metros?|kilometros?|kilos?|km|kg|m|s|h) ha mbyte\\b`, 'g'), (_, n, u) => `${deGuarani(n) ?? n},5 ${u === 'aravo' ? 'h' : u}`], [/\baravo ha mbyte\b/g, '1,5 h'],
   [/\b(?:petei )?aravo mbyte(?:-?pe)?\b/g, '0,5 h'],
   [/(\d+(?:,\d+)?) aravo(?!')(?:-?pe)?\b/g, '$1 h'], [/\bpetei aravo(?!')(?:-?pe)?\b/g, '1 h'], [/\bmokoi aravo(?!')(?:-?pe)?\b/g, '2 h'], [/\b(mbohapy|irundy|po|potei|pokoi|poapy|porundy|pa) aravo(?!')(?:-?pe)?\b/g, '$1 horas'],
-  [/(\d ?(?:m\/s|metros? por segundo)) (?:por |en |a )?cada (?:segundo|s)\b/g, '$1^2'],
+  [/(\d ?(?:m\/s|metros? por segundo)) (?:(?:por |en |a )?cada|por) (?:segundo|s)\b/g, '$1^2'],
+  // «Cada segundo su velocidad aumenta 3 m/s»: dicho al revés, es lo mismo.
+  [/\b((?:en |por )?cada segundo,? (?:[a-z]+ ){0,7}?(?:aument|crec|sub|gan|disminuy|baj|pierd|perd|reduc)\w*(?: su| la)?(?: velocidad| rapidez)?(?: en)? \d[\d.,]* ?(?:m\/s|km\/h))(?![\^\d])/g, '$1 cada segundo'], [/(\d ?m\/s) cada segundo\b/g, '$1^2'],
   [/\b(lleg\w+|hasta|estar) arriba(?: de todo)?\b(?! de)/g, '$1 al punto mas alto'],
 ];
 
@@ -47,6 +49,10 @@ const CHAT = [
   [/(?<!\b(?:un|el|la|del|al) )\basta\b(?! de\b)/g, 'hasta'], [/(?<=[a-z]{3,} )d(?= (?:un|una|el|la|los|las|rozamiento|roce|friccion|fuerza|masa|altura|radio|\d+ ?(?:kg|n|m|km|cm|seg|s)\b))/g, 'de'], [/\bpa\b(?= (?:arri[bv]a|abajo|que|llegar|subir|levantar|empujar|parar)\b)/g, 'para'],
   [/\bay\b(?= (?:ro[sc]e|rozamiento|friccion|que|un|una|dos|tres)\b)/g, 'hay'],
   [/(?<![a-z])[uμ]_?(?:s|e|est)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente estatico'], [/(?<![a-z])[uμ]_?(?:k|c|d|cin)\b(?=\s*(?:=|:|de\b|es\b|\d))/g, 'coeficiente cinetico'], [/(\d) ?(?:por|x) hora\b/g, '$1 km/h'], [/\b(9)\.(\d{2,3})(?= ?(?:m\/s\^?2|m\/s²|n\/kg))/g, '$1,$2'],
+  // «Sin acelerar ni frenar»: va a velocidad constante. Si no, ese «frenar» confunde.
+  [/\b(?:sin|ni|no) (?:aceler|fren)\w+ (?:ni|y tampoco|o) (?:aceler|fren)\w+\b/g, 'a velocidad constante'], [/\bsin (?:frenar|aceleracion)\b(?! (?:a tiempo|en|contra|tangencial|centripeta|angular))/g, 'a velocidad constante'], [/\b(?:y|pero) no (?:frena|acelera)\b/g, 'y va a velocidad constante'],
+  // «El último de esos segundos» es el último segundo.
+  [/\b(ultimo|primero?|segundo|tercero?|cuarto|quinto) de (?:es[oa]s|l[oa]s|sus|est[oa]s)(?: \w+)? segundos\b/g, (_, n) => `${n.replace(/^(primer|tercer)o$/, '$1')} segundo`],
   // «Gira 120 veces por minuto» son 120 vueltas.
   [/\b((?:gir|rot)\w+) (\d[\d.,]*) veces\b/g, '$1 $2 vueltas'],
   [/\b(?:piso|pizo)\b/g, 'suelo'], [/\bkda\b/g, 'cada'], [/\bcoef\b\.?/g, 'coeficiente'],
@@ -205,9 +211,9 @@ const DE_QUE = [[/^(?:velocidad|rapidez)/, 'VW'], [/^(?:des)?aceleracion|^graved
 const compatible = m => { const letra = /([A-ZÑ])\d+$/.exec(m)?.[1], cual = DE_QUE.find(([re]) => re.test(m))?.[1]; return !letra || !cual || letra === 'X' || cual.includes(letra); };
 const sinDatos = frase => [DADO, DADO_ATRAS, FIJAS].reduce((t, re) => t.replace(re, (m, ...resto) => (re !== DADO || (compatible(m) && !(/^peso de M\d/.test(m) && PIDE_PESO.test(t.slice(0, resto.find(Number.isInteger))))) ? ' '.repeat(m.length) : m)), frase);
 
-const ORDEN = /\b(?:calcul\w*|hall\w*|determin\w*|encontr\w*|averigu\w*|obten\w*|indic\w*|resolv\w*|resuelv\w*|decime|dime|dame|digan|quiero saber|quisiera saber|necesito (?:saber|calcular|hallar)|me piden?|se pide|piden|pide|busc\w*|cual(?:es)? (?:es|son|sera|seria|fue|era))\b/;
-const INTERROGA = /\b(?:cual|cuanto|cuanta|cuantos|cuantas)\b|(?:^|[,.;] ?)(?:y )?(?:a |en |de )?donde\b|\bque (?:tan |tanta |tanto )?(?:velocidad|rapidez|aceleracion|tiempo|distancia|altura|fuerza|masa|peso|trabajo|potencia|energia|presion|momento|torque|frecuencia|periodo|angulo|alcance|rapido|alto|lejos|radio|tension|profundidad|calor|resistencia|corriente|voltaje|rendimiento|coeficiente|reaccion|espacio)/;
-const UNE = /(?:,|;|:|\by|\be|\bademas(?: de)?|\btambien|\bo|\b[a-e]\))\s*(?:(?:a|de|en|con|por|hasta|desde|la|el|lo|los|las|su|sus|un|una|que|cual|cuales|es|son|sera|fue|vale|valen|mide|tiene|cuanto|cuanta|cuantos|cuantas|tambien|ademas|finalmente|luego|despues|calcul\w*|hall\w*|determin\w*|encontr\w*|indic\w*|decime)\s+)*$/;
+const ORDEN = /\b(?:calcul\w*|hall\w*|determin\w*|encontr\w*|averigu\w*|obten\w*|indic\w*|(?:indique|encuentre|busque|exprese|senale|identifique|estime|compute|establezca|deduzca|mencione|especifique|precise|proporcione|obtenga|diga|escriba|anote|informe|responda|conteste|explique|justifique)n?\b|resolv\w*|resuelv\w*|decime|dime|dame|digan|quiero saber|quisiera saber|necesito (?:saber|calcular|hallar)|me piden?|se pide|piden|pide|busc\w*|cual(?:es)? (?:es|son|sera|seria|fue|era))\b/;
+const INTERROGA = /\b(?:cual|cuanto|cuanta|cuantos|cuantas)\b|(?:^|[,.;] ?)(?:y )?(?:a |en |de )?donde\b|\bque (?:tan |tanta |tanto )?(?:velocidad|rapidez|aceleracion|desaceleracion|separacion|longitud|temperatura|caudal|densidad|volumen|area|superficie|diametro|desplazamiento|impulso|cantidad|carga|porcentaje|tiempo|distancia|altura|fuerza|masa|peso|trabajo|potencia|energia|presion|momento|torque|frecuencia|periodo|angulo|alcance|rapido|alto|lejos|radio|tension|profundidad|calor|resistencia|corriente|voltaje|rendimiento|coeficiente|reaccion|espacio)/;
+const UNE = /(?:,|;|:|\by|\be|\bademas(?: de)?|\btambien|\bo|\b[a-e]\))\s*(?:(?:a|de|en|con|por|hasta|desde|la|el|lo|los|las|su|sus|un|una|que|cual|cuales|es|son|sera|fue|vale|valen|mide|tiene|cuanto|cuanta|cuantos|cuantas|tambien|ademas|finalmente|luego|despues|calcul\w*|hall\w*|determin\w*|encontr\w*|indi[cq]\w*|encuentre|busque|exprese|decime)\s+)*$/;
 
 /** Magnitudes que se piden, en orden: [{ que, cola, frase }]. */
 export function pedidos(s) {

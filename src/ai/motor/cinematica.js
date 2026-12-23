@@ -2,6 +2,7 @@
 // MRUV (acelerar y frenar) y movimiento vertical (soltar, lanzar hacia arriba o
 // hacia abajo). Cada función mira la lectura y contesta una de estas cosas:
 // null (no es lo mío), falta (qué dato falta), imposible/duda, o el cuaderno.
+import { preguntaPorUnaParte } from './senales.js';
 import { lugarAlto } from './implicitos.js';
 import { Cuaderno, G, duda, falta, imposible, simular, ver } from './nucleo.js';
 
@@ -126,6 +127,33 @@ export function velocidades(l, vs) {
 
 /* ---------- MRU ---------- */
 
+/** Quién va adelante, si el enunciado lo dice: { v } con su velocidad, o null si no hay cómo saberlo. */
+const NO_ANDA = /^(?:ventaja|velocidad|rapidez|mism[oa]s?|camino|sentido|direccion|ruta|lugar|punto|segundos?|metros?|horas?|minutos?|kilometros?|final|calle|cancha|casa|pista|tiempo|distancia|recta|linea|de|que|cual|instante|momento|rio|carretera|avenida|vecin[oa]|barrio|ciudad|pueblo)$/;
+function vaAdelante(l, vs, t, demora) {
+  const de = q => l.s.indexOf(q.marca), otro = q => vs.find(x => x !== q);
+  const suyo = lado => vs.find(q => q.marca === new RegExp(`\\b(?:el|la|los|las) de ${lado}\\b(?:(?! de (?:adelante|atras))[^.;])*?\\b(V\\d+)`).exec(l.s)?.[1]);
+  if (suyo('adelante') || suyo('atras')) return suyo('adelante') ?? otro(suyo('atras'));
+  // Con artículo («un galgo») o nombre propio delante de un verbo («Luis la sigue»).
+  const nombres = [...l.s.matchAll(/\b(?:un|una|el|la|al|del|otr[oa]|su|mi) (?:de )?([a-z]{3,})|(?:^|[.;,] |\by )([a-z]{3,})(?= (?:la |lo |le |les )?(?:camin|corr|va\b|iba\b|anda|sal[eií]|viaj|manej|pedale|march|avanz|part|sigue|persig|lleva))/g)].map(m => Object.assign(m, { 1: m[1] ?? m[2] })).filter(m => !NO_ANDA.test(m[1])).map(m => ({ n: m[1], i: m.index + m[0].length - m[1].length }));
+  const antesDe = i => nombres.filter(x => x.i < i).at(-1)?.n, duenos = vs.map(q => antesDe(de(q)));
+  if (t && demora) {
+    // «A sale a V0 y, T después, sale B a V1»: el que sale después viene de atrás.
+    const i = l.s.indexOf(t.marca), cola = l.despues(t, 40), sigue = vs.find(q => de(q) > i && !/[.;?]/.test(l.s.slice(i, de(q)).replace(/^\S+ /, '')));
+    if (/^ (?:despues|mas tarde|luego) (?:de|que)\b/.test(cola)) return sigue ?? null;
+    if (/^ (?:despues|mas tarde|luego)\b/.test(cola)) return sigue ? otro(sigue) : otro(vs.filter(q => de(q) < i).at(-1) ?? vs[1]) ?? null;
+    if (/^ antes\b/.test(cola)) return sigue ?? null;
+  }
+  let frente = null, detras = null;
+  const pone = (re, quien, donde) => { for (const m of l.s.matchAll(re)) { const n = donde === 'antes' ? antesDe(m.index) : m[1]; if (!n || NO_ANDA.test(n)) continue; if (quien === 'frente') frente ??= n; else detras ??= n; } };
+  pone(/\bdetras del? (?:un |una |el |la |su |otr[oa] )?([a-z]{3,})/g, 'frente'); pone(/\b(?:persig|perseg|alcan[zc])\w* (?:a |al )(?:un |una |el |la |su |otr[oa] )?(?:de )?([a-z]{3,})/g, 'frente');
+  pone(/\b(?:ya )?(?:le|les) (?:lleva|llevaba|saca|sacaba|gana)\b/g, 'frente', 'antes'); pone(/\b(?:huye|huia|huyendo|escapa|escapaba|se escapa|va adelante|va delante)\b/g, 'frente', 'antes');
+  pone(/\bL\d+ (?:mas )?(?:adelante|delante)\b(?! del?\b)/g, 'frente', 'antes'); pone(/\b(?:adelante|delante) del? (?:un |una |el |la |su |otr[oa] )?([a-z]{3,})/g, 'detras');
+  pone(/\b(?:lo|la|los|las) (?:persig|perseg|sigue|corre)\w* (?:un|una|el|la|su|otr[oa]) ([a-z]{3,})/g, 'detras'); pone(/\b(?:lo|la|los|las) (?:persig|perseg|sigue|corre)\w*(?! (?:un|una|el|la|su|otr[oa])\b)/g, 'detras', 'antes'); pone(/\b(?:L\d+ )?(?:mas )?(?:detras|atras)\b(?! del?\b)/g, 'detras', 'antes'); pone(/\b(?:persig|perseg)\w* (?:a|al)\b/g, 'detras', 'antes');
+  if (frente && frente === detras) return null;
+  const f = duenos.filter(n => n === frente).length === 1 ? vs[duenos.indexOf(frente)] : null, a = duenos.filter(n => n === detras).length === 1 ? vs[duenos.indexOf(detras)] : null;
+  return f && a && f === a ? null : f ?? (a ? otro(a) : null);
+}
+
 export function encuentro(l) {
   const vs = l.de('V');
   const dosMoviles = /al encuentro|se (?:van a )?(?:encuentran|encontraran|encontrar|cruzan|cruzaran|cruzar|acercan)|sentidos? (?:opuestos?|contrarios?)|direccion(?:es)? (?:opuestas?|contrarias?)|uno hacia el otro|en contra|se alejan|mismo sentido|misma direccion|persig\w+|\b(?:lo|la|los|las|le) alcanza\w*|alcanza (?:a la|al|a el)|alcanzarl[oa]|alcanz\w+ al (?:primero|otro|ladron|ciclista|camion|colectivo|auto|bus)|ventaja|se separan|que distancia (?:los|las) separa|\balcanzar a\b|\bsale(?: \w+){0,2} (?:detras|atras)\b/.test(l.s);
@@ -186,7 +214,7 @@ export function encuentro(l) {
   if (!mismo) return duda('mru', 'no me dijiste si van en el mismo sentido o en sentidos opuestos', 'nderejéi oho oñondivépa térã ojovái');
   // «intenta alcanzar a otro que va a V1»: V1 es el de adelante. «lo persigue a V1»: V1 es el de atrás.
   const persigue = /\b(?:alcanz\w*|persig\w*|perseg\w*|sigue)(?<objeto> a (?:un[oa]?|otr[oa]|la|el|su)\b| al\b)?[^.;?]*?\b(?<v>V\d+)/.exec(l.s)?.groups;
-  const adelante = persigue && (persigue.objeto ? l.dato(persigue.v) : vs.find(q => q.marca !== persigue.v));
+  const adelante = vaAdelante(l, vs, t, demora) ?? (persigue && (persigue.objeto ? l.dato(persigue.v) : vs.find(q => q.marca !== persigue.v)));
   if (adelante && v1 !== v2 && adelante.si >= Math.max(v1, v2)) return imposible('mru', 'el de adelante va más rápido: el que lo persigue no lo alcanza nunca', 'oĩva tenonde oho pya’eve: omuñáva araka’eve ndohupytýi');
   if (v1 === v2) return imposible('mru', 'van a la misma velocidad: el de atrás nunca alcanza al de adelante', 'oho peteĩ velocidad-pe: oúva tapykuégui araka’eve ndohupytýi');
   const rapido = v1 > v2 ? 'v_{1}' : 'v_{2}', lento = v1 > v2 ? 'v_{2}' : 'v_{1}';
@@ -207,7 +235,9 @@ export function encuentro(l) {
   if (pideD) { c.paso('x', `${rapido} · t`, 'm'); c.resultado('x', ['la distancia que recorre el que persigue', 'distancia oguatáva omuñáva'], 'm'); }
   c.prueba('en ese instante están en el mismo lugar', 'upe jave oĩ peteĩ hendápe', c.v[rapido] * T, c.v.d + c.v[lento] * T);
   c.supone('El tiempo se cuenta desde que sale el que persigue.', 'Tiempo ojeipapa osẽ guive omuñáva.');
-  return t && demora ? c : (c.supuestos.pop(), c);
+  if (!(t && demora)) c.supuestos.pop();
+  if (!adelante) c.supone('El más rápido es el que viene de atrás. Si fuera al revés, no lo alcanzaría nunca.', 'Ipya’evéva hína oúva tapykuégui. Nahániriramo, araka’eve ndohupytýi.');
+  return c;
 }
 
 export function trenYPuente(l) {
@@ -244,6 +274,7 @@ export function trenYPuente(l) {
 
 /** Dos o más tramos: distancia total y velocidad media. */
 export function tramos(l) {
+  if (preguntaPorUnaParte(l)) return null;
   const vs = l.de('V'), ts = l.de('T'), ls = l.de('L');
   if (!soloDe(l, 'VTLM') || vs.length + ts.length + ls.length < 4 || VERTICAL.test(l.s) || NO_CINEMATICA.test(l.s) || ACELERA.test(l.s) || FRENA.test(l.s)) return null;
   if (!/luego|despues|y (?:finalmente|enseguida|mas tarde)|segund[oa]|primer|tramo|mitad|media|promedio|por ultimo|siguiente|\by\b/.test(l.s)) return null;

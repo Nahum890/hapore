@@ -72,6 +72,8 @@ export function parabolico(l) {
     // «¿en qué instante pasa a L de altura?»: un punto del camino, no la salida.
     // «¿qué altura tiene cuando avanzó 10 m?»: hasta dónde llegó en horizontal, no de dónde sale.
     if (l.pide.length === 1 && l.pide[0].que === 'altura' && (/(?:avanz\w+|recorr\w+)(?: \w+){0,3}\s*$/.test(a) || /^ (?:de (?:distancia|recorrido) )?(?:en (?:la )?)?horizontal/.test(d))) k = 'x';
+    // «desde un techo que está a 3 m del suelo»: de ahí sale, no es adonde tiene que llegar.
+    else if (/\b(?:desde|parad[oa] en|subid[oa] a|encima de) (?:un|una|el|la|lo alto de)(?: \w+){1,6} que (?:esta|queda|tiene|mide|se encuentra)(?: \w+){0,3} $/.test(a)) k = 'h0';
     // «cae en una terraza 5 m más alta», «en un valle 10 m más abajo».
     else if (/^ mas (?:alt[oa]|arriba)\b/.test(d) || (/(?:cae|caer|cayo|aterriz\w+|impact\w+|llega|pega|queda)(?: \w+){0,2} (?:en|sobre|al?) (?:el |la |un |una )?(?:techo|terraza|azotea|plataforma|balcon|muro|colina|loma|mesa)(?: \w+){0,6}\s*$/.test(a) && /^ de (?:altura|alto)\b/.test(d))) k = 'hf';
     else if (/^ (?:mas abajo|mas baj[oa]|por debajo)\b/.test(d)) k = 'h0';

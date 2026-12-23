@@ -7,9 +7,9 @@ import { gravedadDe, ponerG } from './cinematica.js';
 import { pesoDeLaBarra } from './mas.js';
 
 const pide = (l, re) => l.pide.some(p => re.test(p.que));
-const TABLON = 'palo|vara|tacuara|cana|viga|barra|barrilla|tabla|tablon|palanca|subibaja|balancin|regla|puente|puentecito|tirante|varilla|escalera|andamio|estante|barreta|pasarela|remo|listón|liston';
+const TABLON = 'palo|cano|tubo|vara|tacuara|cana|viga|barra|barrilla|tabla|tablon|palanca|subibaja|balancin|regla|puente|puentecito|tirante|varilla|escalera|andamio|estante|barreta|pasarela|remo|listón|liston';
 const LARGO = new RegExp(`(?:${TABLON})(?: (?!pesa|masa|peso|apoy|carga|fuerza)\\w+){0,6} (?:de|mide|con|tiene)(?: un)? (?:largo |longitud )?(?:de )?$|(?:largo|longitud|mide)(?: \\w+){0,4} $`);
-const esLargo = (l, q) => LARGO.test(l.antes(q, 70)) && !/(?:a|brazo\\w*)(?: \\w+)? $/.test(l.antes(q, 12)) || /^ de (?:largo|longitud|long)\b/.test(l.despues(q));
+const esLargo = (l, q) => LARGO.test(l.antes(q, 70)) && !/\b(?:a|brazo\w*)(?: \w+)? $/.test(l.antes(q, 12)) || /^ de (?:largo|longitud|long)\b/.test(l.despues(q));
 const MEDIO = /(?:en|desde) (?:el|su|la) (?:(?:propio|mismo) )?(?:medio|centro|mitad|punto medio)|al medio|a la mitad|justo en el (?:medio|centro)|por el (?:medio|centro)/;
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const COMUN = new Set('que con del los las una uno por para como esta este esa ese dos tres cada otro otra lado extremo extremos punta apoyo apoyos centro medio punto eje persona personas hombre hombres chico chicos chica nino nina ninos ninas sienta sentado sentada sentarse debe pesa peso masa carga fuerza cuelga colgada colgado coloca distancia equilibrio equilibrar subibaja palanca barra viga palo tabla sobre desde hasta donde cuanto cuanta cual tiene hay mide largo metros esta estan quiere mientras mas pesado pesada liviano liviana primer primero primera segundo segunda amigo amiga hermano hermana albanil albaniles obrero obreros'.split(' '));
