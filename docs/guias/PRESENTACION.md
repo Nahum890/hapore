@@ -1,4 +1,4 @@
-# PyFis IA — Guía para la presentación (4 teléfonos Android con datos móviles)
+# PyFis — Guía para la presentación (4 teléfonos Android con datos móviles)
 
 ## 1. Cómo está armado el proyecto (análisis real)
 
@@ -7,20 +7,20 @@
 | App | PWA React + Vite (archivos estáticos + service worker) | Cualquier hosting estático con HTTPS |
 | `/api/chat` | Función Node que contesta con el motor y, si hace falta, llama a la IA con `NVIDIA_API_KEY` o `GEMINI_API_KEY` (`api/chat.js` → `src/server/apiChatHandler.js`) | Función serverless (formato Vercel) |
 | Datos compartidos | Supabase: clases, alumnos, resultados, contactos y chat (`supabase/schema.sql`) | Nube de Supabase |
-| Datos locales | Cuentas, progreso propio, caché offline (localStorage) | Cada teléfono |
+| Datos locales | Copia de la cuenta, progreso propio y contenidos para usar sin internet | Cada teléfono |
 
 No hay otro backend propio, ni Python, ni base de datos local. Todo lo que tiene que
 compartirse entre teléfonos pasa por Supabase:
 
 - **Clase:** la crea el docente con `create_class`, el alumno la baja con `join_class` y se guarda para usarla offline.
-- **Resultados:** el alumno los sube a `class_members` (XP, aciertos, `topic_stats` por tema, `solved`). Si no hay señal, quedan pendientes y se reintenta solo.
+- **Resultados:** el alumno los sube a `class_members` (intentos y aciertos por tema, tarjetas dominadas y tipo de error que se repite). Los puntos, el nivel y la confianza no se envían. Si no hay señal, quedan pendientes y se reintenta solo.
 - **Perfil y contactos:** se sincronizan con `sync_my_profile` y se leen con `class_directory`.
 - **Chat, clases y actividades enviadas:** van en la tabla `messages`.
 - **Ejercicios y tarjetas propias del docente:** viajan dentro del contenido de la clase.
 
-Lo único que queda por teléfono son la cuenta (usuario y contraseña) y el caché.
-Cada persona entra con su cuenta en su propio celular, así que eso no hace falta
-compartirlo.
+La cuenta (usuario y contraseña) se crea en la nube y sirve en cualquier teléfono.
+El progreso se guarda en cada uno: en un teléfono nuevo hay que volver a poner el
+código de la clase, y desde ahí suma para el docente.
 
 ## 2. Opción recomendada para que el servidor esté siempre disponible
 
@@ -44,9 +44,9 @@ Descartadas:
 
 1. **Supabase**
    1. En supabase.com, creá un proyecto.
-   2. En *Authentication → Sign In / Providers*, activá **Allow anonymous sign-ins**.
+   2. En *Authentication → Sign In / Providers*, activá **Email** y **Allow anonymous sign-ins**, desactivá **Confirm email** y poné la contraseña mínima en **8**.
    3. En *SQL Editor*, pegá y ejecutá todo `supabase/schema.sql`. Si ya lo habías corrido antes, volvé a correrlo: agrega las columnas nuevas del panel docente (`topic_stats`, `solved`).
-   4. En *SQL Editor*, ejecutá también `supabase/migrations/20260926_tutor_daily_quota.sql`. Es el cupo diario del tutor online; sin esa migración, `/api/chat` responde 503 y la app usa el tutor local.
+   4. En *SQL Editor*, ejecutá también, en este orden, `supabase/migrations/20260926_tutor_daily_quota.sql` y `supabase/migrations/20261026_tutor_quota_fix.sql`. Son el límite diario de la ayuda en línea; sin ellas, la app contesta solo con su motor y sus fichas.
    5. En *Project Settings → API*, copiá la **Project URL** y la clave **anon public**. Nunca uses la `service_role`.
 2. **Vercel**
    1. En vercel.com, elegí *Add New → Project* e importá el repositorio de GitHub.
@@ -63,18 +63,17 @@ Descartadas:
    2. En el otro, creá una cuenta de alumno, entrá a *Mi clase*, escribí el código y tocá *Unirme a la clase*.
    3. Resolvé un ejercicio con el alumno. En el maestro, andá a *Mi grupo → Actualizar*: el tema practicado suma uno en «Cómo va el grupo».
 
-## 3. Convertir la PWA en APK
+## 3. La app como APK
 
-**Recomendado: TWA (Trusted Web Activity) con PWABuilder o Bubblewrap.** El APK abre
-la URL pública de Vercel en modo app, a pantalla completa y sin barra de navegador.
+El proyecto ya trae un APK hecho con **Capacitor**: lleva la app adentro y abre sin internet desde la primera vez. Cómo rehacerlo: [`apk/README.md`](../../apk/README.md). En Vercel, `CORS_ORIGINS` tiene que incluir `https://localhost` para que el APK pueda usar la ayuda en línea.
 
-Por qué TWA y no Capacitor:
+La alternativa es una **TWA** hecha con PWABuilder: abre la dirección pública a pantalla completa.
 
-| TWA | Capacitor |
+| Capacitor (el que usamos) | TWA |
 | --- | --- |
-| La app y `/api/chat` siguen en el mismo origen HTTPS. | Empaqueta los archivos dentro del APK, con origen `https://localhost`. |
-| Service worker y modo offline funcionan igual que en Chrome. | Una ruta relativa `/api/chat` apuntaría al propio teléfono y se rompería. |
-| Cada deploy en Vercel actualiza los 4 teléfonos sin reinstalar. | Exige `VITE_API_BASE_URL`, CORS y recompilar el APK en cada cambio. |
+| Abre sin internet desde la primera vez. | La primera vez necesita internet. |
+| Hay que rehacer el archivo con cada cambio de la app. | Se actualiza sola con cada publicación en Vercel. |
+| Necesita `VITE_API_BASE_URL` (ya está en `.env.capacitor`) y `CORS_ORIGINS`. | La app y `/api/chat` quedan en la misma dirección. |
 
 ### Con PWABuilder (sin instalar nada)
 
@@ -83,24 +82,6 @@ Por qué TWA y no Capacitor:
 3. Descargá el zip. Trae el `.apk`, el `.aab` y un `assetlinks.json`.
 4. Copiá `assetlinks.json` a `public/.well-known/assetlinks.json`, hacé commit y volvé a desplegar en Vercel. Así el APK se abre sin barra de direcciones.
 5. Instalá el `.apk` en los 4 teléfonos. En cada uno, permití "instalar apps de orígenes desconocidos".
-
-### Si igual preferís Capacitor
-
-1. Definí `VITE_API_BASE_URL=https://tu-app.vercel.app` en el build.
-2. En Vercel, definí `CORS_ORIGINS=https://localhost,capacitor://localhost`.
-3. Ejecutá:
-
-   ```bash
-   npm i @capacitor/core @capacitor/cli @capacitor/android
-   npx cap init
-   npx cap add android
-   npm run build
-   npx cap sync
-   ```
-
-4. Compilá con Android Studio.
-
-Estas dos variables ya están soportadas en el código (`src/ai/LocalAIProvider.js` y `src/server/apiChatHandler.js`).
 
 ### Qué ya está revisado para APK
 
@@ -143,14 +124,14 @@ El script:
 - [ ] La URL de Vercel abre en los 4 teléfonos con datos móviles, no Wi-Fi.
 - [ ] Hay una clase creada desde el teléfono del docente, con su código anotado.
 - [ ] Los 3 alumnos tocaron *Unirme a la clase* antes de empezar.
-- [ ] En el primer uso de cada teléfono, tocar **Permitir Gemini online** en el aviso de privacidad. Si no, PyFis responde con el tutor local, que también funciona.
+- [ ] En el primer uso de cada teléfono, entrar con una cuenta y tocar **Permitir la ayuda en línea** en el aviso de privacidad. Si no, PyFis contesta con su motor y sus fichas, que también funcionan.
 - [ ] Probar sacando la conexión a un alumno: sigue resolviendo, y al volver la señal el docente ve el avance (*Mi grupo → Actualizar*).
-- [ ] Si el tutor online tarda más de 12 s o falla, la app usa sola el tutor local. No es un error visible.
+- [ ] Si la ayuda en línea tarda más de 20 s o falla, contesta la app sola. No es un error visible.
 - [ ] Si un teléfono muestra una versión vieja, cerrar y abrir la app una vez: el service worker nuevo se activa solo.
 
 ## 6. Límites conocidos (para no llevarse sorpresas)
 
-- La identidad en Supabase es anónima **por teléfono**. Si alguien reinstala el APK o borra datos, vuelve a entrar como alumno nuevo y tiene que tocar *Descargar clase* otra vez.
-- Las cuentas (usuario y contraseña) son locales de cada teléfono. No sirven para entrar desde otro dispositivo.
+- El progreso queda en cada teléfono. Si alguien borra los datos de la app, entra con su misma cuenta, pero tiene que volver a poner el código de la clase.
+- Una cuenta creada sin internet vive solo en ese teléfono hasta que se entra con conexión.
 - El chat consulta mensajes nuevos cada 4 segundos. No es instantáneo, pero alcanza para una clase.
-- El panel docente por tema necesita la última versión de `schema.sql`. Con un esquema viejo, muestra XP y aciertos totales, pero no el detalle por tema.
+- El panel docente por tema necesita la última versión de `schema.sql`. Con un esquema viejo, falta el detalle por tema.

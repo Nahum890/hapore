@@ -1,4 +1,4 @@
-# Configurar Supabase para PyFis IA — paso a paso
+# Configurar Supabase para PyFis — paso a paso
 
 Tiempo: unos 15 minutos. Costo: gratis (plan Free).
 Al terminar, los teléfonos comparten clases, alumnos, resultados, contactos y chat.
@@ -24,18 +24,19 @@ Al terminar, los teléfonos comparten clases, alumnos, resultados, contactos y c
 
 ---
 
-## Paso 2 — Activar el inicio de sesión anónimo
+## Paso 2 — Activar las cuentas
 
-La app no pide correo para la nube: cada teléfono abre una sesión anónima propia.
+Las cuentas usan usuario y contraseña. Por dentro, la app arma un correo que no existe (`usuario@cuentas.pyfis.invalid`): por eso Supabase no tiene que pedir que se confirme.
 
 1. En el menú izquierdo, entrá a **Authentication** (ícono de personas).
 2. Entrá a **Sign In / Providers**. En algunas versiones está en **Configuration → Sign In / Providers**.
-3. En la sección **User Signups**, activá **Allow anonymous sign-ins**.
-4. Dejá **Allow new users to sign up** activado.
+3. En la sección **User Signups**, activá **Allow anonymous sign-ins** y dejá activado **Allow new users to sign up**.
+4. En **Email**, dejá activado el proveedor, **desactivá Confirm email** y poné la longitud mínima de la contraseña en **8**.
 5. Tocá **Save changes**.
-6. No actives CAPTCHA (en **Attack Protection**): la app no lo soporta y el registro fallaría.
+6. En **Rate Limits**, subí el límite de registros e ingresos (por ejemplo, 150 cada 5 minutos): un aula entera sale a internet con la misma dirección.
+7. No actives CAPTCHA (en **Attack Protection**): la app no lo soporta y el registro fallaría.
 
-> Si esto queda apagado, al tocar "Descargar clase" o "Crear clase" aparece un error como *Anonymous sign-ins are disabled*.
+> Si el inicio anónimo queda apagado, al unirse a una clase o crearla aparece un error como *Anonymous sign-ins are disabled*. Si **Confirm email** queda activado, las cuentas se crean pero no dejan entrar.
 
 ---
 
@@ -57,14 +58,15 @@ La app no pide correo para la nube: cada teléfono abre una sesión anónima pro
 
 ---
 
-## Paso 4 — Crear el cupo diario del tutor (migración)
+## Paso 4 — Crear el límite diario de la ayuda en línea (dos migraciones)
 
-Solo hace falta si vas a usar Gemini (el tutor online) junto con Supabase. Si falta, `/api/chat` responde error 503 y la app usa el tutor local.
+Solo hace falta si vas a usar la ayuda en línea (NVIDIA o Gemini). Si falta, la app contesta con su motor y sus fichas.
 
 1. En **SQL Editor**, tocá **+ New query**.
 2. Abrí `supabase/migrations/20260926_tutor_daily_quota.sql`, copiá todo y pegalo.
 3. Tocá **Run** y confirmá que diga **Success**.
-4. En **Table Editor** tiene que aparecer `tutor_daily_usage`.
+4. Hacé lo mismo con `supabase/migrations/20261026_tutor_quota_fix.sql`. Las dos hacen falta, en este orden.
+5. En **Table Editor** tiene que aparecer `tutor_daily_usage`.
 
 ---
 
@@ -148,6 +150,7 @@ Probá con dos navegadores o dos teléfonos distintos. Dos pestañas del mismo n
 | "Supabase no está configurado" | Falta `.env`, o la app no se reinició | Revisá el paso 6 y volvé a abrir `start.bat` |
 | En los teléfonos no hay nube pero en la PC sí | Faltan las variables en Vercel o no se volvió a desplegar | Paso 7, incluido **Redeploy** |
 | *Anonymous sign-ins are disabled* | Paso 2 sin hacer | Activá **Allow anonymous sign-ins** y guardá |
+| La cuenta se crea pero no deja entrar (*Email not confirmed*) | **Confirm email** quedó activado | Desactivalo (paso 2) y creá la cuenta de nuevo |
 | *Invalid API key* o error 401 | Clave mal copiada, o se usó la `service_role`/`secret` | Copiá de nuevo la clave pública del paso 5, sin espacios |
 | *Could not find the function public.create_class* | No se ejecutó `schema.sql` | Paso 3 |
 | *column "topic_stats" does not exist* o no aparece el detalle por tema | `schema.sql` viejo | Volvé a ejecutar `schema.sql` completo (paso 3) |

@@ -1,8 +1,10 @@
-# APK de PyFis IA (Demo 1.0)
+# APK de PyFis
+
+> **El APK que se descarga (Demo 1.0) es la versión anterior**, de octubre de 2026: no tiene el rediseño ni el bot nuevo. Hay que rehacerlo con los pasos de más abajo, en una computadora con Android Studio y la llave de firma.
 
 El APK se arma con **Capacitor**: lleva toda la app adentro, así que **funciona sin internet**.
 El proyecto Android está en [`android/`](../android) y la configuración en [`capacitor.config.json`](../capacitor.config.json).
-Con internet, el tutor con IA usa `https://pyfisia.vercel.app/api/chat` (ver `.env.capacitor`).
+Con internet, la ayuda en línea usa `https://pyfisia.vercel.app/api/chat` (ver `.env.capacitor`).
 
 | Dato | Valor |
 | --- | --- |
@@ -25,7 +27,7 @@ Guardá la llave y sus contraseñas en un lugar seguro (por ejemplo, un pendrive
 
 1. Pasá el `.apk` al teléfono (WhatsApp, cable USB, Google Drive…) o descargalo desde la página.
 2. Tocá el archivo. Si Android lo pide, permití **"Instalar apps desconocidas"**.
-3. Abrí **PyFis IA** y creá tu cuenta.
+3. Abrí la app y creá tu cuenta, o entrá sin cuenta.
 
 ## Volver a generar el APK
 

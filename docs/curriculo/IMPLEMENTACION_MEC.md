@@ -1,6 +1,6 @@
-# PyFis IA · Implementación del currículo de Física del MEC
+# PyFis · Implementación del currículo de Física del MEC
 
-Este documento explica cómo PyFis IA organiza sus temas según los documentos del
+Este documento explica cómo PyFis organiza sus temas según los documentos del
 Ministerio de Educación y Ciencias (MEC) de Paraguay, y dónde está cada cosa en
 el código. Alcance: **Educación Media** (1.º, 2.º y 3.º curso). El Tercer Ciclo
 de la Educación Escolar Básica queda fuera por decisión del equipo.
@@ -16,13 +16,13 @@ Fuente del análisis: [`pyfis_especificacion_fisica_curriculo_paraguay.txt`](pyf
 | C | Guía para la planificación de clases en tiempos de pandemia. Educación Media | — | Cronogramas semanales 2021 (fechas históricas) |
 
 El marco normativo citado en los documentos (Res. 308/2020, 602/2020, 832/2020 y
-otras normas) se muestra en la app en **Temas → Fuentes y resoluciones**.
+otras normas) se muestra en la app dentro de **Según el MEC**.
 
 **Fórmulas:** el programa del MEC nombra los temas y las leyes, pero no transcribe
 fórmulas. Las fórmulas de PyFis son de física estándar de nivel medio, y la app
 lo aclara debajo de cada lista de fórmulas.
 
-## Cursos en la app
+## Cursos del programa
 
 | Curso | Plan | Base | Priorización 2021 |
 |---|---|---|---|
@@ -37,24 +37,20 @@ en 3.º. La app la muestra aparte, con esa advertencia, sin asumir equivalencias
 
 ## Qué ve cada usuario
 
-- **Alumno:** sección **Temas** con su curso, las unidades del programa y una
-  tarjeta por tema. Puede marcar "Mis temas", filtrar los priorizados 2021 y
-  ver el orden de la Guía 2021. Cada tema tiene:
-  - **Aprender**: lo importante, fórmulas, un ejemplo real, el error común y
-    el panel **Según el MEC** (curso, capacidad textual, resolución, páginas,
-    priorización y semanas de la Guía);
-  - **Simulador**: 24 simuladores interactivos;
-  - **Practicar**: ejercicios ilimitados con datos al azar, corrección
-    automática (avisa errores de unidades o de signo), pista y resolución paso
-    a paso;
-  - **Preguntas**: opción múltiple con explicación.
-- **Docente:** en Aula, la herramienta **Plan MEC** muestra las capacidades de
-  cada curso para marcar los temas del grupo (aparecen al alumno en "Elegidos
-  por tu docente" y viajan con el grupo de la nube), el cronograma de la Guía
-  2021 y un **proyector** a pantalla completa con fórmulas y simulador.
-- **Tutor sin internet:** reconoce el tema de la pregunta, explica, cita dónde
-  figura en el programa, resuelve con los datos que escribe el alumno y
-  propone ejercicios que corrige. Escribí "¿qué temas hay?" para ver la lista.
+Desde diciembre de 2026 la app muestra solo los 13 contenidos de 3.er curso del
+recorrido (`src/curriculum/route.js`). Los demás temas de este documento siguen
+en el código, con su fuente, y el tutor los conoce.
+
+- **Estudiante:** *Mi camino*, con seis estaciones. Cada contenido tiene cuatro
+  momentos: **Explorá** (simulador), **Entendé** (idea, fórmula y ejemplo),
+  **Practicá** (ejercicios con datos al azar, que avisan errores de unidad o de
+  signo, con pista y resolución) y **Comprobá** (tres preguntas con explicación).
+  **Según el MEC** muestra la capacidad textual, el documento y las páginas.
+- **Docente:** *Biblioteca*, con los mismos contenidos, **Según el MEC** y una
+  hoja para imprimir, y *Proyectar*, para mostrarlos en pantalla grande.
+- **Tutor:** reconoce el tema de la pregunta, explica, resuelve con los datos
+  del estudiante y propone ejercicios que corrige. Con «¿qué temas hay?» muestra
+  la lista.
 
 ## Dónde está en el código
 
@@ -65,13 +61,15 @@ en 3.º. La app la muestra aparte, con esa advertencia, sin asumir equivalencias
 | `src/curriculum/topics/*.js` | Los 38 temas: resumen, fórmulas, ejemplo, error común, simulador, ejercicios y preguntas |
 | `src/curriculum/practice.js` | Generadores de ejercicios y corrección |
 | `src/sims/` | Kit visual y simuladores |
-| `src/components/topics/` | Sección Temas, página de tema, fuentes y Plan MEC |
+| `src/curriculum/route.js` | Recorrido: 6 estaciones y 13 contenidos |
+| `src/student/SegunMec.jsx`, `src/teacher/biblioteca/SegunMec.jsx` | «Según el MEC» del estudiante y del docente |
+| `src/components/topics/` | Fuentes del MEC, carga de simuladores e íconos |
 | `src/ai/topicTutor.js` | Tutor sin internet para los temas |
 | `tests/curriculum.test.js`, `tests/topicTutor.test.js` | Pruebas de datos, física y tutor |
 
 ## Trazabilidad tema por tema
 
-Tabla generada desde `src/curriculum/` (los mismos datos que muestra la app).
+Tabla generada desde `src/curriculum/`. La app muestra los contenidos del recorrido; el resto queda como catálogo.
 
 | Tema | Dónde figura en el MEC | Priorización 2021 | Guía 2021 |
 |---|---|---|---|

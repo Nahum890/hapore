@@ -1,7 +1,7 @@
 # Trabajo en paralelo: tu parte y la nuestra
 
-Esta guía es para quien se suma ahora. La base común es la rama **`pyfis/solo-fisica`**.
-Todavía no está publicada: `main` y la web que ve la gente siguen como estaban.
+Esta guía es para quien se suma ahora. La base común es **`main`**: desde el 24 de diciembre de 2026 tiene toda la versión nueva.
+Estar en `main` no la publica: la web que ve la gente sigue como estaba.
 
 ## 1. Arrancar
 
@@ -10,13 +10,14 @@ Necesitás Git y Node 24.
 ```
 git clone https://github.com/Nahum890/hapore.git
 cd hapore
-git switch pyfis/solo-fisica
 git switch -c pyfis/movimiento
 npm ci
 npm run dev
 ```
 
 Abrí la dirección que muestra la terminal y agregale `/demo`. Podés entrar sin cuenta, como estudiante o como docente. No hace falta ninguna clave: sin clave, el tutor contesta con su propio motor.
+
+Si ya habías empezado desde `pyfis/solo-fisica`, seguí igual: `main` la incluye. Traé lo último con `git pull origin main`.
 
 ## 2. Quién toca qué
 
@@ -75,10 +76,12 @@ Lo que sea de aspecto y esté en tu columna, corregilo. Lo demás, solo anotalo.
 
 ## 5. Lo que seguimos haciendo nosotros
 
-- Terminar de corregir el bot y probarlo con problemas nuevos.
-- El chat en pantalla y el lado docente, en claro y en oscuro.
-- Cuentas, clases y progreso en dos dispositivos con la nube de prueba.
-- La versión final, sus controles y la documentación.
+Ya está hecho y probado: el bot, el chat y el lado docente en claro y en oscuro, y las cuentas, clases y progreso en dos dispositivos con la nube de prueba. Queda:
+
+- Problemas que el bot todavía no sabe resolver (en esos casos lo dice y no da un número).
+- Probar la lectura de fotos con la IA real.
+- Probar con el proyecto de Supabase definitivo.
+- Un APK nuevo: el que se descarga es la versión anterior ([`apk/README.md`](../../apk/README.md)).
 
 ## 6. Entregar
 
@@ -90,6 +93,6 @@ npm test
 npm run build
 ```
 
-Traé lo nuevo con `git pull origin pyfis/solo-fisica`. Subí tu rama con `git push -u origin pyfis/movimiento` y abrí el PR **hacia `pyfis/solo-fisica`, no hacia `main`**. Contá qué cambió y agregá una captura o un video corto del antes y el después.
+Traé lo nuevo con `git pull origin main`. Subí tu rama con `git push -u origin pyfis/movimiento` y abrí el PR hacia `main`. GitHub corre los tres controles solo; no lo unas si alguno falla. Contá qué cambió y agregá una captura o un video corto del antes y el después.
 
 Si usás un asistente de IA, pasale esta guía completa y pedile un solo punto de la lista por vez.

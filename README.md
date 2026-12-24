@@ -29,38 +29,37 @@ El catálogo guarda además los otros temas de Física del programa del MEC, con
 
 - Equivocarse no resta: el error se explica y se puede probar de nuevo las veces que haga falta. No hay notas, rachas ni tabla de posiciones.
 - Una acción principal por pantalla; primero se juega y después aparece la fórmula.
-- Letra de 16 px o más, botones de 44 px o más y contraste AA, desde 360 px de ancho.
+- Texto de lectura de 16 px o más, botones de 44 px o más y contraste AA, desde 360 px de ancho.
 - Modo claro y oscuro. Si la persona no elige, sigue a su aparato (`public/tema.js` y `src/ui/tema.js`). Lo impreso sale siempre claro.
 - Los colores, la tipografía y las piezas comunes están en `src/ui/` (`pyfis.css` y `kit.jsx`).
 
 ## Tutor e IA
 
-La aplicación separa la validación de Física de la redacción del tutor:
+Cada parte tiene su trabajo, y la IA nunca escribe lo que ve el estudiante:
 
 ```text
-Motor de Física        -> calcula y valida respuestas numéricas
-Tutor por reglas       -> responde inmediatamente sin conexión
-Proveedor de IA        -> mejora la conversación cuando /api/chat está disponible
+Motor de Física   -> resuelve los problemas y comprueba cada resultado
+Fichas revisadas  -> contestan las preguntas de concepto
+IA (/api/chat)    -> lee: elige una ficha, copia una foto o reescribe un problema
 ```
 
-El proveedor online incluye:
+El motor y las fichas están dentro de la app: funcionan sin internet y sin clave. El orden completo está en [Quién contesta en el chat](#quién-contesta-en-el-chat).
 
-- límite total de 3,5 segundos;
-- reintentos breves con espera exponencial;
-- recepción por streaming;
-- sanitización del texto;
-- fallback automático al tutor por reglas;
-- punto de extensión para un futuro modelo local en el navegador.
+La ayuda en línea:
 
-La clave de Gemini se lee desde el servidor de desarrollo o vista previa y nunca se incluye en el bundle. Para una publicación en alojamiento estático se debe desplegar `/api/chat` como función de servidor o mantener solo el tutor por reglas.
+- se usa solo si la persona la activa y entró con su cuenta, y nunca con los mensajes serios;
+- recibe la pregunta, hasta 4 mensajes anteriores y la foto, si hay una;
+- tiene 20 segundos; si tarda o falla, contesta la app sola y la etiqueta del mensaje dice por qué;
+- tiene un límite de 15 consultas por día, que se descuentan solo cuando se usa la IA;
+- usa una clave que se queda en el servidor y nunca llega al navegador.
 
-### Qué hace hoy el tutor (y por qué no es "abrir Gemini")
+`/api/chat` necesita un alojamiento con funciones de servidor. Sin eso, la app contesta con el motor y las fichas.
 
-- **Método socrático:** en las pistas de un ejercicio, los niveles 1 y 2 no explican: preguntan. El nivel 1 pregunta qué datos identifica el alumno y qué le piden encontrar (usando los valores reales de ESE ejercicio); el nivel 2 pregunta qué fórmula usaría. El alumno puede responder en una mini conversación antes de que el tutor avance a la fórmula (nivel 3) y al paso trabajado (nivel 4). Esto vale tanto con Gemini online (`ai/prompt.js`) como sin conexión (`ai/RuleTutorProvider.js`): un chat genérico no conoce el banco de ejercicios de la app ni sus cuatro niveles pedagógicos.
-- **Foto del ejercicio:** en Chat libre se puede adjuntar una foto de un ejercicio escrito a mano. Con conexión, Gemini primero transcribe lo que lee (enunciado, datos, unidades) y pide confirmación antes de guiar; si hay pasos ya resueltos, señala el primero con error sin resolver el ejercicio directamente. Sin conexión se explica con claridad que hace falta internet para leer una imagen, en vez de inventar una respuesta a partir de palabras sueltas.
-- **Voz:** se puede preguntar hablando y escuchar la respuesta, con las APIs nativas del navegador (sin costo ni modelo adicional). El reconocimiento de voz de los navegadores no tiene guaraní: se usa español, y una consulta en Jopara puede reconocerse mal (se avisa en la interfaz).
+### Qué más hace el tutor
+
+- **Pistas:** en la práctica de tiro parabólico hay cuatro niveles. Los dos primeros preguntan (qué datos hay, qué fórmula usarías) y recién después aparecen la fórmula y el paso trabajado. En los demás contenidos, cada ejercicio tiene una pista y su resolución.
+- **Errores típicos:** los reconoce rehaciendo la cuenta (`pedagogy/diagnoseAttempt.js`), no con un modelo de lenguaje.
 - **Dónde dar una mano (docente):** *Mi grupo* junta la práctica de la clase por tema y, desde tres estudiantes, dice qué conviene reforzar. No muestra respuestas ni errores de cada persona.
-- **Por qué el tutor offline no es "simple":** no es una búsqueda de palabras que devuelve texto cualquiera. Conoce el banco de ejercicios exacto de la app (con sus valores numéricos), aplica cuatro niveles pedagógicos definidos, diagnostica errores típicos de Física con matemática real (`pedagogy/diagnoseAttempt.js`, no un modelo de lenguaje) y funciona sin conexión ni costo por consulta. Gemini se usa cuando hay conexión y cuota disponible porque conversa mejor en lenguaje libre; el motor offline es el que garantiza que la app funcione siempre, en cualquier aula sin internet, que es el objetivo del proyecto.
 
 ## Uso sin conexión
 
@@ -70,9 +69,9 @@ Con Supabase configurado, la **cuenta** (usuario y clave) se crea en la nube y s
 
 ## Voz y fotos
 
-El dictado y la lectura de respuestas usan las funciones de voz disponibles en el navegador. La app conserva el dictado en el campo de texto para que el estudiante lo revise antes de enviarlo. Jopara mezclado con español requiere validación en los dispositivos del aula.
+Se puede dictar la pregunta y escuchar la respuesta con las funciones de voz del navegador, sin costo. El dictado queda escrito para revisarlo antes de enviarlo. Ningún navegador reconoce guaraní: se usa el español de Paraguay y una pregunta en jopara puede salir mal (la app lo avisa).
 
-Para leer una foto se necesita Gemini online y conexión. La imagen se reduce en el navegador y se envía a Google para extraer el enunciado, los valores, las unidades y los pasos manuscritos visibles. PyFis muestra la lectura editable y espera la confirmación del estudiante antes de iniciar la guía. La imagen no se guarda; el texto y los pasos confirmados sí quedan en el historial local de Chat libre. La lectura y la respuesta del tutor cuentan como consultas separadas.
+Para leer la foto de un ejercicio hacen falta internet, una cuenta y la ayuda en línea activada. La imagen se achica en el teléfono y va al servicio de IA (NVIDIA o Google) solo para copiar el enunciado. PyFis muestra lo que leyó, pregunta antes de resolver si algo no se ve claro, y la cuenta la hace el motor. PyFis no guarda la imagen; el texto queda en el historial de ese aparato.
 
 ## Clases compartidas entre dispositivos (opcional)
 
@@ -125,7 +124,7 @@ npm run preview
 
 GitHub Actions corre `lint`, `test` y `build` en cada push a `main` y en cada pull request (`.github/workflows/ci.yml`).
 
-La suite actual cubre cuentas y roles, motor físico, contenido, códigos de clase, simulaciones, progresión, fallback, reintentos, streaming y servidor, además del currículo del MEC (datos, generadores de ejercicios y tutor de temas).
+La suite cubre el bot (ver arriba), cuentas y roles, motor físico, contenido, códigos de clase, simulaciones, progresión, servidor, base de datos y el currículo del MEC (datos, generadores de ejercicios y tutor de temas).
 
 ## Estructura de carpetas
 
@@ -150,7 +149,7 @@ src/
 ├── ui/          Marco de la app, colores, tipografía, dibujos y piezas comunes
 ├── sims/        Simuladores (physics/: las cuentas, sin interfaz)
 ├── curriculum/  Recorrido, casos, retos, temas del MEC y ejercicios
-├── ai/          Tutor por reglas, herramientas sin conexión y proveedor en línea
+├── ai/          Motor del bot (motor/), fichas y ayuda en línea
 ├── tutor/       Chat del tutor
 ├── server/      Lógica de /api/chat compartida con Vite
 ├── auth/        Cuentas, sesiones y uso sin cuenta

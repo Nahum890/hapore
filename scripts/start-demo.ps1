@@ -1,4 +1,4 @@
-# Inicia PyFis IA con un solo comando para una demo.
+# Inicia PyFis con un solo comando para una demo.
 #
 #   start.bat            -> versión de producción local (build + vite preview, con service worker)
 #   start.bat dev        -> servidor de desarrollo (recarga en caliente)

@@ -1,7 +1,7 @@
 # Guía para ChatGPT Codex: poner en marcha la comunicación (Supabase)
 
 Esta guía es para que un agente (ChatGPT Codex u otro) o una persona pueda
-levantar PyFis IA con la nube activa, para que docentes y alumnos en distintos
+levantar PyFis con la nube activa, para que docentes y alumnos en distintos
 dispositivos se comuniquen: clases compartidas, avance de alumnos, contactos y
 chat (sección **Mensajes**).
 
@@ -32,7 +32,7 @@ Hay dos caminos:
 
 ## 2. Requisitos
 
-- Node.js 20 o superior (`node -v`).
+- Node.js 24, el mismo que usa GitHub (`node -v`).
 - Dependencias instaladas: `npm install` (una vez, en la raíz del repo).
 
 ## 3. Camino A: Supabase simulado (sin cuenta)
@@ -95,10 +95,14 @@ Estos pasos los tiene que hacer **una persona** (requieren iniciar sesión en
 supabase.com). El agente no debe crear cuentas ni escribir contraseñas.
 
 1. Crear un proyecto gratuito en <https://supabase.com>.
-2. **Authentication → Sign In / Providers** → activar **Allow anonymous
-   sign-ins**.
+2. **Authentication → Sign In / Providers** → activar **Email** y **Allow
+   anonymous sign-ins**, desactivar **Confirm email** y poner la contraseña
+   mínima en 8.
 3. **SQL Editor** → pegar todo `supabase/schema.sql` → **Run**. Se puede volver
    a ejecutar sin perder datos (hay que hacerlo cada vez que cambie el archivo).
+   Para usar la ayuda en línea, después van, en este orden,
+   `supabase/migrations/20260926_tutor_daily_quota.sql` y
+   `supabase/migrations/20261026_tutor_quota_fix.sql`.
 4. **Project Settings → API** → copiar **Project URL** y la clave
    **anon public**.
 5. Crear `.env` en la raíz del repo (ya está en `.gitignore`):
@@ -142,7 +146,7 @@ El chat se actualiza solo cada 4 segundos.
 | `Anonymous sign-ins are disabled` | Falta el paso B.2 | Activarlo en Supabase |
 | `function ... does not exist` o `column ... does not exist` | Esquema viejo | Volver a ejecutar `supabase/schema.sql` |
 | `infinite recursion detected in policy` | Esquema anterior a la corrección | Volver a ejecutar `supabase/schema.sql` |
-| El alumno no aparece en la lista del docente | Cada navegador tiene su propia identidad en la nube | El alumno debe tocar **Descargar clase** en su dispositivo; el docente debe usar el mismo navegador donde creó la clase |
+| El alumno no aparece en la lista del docente | Cada navegador tiene su propia identidad en la nube | El alumno debe tocar **Unirme a la clase** en su dispositivo; el docente debe usar el mismo navegador donde creó la clase |
 | En el mismo navegador las dos cuentas se "ven" iguales | Mismo origen = mismo almacenamiento | Usar `localhost` y `127.0.0.1`, o navegadores distintos |
 
 ## 7. Reglas para el agente

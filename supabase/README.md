@@ -35,7 +35,7 @@ Con Supabase:
    VITE_SUPABASE_ANON_KEY=tu-clave-publica
    ```
 
-   En **Vercel → Settings → Environment Variables** cargá esas dos y además `SUPABASE_URL`, `SUPABASE_ANON_KEY` (mismos valores, para el límite diario de `/api/chat`) y `GEMINI_API_KEY`. Después hacé **Redeploy**: las variables `VITE_*` quedan dentro del build.
+   En **Vercel → Settings → Environment Variables** cargá esas dos y además `SUPABASE_URL`, `SUPABASE_ANON_KEY` (mismos valores, para el límite diario de `/api/chat`) y la clave de la IA: `NVIDIA_API_KEY`, `GEMINI_API_KEY` o las dos. Después hacé **Redeploy**: las variables `VITE_*` quedan dentro del build.
 6. Reiniciá `npm run dev` (o volvé a compilar con `npm run build`).
 
 Opcional: `VITE_ACCOUNT_EMAIL_DOMAIN` cambia el dominio de los correos internos. Usá solo un dominio que controle el equipo (o uno `.invalid`): quien reciba correo en ese dominio podría recuperar contraseñas ajenas.

@@ -6,7 +6,7 @@ Este documento es un encargo para una futura implementación. No describe funcio
 
 ## Encargo
 
-Trabajá sobre el repositorio actual de GuaranIA / PyFis IA. Convertí el tutor en un espacio de aprendizaje que combine conversación, pizarra matemática, gráficos, simulaciones, ejemplos y práctica. Debe ser atractivo para una demostración ante jurados y fácil de usar por estudiantes de Educación Media en celulares modestos.
+Trabajá sobre el repositorio actual de GuaranIA / PyFis. Convertí el tutor en un espacio de aprendizaje que combine conversación, pizarra matemática, gráficos, simulaciones, ejemplos y práctica. Debe ser atractivo para una demostración ante jurados y fácil de usar por estudiantes de Educación Media en celulares modestos.
 
 La prioridad pedagógica es que el alumno prediga, razone, experimente y pueda resolver un problema nuevo. Una respuesta larga o una animación vistosa por sí sola no demuestra aprendizaje.
 

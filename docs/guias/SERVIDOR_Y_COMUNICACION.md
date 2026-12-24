@@ -86,5 +86,5 @@ La clave `anon public` se utiliza en el navegador; las reglas RLS del esquema li
 1. Comprueba que el proceso correspondiente siga ejecutándose.
 2. Confirma que la app use `http://127.0.0.1:54321` en pruebas locales o la IP de la PC en una prueba por Wi-Fi.
 3. Reinicia Vite después de cambiar variables de entorno.
-4. Si la app muestra que falta el endpoint de Gemini, eso es independiente del mock de Supabase; el tutor por reglas sigue disponible.
+4. Si la app avisa que la ayuda en línea no está disponible, eso es independiente del mock de Supabase: el motor y las fichas siguen contestando.
 5. Si Supabase real indica que falta una tabla o función, vuelve a ejecutar el esquema más reciente con la persona que administra el proyecto.

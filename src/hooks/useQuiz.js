@@ -326,7 +326,7 @@ export function useQuiz(flashcards, { onMoveToQuiz, onQuizAnswer, classConfig, i
           language,
         };
         // La corrección y su explicación salen de la misma rúbrica local en
-        // línea y sin conexión. Gemini no puede cambiar un veredicto por una
+        // línea y sin conexión. La IA no puede cambiar un veredicto por una
         // diferencia de idioma ni repetir el saludo en cada pregunta.
         const response = {
           message: buildQuizFeedback(feedbackContext),
