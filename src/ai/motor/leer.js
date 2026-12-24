@@ -164,7 +164,7 @@ const PIDE = [
   ['energia-perdida', '(?:cuanta |que )?energia (?:mecanica |cinetica |total )?(?:perdida|disipada|(?:que )?(?:se )?(?:pierd\\w+|perdio|disip\\w+|convirt\\w+ en calor|transform\\w+ en calor))'], ['energia-mecanica', 'energias? (?:mecanicas?|total(?:es)?)|\\bem\\b'],
   ['calor', '(?:cantidad de |cuanto )?calor(?! especifico)'], ['energia', '(?:cuanta )?energia|cuantos (?:joules|kwh)'],
   // «¿Cuánto le cambió la rapidez cada segundo?» nombra la rapidez y pide la aceleración.
-  ['aceleracion', 'que tan rapido agarra (?:viada|velocidad)|cuanto (?:le |se )?(?:baj|sub|cambi|aument|gan|perd|pierd)\\w+(?: (?:la|su|de) (?:velocidad|rapidez))? (?:por|en|cada)(?: cada)? segundo'],
+  ['aceleracion', '(?:que tan|cuan) rapido (?:va |esta |le va )?(?:agarr|gan|aument|sub|cambi|perd|pierd|baj)\\w*(?: de| la| su)? (?:viada|velocidad)|cuanto (?:le |se )?(?:baj|sub|cambi|aument|gan|perd|pierd)\\w+(?: (?:la|su|de) (?:velocidad|rapidez))? (?:por|en|cada)(?: cada)? segundo'],
   ['velocidad-angular', '(?:velocidad|rapidez) angular|omega|ω'], ['velocidad-tangencial', '(?:velocidad|rapidez) (?:tangencial|lineal)'],
   ['velocidad-media', '(?:velocidad|rapidez) (?:media|promedio)'], ['componentes', 'componentes?(?: de (?:la )?velocidad)?|\\bvx\\b(?: y vy)?'],
   ['velocidad-inicial', '(?:velocidad|rapidez) (?:inicial|de (?:lanzamiento|salida|disparo|partida))|\\bv0\\b|\\bvi\\b'], ['velocidad-final', '(?:velocidad|rapidez) final|\\bvf\\b|(?:a )?cuanto va corriendo'],

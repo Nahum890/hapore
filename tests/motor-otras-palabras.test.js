@@ -6,6 +6,7 @@
 //     mitad»), no vale contestar con el total.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { leerMensaje as leerPedido } from '../src/ai/motor/conversar.js';
 import { leer, resolverLectura, unidadPorNombre } from '../src/ai/motor/index.js';
 import ataque from './datos/ataque.json' with { type: 'json' };
 import problemas from './datos/problemas.json' with { type: 'json' };
@@ -57,4 +58,9 @@ test('si pregunta por una parte, no contesta con el total', () => {
     for (const k of [0, 4, 8]) { const y = t.replace('?', ` ${PARTES[(i + k) % PARTES.length]}?`), d = da(y); if (d && iguales(d.v, r.v)) malos.push(`${r.v} — ${y}`); }
   });
   assert.deepEqual(malos, []);
+});
+
+test('«qué tan rápido va agarrando velocidad» pregunta por la aceleración', () => {
+  for (const texto of ['Una caja de 10 kg recibe 50 N, ¿qué tan rápido va agarrando velocidad?', 'un auto pasa de 10 m/s a 25 m/s en 5 s, q tan rapido gana velocidad', '¿Qué tan rápido va perdiendo velocidad la moto?'])
+    assert.equal(leerPedido(texto).pide[0]?.que, 'aceleracion', texto);
 });
