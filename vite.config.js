@@ -67,7 +67,7 @@ export default defineConfig(({ mode }) => {
           // version.json nunca se cachea: es el que avisa que hay versión nueva.
           // html2canvas, canvg (index.es) y purify vienen con jsPDF para pasar HTML o
           // SVG a PDF: la app no usa esas funciones y así cada celular baja 385 KB menos.
-          globIgnores: ['**/landing/**', '**/downloads/**', '**/videos/**', 'version.json', '**/html2canvas*.js', '**/index.es-*.js', '**/purify.es-*.js'],
+          globIgnores: ['**/landing/**', '**/downloads/**', 'version.json', '**/html2canvas*.js', '**/index.es-*.js', '**/purify.es-*.js'],
           // Las páginas van "primero la red": con internet siempre se ve la
           // última versión publicada; el index.html precacheado queda solo como
           // respaldo sin conexión. (Antes se servía desde la caché y algunos
