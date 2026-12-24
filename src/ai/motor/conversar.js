@@ -400,24 +400,30 @@ const COMUNES = new Set(`y e o u ni que cual cuales quien cuanto cuanta cuantos 
 ha mba'e mba'epa mba'ere mba'erepa mba'eicha mba'eichapa mboy mboypa mbovy mbovypa pe gui rehe guive peve ha'e upe upeva upei ko ko'a koa kova che nde ne cheve ndeve jey hagua oi ndaipori nantendei nantendeporai ndaikuaai emyesaka emyesakami ere ose ome'e ramo katu avei piko pa niko ningo mbeguekatu mba'eve rejapo ejapo ajapo ojejapo jajapo rejapova ojapo reipuru eipuru ojepuru reguenohe osevo koichaite upeicha koicha oguata ohupyty oguahe hetave michive aikuaase reikuaa ajavy hasy moogui mooguipa moopa ipora ohasa oho redividi rejapose`.split(/\s+/));
 const DE_LA_CUENTA = /^(?:divi[ds]|multiplic|recorr|camina|avanza|coeficient|sum[aeoé]|rest[aeoé]|elev|cuadrad|raiz|negativ|positiv|signo|menos|formula|us[aeoó]|resultad|cuenta|calcul|paso|primer|segund|tercer|cuart|ultim|numer|cero|despej|reemplaz|unidad|convert|pas[aeo]|redonde|decimal|dato|problem|ejercici|enunciad|respuest|ecuacion|letra|parte|sac[ao]|sal[eio]|pus|pon|igual|doble|mitad|triple|duplic|aument|disminu|mayor|menor|luna|marte|jupiter|gravedad|metro|kilometro|minuto|hora|kilo|gramo|velocidad|rapidez|aceleraci|desaceler|tiempo|distancia|desplaz|posicion|altura|alcance|maxim|minim|fuerza|neta|resultante|masa|peso|normal|tension|rozamiento|energia|cinetica|potencia|mecanica|elastica|trabajo|rendimiento|presion|volumen|densidad|area|superficie|momento|brazo|angulo|frecuencia|periodo|vuelta|radio|inicial|final|media|promedio|total|horizontal|vertical|caudal|calor|temperatura|impulso)/;
 const parecidas = (a, b) => { const n = Math.min(a.length, b.length, 5); return n >= 3 && a.slice(0, n) === b.slice(0, n); };
-function hablaDeLoAnterior(m, previo) {
+function palabrasNuevas(m, previo) {
   const dichas = previo.t.match(/[a-zñ']{3,}/g) ?? [];
-  return (m.t.match(/[a-zñ']{2,}/g) ?? []).every(w => COMUNES.has(w) || DE_LA_CUENTA.test(w) || dichas.some(p => parecidas(w, p)));
+  return (m.t.match(/[a-zñ']{2,}/g) ?? []).filter(w => !COMUNES.has(w) && !DE_LA_CUENTA.test(w) && !leerUnidad(w) && !dichas.some(p => parecidas(w, p))).length;
 }
+const hablaDeLoAnterior = (m, previo) => palabrasNuevas(m, previo) === 0;
 const DUDA_DE_LA_CUENTA = /\bsegur[oa]\b|(?:creo|parece) que (?:esta|estas) mal|cambia (?:tu|la) respuesta|corregi(?:te|lo)|te equivocaste|estas equivocad|no es asi/;
 // «¿y si…?», «¿y en aceite?»: un cambio del mismo problema.
 const HIPOTESIS = /^(?:¿ ?)?(?:y |ha |e |pero )?si\b|^ha\b.*ramo\b|^(?:¿ ?)?(?:y|e|ha|pero) (?:en|con|sin|para|a|desde)(?: [^ ]+){1,4}$/, DEFINE = /\b(?:que (?:es|son|significa\w*|quiere decir)|formulas? de|diferencia|para que sirve\w*)\b|\bmba'?epa\b/;
 
-/** La respuesta al dato que se pidió. «¿Un kilo de plomo cae más rápido que uno de plumas?» no lo es. */
+const PIDE_OTRA_COSA = /\b(?:necesito|busco|dame|decime|calcul\w*|hall\w+|quiero (?:saber|calcular|hallar)) (?:la|el|los|las|cual|cuant\w*)\b/;
+/** La respuesta al dato que se pidió. Una pregunta de otra cosa o un problema que se resuelve solo no lo son. */
 export function contestaElDato(previo, texto) {
-  return /\?/.test(texto) && !hablaDeLoAnterior(leerMensaje(texto), previo) ? null : completar(previo, texto, leerMensaje);
+  const m = leerMensaje(texto);
+  if ((/\?/.test(texto) && !hablaDeLoAnterior(m, previo)) || (m.datos.length && (PIDE_OTRA_COSA.test(m.t) || resolverLectura(m).estado === 'resuelto'))) return null;
+  return completar(previo, texto, leerMensaje);
 }
 
 /** Un mensaje que sigue al problema anterior. null si no tiene que ver. `ajeno`: puede ser otra pregunta. */
 export function seguir(texto, previo, lang, presentar) {
   const m = leerMensaje(texto);
   if (!previo || !esCorto(m)) return null;
-  const conDatos = m.datos.some(q => q.dim), suyo = conDatos || hablaDeLoAnterior(m, previo);
+  const conDatos = m.datos.some(q => q.dim), nuevas = palabrasNuevas(m, previo), suyo = conDatos || !nuevas;
+  // Un enunciado entero que nombra otras cosas es otro problema: no se le suman los datos de antes.
+  if (conDatos && nuevas > 1 && esProblema(m) && !/^(?:¿ ?)?(?:y|e|ha|pero|entonces|ahora|si)\b/.test(m.t)) return null;
   if (!suyo && !HIPOTESIS.test(m.t) && !DUDA_DE_LA_CUENTA.test(m.t)) return null;
   const dicho = seguirElProblema(m, previo, lang, presentar);
   return dicho && { ...dicho, sigue: true, ajeno: !suyo || (!conDatos && (DEFINE.test(m.t) || /mba['’]?[eé]pa/i.test(texto))) };

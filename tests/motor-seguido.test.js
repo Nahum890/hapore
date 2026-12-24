@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { topicTutorAnswer } from '../src/ai/topicTutor.js';
 import { CONCEPTOS } from '../src/ai/motor/conceptos.js';
+import { readFileSync } from 'node:fs';
 
 const PREVIOS = [
   ['es', 'Un auto pasa de 10 m/s a 25 m/s en 5 s. ¿Cuál es la aceleración?'],
@@ -31,6 +32,26 @@ test('una pregunta de otra cosa, aunque no tenga ficha, no recibe la explicació
   const history = historia(PREVIOS[0]);
   for (const texto of ['¿Por qué los perros mueven la cola?', 'No entiendo la ley de Ohm', '¿Por qué flotan los barcos de hierro?', '¿Cuál es la velocidad de la Tierra alrededor del Sol?', 'explicame el principio de Pascal', '¿Por qué se oxida el hierro?'])
     assert.doesNotMatch(topicTutorAnswer(texto, history, 'es')?.message ?? '', /Vamos despacio|25 − 10|10 m\/s, 25 m\/s/, texto);
+});
+
+test('un problema nuevo o un pasaje de unidades no se mezcla con lo que se había preguntado', () => {
+  const pideMasa = historia(PREVIOS[2]);
+  assert.match(topicTutorAnswer('Pasá 500 g a kg.', pideMasa, 'es').message, /0,5 kg/);
+  assert.match(topicTutorAnswer('Convertí 2 días a horas.', pideMasa, 'es').message, /48 h/);
+  assert.match(topicTutorAnswer('10 kg', pideMasa, 'es').message, /5 m\/s²/);
+  const sinCuenta = topicTutorAnswer('En una máquina de Atwood hay dos masas iguales de 5 kg que parten del reposo. ¿Cuánto tarda una de ellas en bajar 1 m?', historia(PREVIOS[0]), 'es').message;
+  assert.doesNotMatch(sinCuenta, /10 m\/s|25 m\/s/);
+});
+
+test('un problema que se resuelve solo da lo mismo después de otro problema', () => {
+  // Uno de cada seis, con el problema al que le faltaba un dato: es el que más confundía.
+  const history = historia(PREVIOS[2]), distintos = [];
+  const textos = Object.values(JSON.parse(readFileSync(new URL('./datos/reserva.json', import.meta.url), 'utf8'))).flat().map(x => x.t).filter((t, i) => t && i % 6 === 0);
+  for (const texto of [...textos, 'necesito la densidad de algo que pesa 200 g y mide 25 cm3']) {
+    const solo = topicTutorAnswer(texto, [], 'es')?.message ?? '';
+    if (/Resultado:/.test(solo) && topicTutorAnswer(texto, history, 'es')?.message !== solo) distintos.push(texto);
+  }
+  assert.deepEqual(distintos, []);
 });
 
 test('lo que sí sigue al problema se contesta con ese problema', () => {
